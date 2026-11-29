@@ -250,6 +250,14 @@ function initPageProbe() {
           eternities: p.eternities?.toString() ?? null,
           realities: p.realities?.toString() ?? null,
         },
+        earlyProgress: {
+          normalChallenge: p.challenge.normal.current,
+          infinityChallenge: p.challenge.infinity.current,
+          completedNormalBits: p.challenge.normal.completedBits,
+          completedInfinityBits: p.challenge.infinity.completedBits,
+          crunchPurchasedIntervalMs: p.auto.bigCrunch.interval,
+          crunchNextIntervalCost: p.auto.bigCrunch.cost,
+        },
         realityProgress: {
           challenge: number(p.challenge?.eternity?.current),
           unlockedChallenge: number(p.challenge?.eternity?.unlocked),
@@ -541,6 +549,7 @@ async function collect() {
       milestones: current.events.map(({ key, wallSeconds: at }) => ({ key, wallSeconds: at })),
       pacing: summarizePacingProgress(sample.wallSeconds, current.events),
       earlyGamePacing: summary.earlyGamePacing,
+      earlyProgress: EARLY_PACING ? state?.earlyProgress : undefined,
       remainingBudgetSeconds: Math.max(0, MAX_WALL_SEC - sample.wallSeconds),
     };
     const latest = path.join(OUT, "live-status.json");

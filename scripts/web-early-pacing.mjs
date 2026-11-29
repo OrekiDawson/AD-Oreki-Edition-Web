@@ -72,7 +72,7 @@ export function initEarlyPacingProbe(startedAt) {
       report("dimensionBoost", p.dimensionBoosts > 0);
       report("galaxy", p.galaxies > 0);
       report("infinity", (p.challenge.normal.completedBits & 2) !== 0);
-      report("infinityUpgrade", p.infinityUpgrades.size > 0);
+      report("infinityUpgrade", p.infinityUpgrades.values().next().value);
       report("normalChallenge", firstCompletion(p.challenge.normal, 2, 12));
       report("break", p.break);
       report("infinityChallenge", firstCompletion(p.challenge.infinity, 1, 8));
@@ -85,7 +85,13 @@ export function initEarlyPacingProbe(startedAt) {
           report(`autobuyer${index + 1}Upgraded`, { previous, interval });
         }
         buyerIntervals.set(index, interval);
-        report(`autobuyer${index + 1}Unlocked`, buyer.isUnlocked);
+        const event = `autobuyer${index + 1}Unlocked`;
+        if (seen.has(event)) return;
+        // 大坍缩购买器的 isUnlocked getter 会迁移配置，探针只读其解锁条件。
+        const unlocked = buyer === window.Autobuyer?.bigCrunch
+          ? buyer.canBeUpgraded || window.PlayerProgress?.infinityUnlocked()
+          : buyer.isUnlocked;
+        report(event, unlocked);
       });
     } catch (error) {
       window.__r124.probeError = String(error);
