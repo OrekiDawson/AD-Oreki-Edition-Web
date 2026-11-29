@@ -111,7 +111,21 @@ export async function run({ core, github, context }) {
       }
     }
     const summary = JSON.parse(await readFile(path.join(out, "summary.json"), "utf8"));
-    status = { ...status, state: summary.result, gates: summary.gates, exit: result };
+    const { requiredSeconds, observedSeconds, regressions, reload } = summary.confirm;
+    status = {
+      ...status,
+      state: summary.result,
+      gates: summary.gates,
+      exit: result,
+      terminalEvidence: {
+        gameEndWallSeconds: summary.timing.gameEndWallSeconds ?? null,
+        requiredSeconds,
+        observedSeconds,
+        regressions,
+        reloadStatus: reload?.status ?? "NOT RUN",
+        reloadChecks: reload?.after ?? null,
+      },
+    };
     await writeFile(path.join(publicDir, "status.json"), JSON.stringify(status, null, 2) + "\n");
     await updateComment();
     const smokePassed = smoke && result.code === 2 && summary.runtimeErrors.length === 0 &&
