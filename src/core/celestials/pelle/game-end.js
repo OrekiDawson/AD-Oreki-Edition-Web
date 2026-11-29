@@ -90,7 +90,11 @@ export const GameEnd = {
     }
     if (!this.removeAdditionalEnd && this.endState >= END_STATE_MARKERS.GAME_END &&
         ui.$viewModel.modal.progressBar === undefined) {
-      player.isGameEnd = true;
+      if (!player.isGameEnd) {
+        player.isGameEnd = true;
+        // 保存已通关状态，再进入逐步禁用交互及保存的结束动画。
+        GameStorage.save(true);
+      }
       this.additionalEnd += Math.min(diff / 1000 / 20, 0.1);
     }
   }
