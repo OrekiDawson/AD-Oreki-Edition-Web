@@ -467,12 +467,23 @@ export const OrekiEternityAutomation = {
           (this.hasMetEcTarget(unlockedId, challenge) || this.realEternityAllowed());
       }
       if (!this.realEternityAllowed()) return false;
-      const target = this.nextUnfinishedEcId();
-      return target > 0 && TimeStudy.eternityChallenge(target)?.canBeBought === true;
+      return this.readyEcStudyId() > 0;
     } catch (e) {
       this._err("shouldPrioritizeEcEntry", e);
       return false;
     }
+  },
+
+  readyEcStudyId() {
+    const skipEc7 = globalThis.OrekiIu15Sprint?.skipEc7 === true;
+    for (let id = 1; id <= 12; id++) {
+      if (id === 7 && skipEc7) continue;
+      const challenge = EternityChallenge(id);
+      if (challenge && !this.hasMetEcTarget(id, challenge) && TimeStudy.eternityChallenge(id)?.canBeBought) {
+        return id;
+      }
+    }
+    return 0;
   },
 
   /**
@@ -694,8 +705,12 @@ export const OrekiEternityAutomation = {
     try {
       if (EternityChallenge.isRunning) return false;
       const skipEc7 = globalThis.OrekiIu15Sprint?.skipEc7 === true;
+      const postReality = player.realities > 0;
+      const unlockedBefore = player.challenge.eternity.unlocked;
+      const studiesBefore = player.timestudy?.studies?.length ?? 0;
+      const ready = postReality && !unlockedBefore ? this.readyEcStudyId() : 0;
       // 1) 能买的 EC 研究都买掉（canBeBought 会自己校验：unlocked 为 0 / 主研究已买 / 二级资源达标）
-      for (let id = 1; id <= 12; id++) {
+      for (let id = ready || 1; id <= 12; id++) {
         try {
           // 【R36 修复】已经解锁了某一关就不能再买别的 EC 研究
           // （ec-time-study.js:80 `if (player.challenge.eternity.unlocked !== 0) return false;`）。
@@ -743,6 +758,8 @@ export const OrekiEternityAutomation = {
             }
           }
           study.purchase();
+          // 现实后，一拍只为一个当前目标准备研究，保留其余定理给后续路线。
+          if (postReality) break;
         } catch (e) {
           // 该 EC 研究暂不可买
         }
@@ -750,7 +767,8 @@ export const OrekiEternityAutomation = {
 
       // 3) 进入当前已解锁的那一关
       const unlockedId = player.challenge.eternity.unlocked;
-      if (!unlockedId) return false;
+      if (!unlockedId) return (player.timestudy?.studies?.length ?? 0) > studiesBefore;
+      const boughtStudy = unlockedBefore === 0;
       let challenge;
       try {
         challenge = EternityChallenge(unlockedId);
@@ -789,8 +807,8 @@ export const OrekiEternityAutomation = {
       // 该窗口内不自动进入；canEternity 为假时 EC 进入不会结算，自动化照常推进。
       // Android 同源门禁：OrekiAutoEternityGate.challengeAutoStartAllowed()。
       // [R114-03] 统一走单一门禁 realEternityAllowed()（与 dilation/celestial 的 5 处同源）。
-      if (!this.realEternityAllowed()) return false;
-      return challenge.start(true) === true;
+      if (!this.realEternityAllowed()) return boughtStudy;
+      return challenge.start(true) === true || boughtStudy;
     } catch (e) {
       this._err("buyEcStudiesAndStart", e);
       return false;

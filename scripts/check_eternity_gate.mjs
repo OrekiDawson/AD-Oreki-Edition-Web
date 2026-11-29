@@ -340,6 +340,21 @@ player.challenge.eternity.unlocked = 0;
   A.realEternityAllowed = () => true;
   check("[R133] 现实后跳过已获首个奖励的浅层挑战，进入下一关",
     A.buyEcStudiesAndStart() && started === 5 && purchases.join(",") === "ec:5");
+  player.challenge.eternity.unlocked = 0;
+  env.ecCompletions[3] = 0;
+  purchases.length = 0;
+  started = 0;
+  check("[R133] 现实后 EC4 受阻时优先处理已就绪的 EC5",
+    A.nextUnfinishedEcId() === 4 && A.shouldPrioritizeEcEntry() === true);
+  check("[R133] 进入已就绪关卡前不为受阻关卡购买研究",
+    A.buyEcStudiesAndStart() && started === 5 && purchases.join(",") === "ec:5");
+  player.challenge.eternity.unlocked = 0;
+  purchases.length = 0;
+  started = 0;
+  A.realEternityAllowed = () => false;
+  check("[R133] 入场被拦截时已购研究仍算作调度动作",
+    A.buyEcStudiesAndStart() && started === 0 && purchases.join(",") === "ec:5");
+  A.realEternityAllowed = () => true;
   env.ecCompletions = [1, 1, 1, 1, 1, 1, 1, 1, 4, 0, 0, 0];
   check("[R133] 现实后仍要完成深层挑战的完整目标", A.nextUnfinishedEcId() === 9);
   player.realities = 0;
