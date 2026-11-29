@@ -337,9 +337,21 @@ export const OrekiEarlyAutomation = {
     return true;
   },
 
+  tryStartFirstInfinityChallenge() {
+    if (!player.break || PlayerProgress.eternityUnlocked() || this._infinityChallengeAttempt === player ||
+        player.challenge?.infinity?.completedBits !== 0 || !(InfinityDimension(1).baseAmount > 0)) return false;
+    const challenge = InfinityChallenge(1);
+    if (!challenge.isUnlocked) return false;
+    challenge.start();
+    if (!challenge.isRunning) return false;
+    this._infinityChallengeAttempt = player;
+    return true;
+  },
+
   /**
    * 主循环入口。
-   * @returns {{ids: number, upgrades: boolean, replicanti?: boolean, normalChallenge?: boolean}} 本次动作摘要
+   * @returns {{ids: number, upgrades: boolean, replicanti?: boolean, normalChallenge?: boolean,
+   * infinityChallenge?: boolean}} 本次动作摘要
    */
   tick() {
     // [R83 关键修复] IU15 状态机必须在 `active` 判定**之前**推进。
@@ -357,6 +369,7 @@ export const OrekiEarlyAutomation = {
 
     if (!this.active) return { ids: 0, upgrades: false };
     if (this.tryStartFirstNormalChallenge()) return { ids: 0, upgrades: false, normalChallenge: true };
+    if (this.tryStartFirstInfinityChallenge()) return { ids: 0, upgrades: false, infinityChallenge: true };
     if (this.canUnlockReplicanti()) {
       Replicanti.unlock();
       return { ids: 0, upgrades: false, replicanti: Replicanti.areUnlocked };
