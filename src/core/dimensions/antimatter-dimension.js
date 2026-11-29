@@ -13,7 +13,13 @@ export function antimatterDimensionCommonMultiplier() {
   multiplier = multiplier.times(ShopPurchase.allDimPurchases.currentMult);
 
   if (!EternityChallenge(9).isRunning) {
-    multiplier = multiplier.times(Currency.infinityPower.value.pow(InfinityDimensions.powerConversionRate).max(1));
+    let conversionRate = InfinityDimensions.powerConversionRate;
+    // Smooth the first Infinity Dimension's production spike before the first challenge unlock.
+    if (GameSpeed.isStageManaged && player.break && !PlayerProgress.eternityUnlocked() &&
+      !Player.isInAnyChallenge && InfinityDimension(1).baseAmount > 0 && !InfinityChallenge(1).isUnlocked) {
+      conversionRate *= 0.7;
+    }
+    multiplier = multiplier.times(Currency.infinityPower.value.pow(conversionRate).max(1));
   }
   multiplier = multiplier.timesEffectsOf(
     BreakInfinityUpgrade.totalAMMult,
@@ -601,10 +607,6 @@ class AntimatterDimensionState extends DimensionState {
       if (tier === 6) amount = amount.pow(1.2);
     }
     let production = amount.times(this.multiplier).times(Tickspeed.perSecond);
-    if (GameSpeed.isStageManaged && !PlayerProgress.eternityUnlocked() &&
-      InfinityChallenge(1).isRunning && !InfinityChallenge(1).isCompleted) {
-      production = production.times(0.5);
-    }
     if (NormalChallenge(2).isRunning) {
       production = production.times(player.chall2Pow);
     }
