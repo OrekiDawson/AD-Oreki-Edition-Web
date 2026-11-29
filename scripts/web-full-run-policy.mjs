@@ -8,6 +8,19 @@ export const OFFLINE_PROGRESS_TOLERANCE_MS = 10_000;
 const PACING_WINDOWS = [[0, 30], [30, 75], [75, 130], [130, 165], [165, 180]];
 const OBSERVED_MILESTONE_TARGETS = { reality: 75, doomed: 165, gameEnd: 180 };
 
+export function recordResourceProgress(peaks, magnitudes) {
+  const advanced = [];
+  for (const resource of ["am", "ip", "ep", "rm"]) {
+    const log10 = magnitudes?.[resource];
+    if (!Number.isFinite(log10)) continue;
+    const decade = Math.floor(log10);
+    if (decade <= (peaks[resource] ?? -Infinity)) continue;
+    peaks[resource] = decade;
+    advanced.push(resource);
+  }
+  return advanced;
+}
+
 export function summarizePacingProgress(wallSeconds, events) {
   const wallMinutes = wallSeconds / 60;
   const index = PACING_WINDOWS.findIndex(([, end]) => wallMinutes < end);

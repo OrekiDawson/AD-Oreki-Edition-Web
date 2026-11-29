@@ -11,9 +11,18 @@ import {
   recordContinuityCheck,
   recordOfflineProgress,
   recordPageContinuity,
+  recordResourceProgress,
   summarizePacingProgress,
   validateRunnerOptions,
 } from "../web-full-run-policy.mjs";
+
+test("资源创下新数量级时记录进展，回落及恢复到旧峰值不重复记录", () => {
+  const peaks = {};
+  assert.deepEqual(recordResourceProgress(peaks, { am: 12.3, ip: null }), ["am"]);
+  assert.deepEqual(recordResourceProgress(peaks, { am: 8, ip: 308.25 }), ["ip"]);
+  assert.deepEqual(recordResourceProgress(peaks, { am: 12.9, ip: 308.9 }), []);
+  assert.deepEqual(recordResourceProgress(peaks, { am: 13, ip: 309, ep: Infinity, rm: 1300 }), ["am", "ip", "rm"]);
+});
 
 test("节奏遥测按实际里程碑计算偏差，未达成保持未知", () => {
   assert.deepEqual(summarizePacingProgress(7800, [{ key: "reality", wallSeconds: 4400.2 }]), {

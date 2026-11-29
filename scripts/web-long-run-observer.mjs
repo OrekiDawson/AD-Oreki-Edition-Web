@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
+import { recordResourceProgress } from "./web-full-run-policy.mjs";
 
 export async function run({ core, github, context }) {
   const smoke = process.env.RUN_MODE === "smoke";
@@ -51,6 +52,8 @@ export async function run({ core, github, context }) {
   let lastSampleAt = Date.now();
   let progress;
   let progressAt = 0;
+  let progressReason = [];
+  const resourcePeaks = {};
   let nextComment = Date.now() + 60_000;
   const checkpointSeconds = smoke ? 30 : 300;
   let nextCheckpoint = checkpointSeconds;
@@ -67,12 +70,17 @@ export async function run({ core, github, context }) {
     lastSampleAt = Date.now();
     const sample = JSON.parse(latest);
     const fingerprint = JSON.stringify([sample.phase, sample.counts, sample.progression?.challengeCompletions,
-      sample.progression?.dilationStudies, sample.progression?.celestialRuns]);
-    if (fingerprint !== progress) {
-      progress = fingerprint;
+      sample.progression?.timeStudies, sample.progression?.dilationStudies,
+      sample.progression?.celestialRuns, sample.progression?.effarigStage, sample.progression?.doomed]);
+    const resourceGrowth = recordResourceProgress(resourcePeaks, sample.resourceMagnitudes);
+    const progressChanged = fingerprint !== progress;
+    if (progressChanged || resourceGrowth.length > 0) {
       progressAt = sample.wallSeconds;
+      progressReason = progressChanged ? ["progression", ...resourceGrowth] : resourceGrowth;
     }
-    status = { ...identity, state: "RUNNING", ...sample, lastProgressWallSeconds: progressAt };
+    progress = fingerprint;
+    status = { ...identity, state: "RUNNING", ...sample,
+      lastProgressWallSeconds: progressAt, lastProgressReason: progressReason };
     if (sample.milestones.length > observedMilestones || sample.runtimeErrors > observedErrors) {
       observedMilestones = sample.milestones.length;
       observedErrors = sample.runtimeErrors;

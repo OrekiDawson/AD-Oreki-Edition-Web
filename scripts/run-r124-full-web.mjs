@@ -478,6 +478,12 @@ async function collect() {
       phase: state?.gameEnd ? "endgame" : current.events.at(-1)?.key ?? "fresh",
       speed: state?.speed,
       resources: state?.resources,
+      resourceMagnitudes: {
+        am: state?.antimatterLog10,
+        ip: state?.infinityPointsLog10,
+        ep: state?.eternityPointsLog10,
+        rm: state?.realityProgress?.realityMachinesLog10,
+      },
       counts: state?.counts,
       progression: state?.realityProgress,
       autobuyersOn: state?.autobuyersOn,
