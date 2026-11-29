@@ -46,6 +46,7 @@ import { PlayerProgress } from "./player-progress.js";
 
 /** 每帧最多买几个无限升级（单次购买，不是 buyMax） */
 export const UPGRADES_PER_TICK = 1;
+const OPENING_CRUNCH_INTERVAL_FACTOR = 20;
 
 export const OrekiEarlyAutomation = {
   /**
@@ -135,6 +136,11 @@ export const OrekiEarlyAutomation = {
    */
   buyInfinityUpgrades() {
     try {
+      // 首次无限后先投资可重复使用的大坍缩间隔，再开始购买普通无限升级。
+      // 读取真实已购间隔，避免托管的有效间隔覆盖商店投资进度。
+      const crunch = globalThis.Autobuyer?.bigCrunch;
+      if (player.break === false && !PlayerProgress.eternityUnlocked() && !player.infinityUpgrades?.size &&
+          crunch?.data?.interval > crunch.baseInterval / OPENING_CRUNCH_INTERVAL_FACTOR) return false;
       // 判定「可重复升级」不能读 `upgrade.isRebuyable`：`InfinityIPMultUpgrade` 继承的是
       // `GameMechanicState`，同样没有这个 getter（返回 undefined）。用 id 精确判定 ——
       // 无限升级里可重复的只有 ipMult 一条（secret-formula/infinity/infinity-upgrades.js:334）。
