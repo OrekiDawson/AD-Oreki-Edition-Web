@@ -663,18 +663,15 @@ export const OrekiCelestialAutomation = {
   },
 
   tick() {
-    const result = { poured: false, entered: [], vUnlocked: false, unlocks: 0, stage: 0, dilation: false, deep: null };
+    const result = { poured: false, entered: [], vUnlocked: false, unlocks: 0, upgrades: 0,
+      dilation: false, dilationUpgrades: 0, deep: false };
     try {
       if (!player.auto.autobuyersOn) return result;
       if (Pelle.isDoomed) return result;
-      try {
-        result.stage = Effarig.currentStage;
-      } catch (e) { /* ignore */ }
-
       // 1) 先买现实升级（RU1~5 可重复 + RU6~25 一次性），幂等，留给 RU 的 RM 不能浇。
       try {
-        OrekiRealityAutomation.buyRebuyableUpgrades();
-        OrekiRealityAutomation.buyRealityUpgrades();
+        result.upgrades += OrekiRealityAutomation.buyRebuyableUpgrades();
+        result.upgrades += OrekiRealityAutomation.buyRealityUpgrades();
       } catch (e) { /* 单项失败不影响其它 */ }
 
       // 2) 特蕾莎浇注：只在「特蕾莎已解锁（A147 达成）= 没有可买 RU」后才浇。
@@ -688,8 +685,9 @@ export const OrekiCelestialAutomation = {
           if (realMs < 0) realMs = 0;
           if (realMs > OREKI_MAX_REAL_FRAME_MS) realMs = OREKI_MAX_REAL_FRAME_MS;
           const diff = (realMs / 1000) * OREKI_TERESA_POUR_RATE;
+          const before = Teresa.pouredAmount;
           Teresa.pourRM(diff);
-          result.poured = true;
+          result.poured = Teresa.pouredAmount > before;
         }
       } catch (e) { /* 单点异常不击穿主循环 */ }
 
@@ -716,7 +714,7 @@ export const OrekiCelestialAutomation = {
       // 3.6) [Oreki R35-A2] 深度挑战阶段（EC9→EC12）→ DS1 → 真实膨胀。
       //      顺序必须在 tickDilation 之前：DS1 一买上，同帧 / 下一帧就要能启动膨胀。
       try {
-        result.deep = OrekiDilationAutomation.tick();
+        result.deep = OrekiDilationAutomation.tick() !== null;
       } catch (e) { /* 单点异常不击穿主循环 */ }
 
       // 3.7) [Oreki R33] V 收尾阶段的膨胀（三段状态机 + 压现实护栏）。
@@ -727,7 +725,9 @@ export const OrekiCelestialAutomation = {
       // 而膨胀把产量压到 0 之后自动永恒再也不会触发。所以必须由本模块在膨胀中
       // **主动**做一次真实永恒把 TP 喂起来，然后再进膨胀让 DT 复利。
       try {
-        result.dilation = this.tickDilation();
+        const before = this._dtUpgBought;
+        result.dilation = this.tickDilation() === true;
+        result.dilationUpgrades = this._dtUpgBought - before;
       } catch (e) { /* 单点异常不击穿主循环 */ }
 
       // 4) 进入天神 run（teresa/effarig/enslaved/v）。每神只进一次，随后由自动现实

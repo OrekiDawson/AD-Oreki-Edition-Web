@@ -207,6 +207,48 @@ EXEC.setIntervalSec(10);
         log.length === before, `又执行了 ${log.length - before} 个`);
 }
 
+{
+  const celestialSource = readFileSync(join(__dirname, "..", "src", "core", "oreki-celestial-automation.js"), "utf8")
+    .replace(/^import .*;$/gm, "")
+    .replace("export const OrekiCelestialAutomation =", "const OrekiCelestialAutomation =")
+    .concat("\nglobalThis.celestial = OrekiCelestialAutomation;");
+  let deepResult = null;
+  let upgrades = 0;
+  Object.assign(sandbox, {
+    player: { auto: { autobuyersOn: true } },
+    Pelle: { isDoomed: false },
+    Effarig: { currentStage: 1 },
+    Teresa: { isUnlocked: false },
+    V: { canUnlockCelestial: false },
+    OrekiRealityAutomation: {
+      buyRebuyableUpgrades: () => upgrades,
+      buyRealityUpgrades: () => 0,
+    },
+    OrekiDilationAutomation: { tick: () => deepResult },
+    isInCelestialReality: () => true,
+  });
+  vm.runInContext(celestialSource, sandbox);
+  sandbox.celestial.buyEffarigUnlocks = () => 0;
+  sandbox.celestial.tickDilation = () => false;
+
+  function runCelestialBeat() {
+    reset(1);
+    let nextRan = false;
+    EXEC.runCycle([
+      ["celestial", 1, () => sandbox.celestial.tick()],
+      ["eternity", 2, () => { nextRan = true; return true; }],
+    ]);
+    return nextRan;
+  }
+
+  check("鹿颈长阶段编号不占调度拍", runCelestialBeat());
+  deepResult = { start: 9 };
+  check("深层挑战实际启动占用调度拍", !runCelestialBeat());
+  deepResult = null;
+  upgrades = 1;
+  check("实际购买现实升级占用调度拍", !runCelestialBeat());
+}
+
 // ------------------------------------------------------------------ 场景 5：关闭即停
 
 {
