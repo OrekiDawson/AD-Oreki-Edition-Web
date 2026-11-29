@@ -14,10 +14,13 @@ export function antimatterDimensionCommonMultiplier() {
 
   if (!EternityChallenge(9).isRunning) {
     let conversionRate = InfinityDimensions.powerConversionRate;
-    // Smooth the first Infinity Dimension's production spike before the first challenge unlock.
     if (GameSpeed.isStageManaged && player.break && !PlayerProgress.eternityUnlocked() &&
-      !Player.isInAnyChallenge && InfinityDimension(1).baseAmount > 0 && !InfinityChallenge(1).isUnlocked) {
-      conversionRate *= 0.7;
+      !Player.isInAnyChallenge && InfinityDimension(1).baseAmount > 0) {
+      const firstChallenge = InfinityChallenge(1);
+      // Higher Infinity Dimensions compound this exponent after IC1. Keep the conversion
+      // stable across the Replicanti purchase so it does not cause another production spike.
+      if (firstChallenge.isCompleted) conversionRate *= 0.5;
+      else if (!firstChallenge.isUnlocked) conversionRate *= 0.7;
     }
     multiplier = multiplier.times(Currency.infinityPower.value.pow(conversionRate).max(1));
   }
