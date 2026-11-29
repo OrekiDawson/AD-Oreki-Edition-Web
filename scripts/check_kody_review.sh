@@ -14,16 +14,28 @@ receipt="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$head_sha
 check="$(jq -er '.id' <<< "$receipt")"
 
 if jq -e '(.pull_requests // []) | length == 0' <<< "$receipt" >/dev/null; then
-  if ! gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$head_sha/pulls?per_page=100" |
-    jq -e --arg sha "$head_sha" --arg repo "$GITHUB_REPOSITORY" --argjson number "$number" '
-      [.[][] | select(.head.sha == $sha and .base.repo.full_name == $repo and .base.ref == "main" and
-        (.state == "open" or .merged_at != null)) | .number] | unique == [$number]
+  pr="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number")"
+  if ! jq -e --arg sha "$head_sha" --arg repo "$GITHUB_REPOSITORY" '
+    .head.sha == $sha and .base.repo.full_name == $repo and .base.ref == "main" and
+    (.state == "open" or (.merged_at != null and (.merge_commit_sha | test("^[0-9a-f]{40}$"))))
+  ' <<< "$pr" >/dev/null; then
+    echo '目标 PR 的受审 HEAD 或主干信息不匹配'
+    exit 1
+  fi
+  merged="$(jq -c '.merged_at != null' <<< "$pr")"
+  association_sha="$(jq -r 'if .merged_at != null then .merge_commit_sha else .head.sha end' <<< "$pr")"
+  if ! gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$association_sha/pulls?per_page=100" |
+    jq -e --arg sha "$head_sha" --arg repo "$GITHUB_REPOSITORY" --argjson number "$number" \
+      --arg association "$association_sha" --argjson merged "$merged" '
+      [.[][] | select(.base.repo.full_name == $repo and .base.ref == "main" and .head.sha == $sha and
+        (if $merged then .merged_at != null and .merge_commit_sha == $association
+         else .state == "open" end)) | .number] | unique == [$number]
     ' >/dev/null; then
     echo '官方 Kody 回执缺少可唯一验证的 PR 关联'
     exit 1
   fi
 elif ! jq -e --arg sha "$head_sha" --argjson number "$number" '
-  .pull_requests | length == 1 and .[0].number == $number and .[0].head.sha == $sha and .[0].base.ref == "main"
+  .pull_requests | (map(.number) | unique == [$number]) and all(.[]; .head.sha == $sha and .base.ref == "main")
 ' <<< "$receipt" >/dev/null; then
   echo '官方 Kody 回执与当前 PR 或受审 HEAD 不一致'
   exit 1
