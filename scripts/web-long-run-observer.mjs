@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
-import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import path from "node:path";
 
 export async function run({ core, github, context }) {
@@ -8,8 +8,9 @@ export async function run({ core, github, context }) {
   const out = path.join(process.env.RUNNER_TEMP, "web-gameplay");
   const publicDir = path.join(out, "public");
   await mkdir(publicDir, { recursive: true });
-  const require = createRequire(path.join(process.env.RUNNER_TEMP, "web-observer", "package.json"));
-  const { DefaultArtifactClient } = require("@actions/artifact");
+  const modulePath = path.join(process.env.RUNNER_TEMP, "web-observer", "load-artifact.mjs");
+  await writeFile(modulePath, 'export { DefaultArtifactClient } from "@actions/artifact";\n');
+  const { DefaultArtifactClient } = await import(pathToFileURL(modulePath).href);
   const artifacts = new DefaultArtifactClient();
   const identity = {
     repository: process.env.GITHUB_REPOSITORY,
@@ -36,7 +37,7 @@ export async function run({ core, github, context }) {
     }
   }
   await updateComment();
-  const child = spawn(process.execPath, ["scripts/run-r124-full-web.mjs", "--out", out,
+  const child = spawn("node", ["scripts/run-r124-full-web.mjs", "--out", out,
     "--max-min", smoke ? "2.25" : "180", "--checkpoint-sec", "300"], { stdio: "inherit" });
   const done = new Promise(resolve => {
     child.once("error", () => resolve({ code: 1, signal: null }));
