@@ -718,11 +718,10 @@ export const OrekiEndgameAutomation = {
       //   （开着会按 AMOUNT 模式把反物质反复清零，而我们要的是「单调增长」）。
       this._stopDoomedResets();
 
-      // ① 反物质维度 + 计数频率：原版「全部最大」
-      maxAll();
-      // ② 维度提升 / 星系（两者都只减反物质、不清零；Pelle.isDoomed 分支见 dimboost.js:207）
-      if (DimBoost.canBeBought) requestDimensionBoost(true);
+      // 星系和维度提升可能清空维度，重置后再购买维度和计数频率。
       if (Galaxy.canBeBought) requestGalaxyReset(true);
+      if (DimBoost.canBeBought) requestDimensionBoost(true);
+      maxAll();
       // ③ 佩勒升级：先用遗迹碎片买可重复项（产出乘子），再买单次项。
       //    没碎片时 `canBeBought` 为 false，是纯 no-op，不会触发大灾变。
       //    `keepAutobuyers`（id 2，5e6 碎片）**优先**：它的货币是 realityShards，
