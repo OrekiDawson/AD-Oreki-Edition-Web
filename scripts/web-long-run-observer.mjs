@@ -45,8 +45,10 @@ export async function run({ core, github, context }) {
   });
   let result;
   let completed = false;
+  let failureReason = "长跑观测或制品归档失败";
   done.then(value => { result = value; completed = true; });
   let lastSample;
+  let lastSampleAt = Date.now();
   let progress;
   let progressAt = 0;
   let nextComment = Date.now() + 60_000;
@@ -61,6 +63,7 @@ export async function run({ core, github, context }) {
     });
     if (!latest || latest === lastSample) return;
     lastSample = latest;
+    lastSampleAt = Date.now();
     const sample = JSON.parse(latest);
     const fingerprint = JSON.stringify([sample.phase, sample.counts, sample.progression?.challengeCompletions,
       sample.progression?.dilationStudies, sample.progression?.celestialRuns]);
@@ -83,6 +86,11 @@ export async function run({ core, github, context }) {
     while (!completed) {
       await Promise.race([done, new Promise(resolve => setTimeout(resolve, 1000))]);
       await record();
+      const heartbeatTimeoutMs = lastSample ? 90_000 : 300_000;
+      if (!completed && Date.now() - lastSampleAt >= heartbeatTimeoutMs) {
+        failureReason = lastSample ? "采样心跳中断超过 90 秒" : "浏览器启动后五分钟内无采样";
+        throw new Error(failureReason);
+      }
       if (Date.now() >= nextComment) {
         await updateComment();
         nextComment = Date.now() + 60_000;
@@ -97,10 +105,21 @@ export async function run({ core, github, context }) {
     if ((!smoke && result.code !== 0) || (smoke && !smokePassed)) {
       core.setFailed("新档运行未达到所选模式的验收条件");
     }
+  } catch {
+    status = { ...status, state: "OBSERVER-FAIL", reason: failureReason };
+    core.setFailed(status.reason);
+    await writeFile(path.join(publicDir, "status.json"), JSON.stringify(status, null, 2) + "\n");
+    try {
+      await updateComment();
+    } catch {
+      core.warning("无法更新最终 Issue 状态，详见公开状态制品");
+    }
   } finally {
     if (!completed) {
       child.kill("SIGTERM");
+      const killTimer = setTimeout(() => child.kill("SIGKILL"), 15_000);
       await done;
+      clearTimeout(killTimer);
     }
   }
 }
