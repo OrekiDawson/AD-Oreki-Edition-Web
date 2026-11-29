@@ -19,7 +19,7 @@ export function antimatterDimensionCommonMultiplier() {
       const firstChallenge = InfinityChallenge(1);
       // Regaining IP after the Replicanti purchase needs more Infinity Power conversion
       // than the buildup to the purchase itself.
-      if (firstChallenge.isCompleted) conversionRate *= Replicanti.areUnlocked ? 0.56 : 0.46;
+      if (firstChallenge.isCompleted) conversionRate *= Replicanti.areUnlocked ? 0.49 : 0.46;
       else if (!firstChallenge.isUnlocked) conversionRate *= 0.7;
     }
     multiplier = multiplier.times(Currency.infinityPower.value.pow(conversionRate).max(1));
