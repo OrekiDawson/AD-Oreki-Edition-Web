@@ -13,6 +13,22 @@ receipt="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$head_sha
   ')" || { echo '当前 HEAD 缺少完整官方 Kody 审查回执'; exit 1; }
 check="$(jq -er '.id' <<< "$receipt")"
 
+if jq -e '(.pull_requests // []) | length == 0' <<< "$receipt" >/dev/null; then
+  if ! gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$head_sha/pulls?per_page=100" |
+    jq -e --arg sha "$head_sha" --arg repo "$GITHUB_REPOSITORY" --argjson number "$number" '
+      [.[][] | select(.head.sha == $sha and .base.repo.full_name == $repo and .base.ref == "main" and
+        (.state == "open" or .merged_at != null)) | .number] | unique == [$number]
+    ' >/dev/null; then
+    echo '官方 Kody 回执缺少可唯一验证的 PR 关联'
+    exit 1
+  fi
+elif ! jq -e --arg sha "$head_sha" --argjson number "$number" '
+  .pull_requests | length == 1 and .[0].number == $number and .[0].head.sha == $sha and .[0].base.ref == "main"
+' <<< "$receipt" >/dev/null; then
+  echo '官方 Kody 回执与当前 PR 或受审 HEAD 不一致'
+  exit 1
+fi
+
 case "$(jq -r '.conclusion' <<< "$receipt")" in
   success) ;;
   skipped)
