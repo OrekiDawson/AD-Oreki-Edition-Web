@@ -30,6 +30,7 @@ const OUT = path.resolve(arg(
 const MAX_MIN = Number(arg("max-min", 10));
 const SAMPLE_MS = Number(arg("sample-ms", 10_000));
 const SHOT_MS = Number(arg("shot-ms", 60_000));
+const CHECKPOINT_SECONDS = Number(arg("checkpoint-sec", 300));
 const CONFIRM_SEC = Number(arg("confirm-sec", 120));
 const MAX_WALL_SEC = MAX_MIN * 60;
 const STOP_FILE_ARG = arg("stop-file", null);
@@ -117,6 +118,7 @@ let stopping = false;
 let gameEndAt = null;
 let lastShotAt = 0;
 let lastEventCount = 0;
+let nextCheckpointAt = CHECKPOINT_SECONDS;
 let confirmStartedAt = null;
 
 function log(...parts) {
@@ -459,7 +461,12 @@ async function collect() {
   }
   if (current.events.length > lastEventCount) {
     lastEventCount = current.events.length;
-    await screenshot(`事件-${lastEventCount}-${current.events.at(-1).key}`);
+    const name = `事件-${lastEventCount}-${current.events.at(-1).key}`;
+    if (await persistCheckpoint(name)) nextCheckpointAt = sample.wallSeconds + CHECKPOINT_SECONDS;
+    await screenshot(name);
+  } else if (sample.wallSeconds >= nextCheckpointAt) {
+    nextCheckpointAt = sample.wallSeconds + CHECKPOINT_SECONDS;
+    await persistCheckpoint(`进度-${Math.round(sample.wallSeconds)}秒`);
   }
   if (Date.now() - lastShotAt >= SHOT_MS) {
     await screenshot(`进度-${Math.round(wallSeconds())}秒`);
@@ -474,6 +481,7 @@ async function main() {
     maxMinutes: MAX_MIN,
     sampleMs: SAMPLE_MS,
     shotMs: SHOT_MS,
+    checkpointSeconds: CHECKPOINT_SECONDS,
     confirmSeconds: CONFIRM_SEC,
   });
   log("启动 R124 Web 完整运行器", JSON.stringify({ REPO, OUT, MAX_MIN, SAMPLE_MS }));

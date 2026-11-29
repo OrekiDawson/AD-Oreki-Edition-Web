@@ -314,4 +314,11 @@ test("CLI 时间参数必须为正有限数", () => {
     shotMs: 60000,
     confirmSeconds: Infinity,
   }), /--confirm-sec/);
+  assert.throws(() => validateRunnerOptions({
+    maxMinutes: 180,
+    sampleMs: 10000,
+    shotMs: 60000,
+    confirmSeconds: 120,
+    checkpointSeconds: 0,
+  }), /--checkpoint-sec/);
 });

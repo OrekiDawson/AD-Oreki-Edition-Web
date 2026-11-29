@@ -231,11 +231,12 @@ export function overallResult(gates, {
   return "STOPPED-NOT-RUN";
 }
 
-export function validateRunnerOptions({ maxMinutes, sampleMs, shotMs, confirmSeconds }) {
+export function validateRunnerOptions({ maxMinutes, sampleMs, shotMs, confirmSeconds, checkpointSeconds = 300 }) {
   for (const [flag, value] of [
     ["--max-min", maxMinutes],
     ["--sample-ms", sampleMs],
     ["--shot-ms", shotMs],
+    ["--checkpoint-sec", checkpointSeconds],
     ["--confirm-sec", confirmSeconds],
   ]) {
     if (!Number.isFinite(value) || value <= 0) {
