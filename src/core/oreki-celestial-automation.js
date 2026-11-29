@@ -320,7 +320,7 @@ export const OrekiCelestialAutomation = {
    *   ④ TP > 0 且未 active → 再次 `startDilatedEternity(true)`，此时 DT 开始复利增长
    *   ⑤ `maxDT >= OREKI_V_UNLOCK_DILATED_TIME` → 六项同时成立，V 自己解锁
    *
-   * @returns {boolean} 本次是否真的进入了膨胀
+   * @returns {boolean} 本次是否通过原版路径进入膨胀、结算超光速粒子或退出膨胀
    */
   tickDilation() {
     try {
@@ -422,6 +422,7 @@ export const OrekiCelestialAutomation = {
           if (willGainTp && OrekiEternityAutomation.realEternityAllowed() &&
             eternity(false, true) !== false) {
             this._dilationTpSeeds++;
+            return true;
           }
         } else if (OrekiEternityAutomation.realEternityAllowed() &&
           startDilatedEternity(true) === true) {
@@ -451,7 +452,7 @@ export const OrekiCelestialAutomation = {
         // 已在 PR 说明中登记为已知风险。
         if (active && player.records.thisReality.maxDT.gte(OREKI_V_UNLOCK_DILATED_TIME) &&
           OrekiEternityAutomation.realEternityAllowed()) {
-          eternity(false, false, { switchingDilation: true });
+          return eternity(false, false, { switchingDilation: true }) === true;
         }
         return false;
       }
@@ -716,6 +717,7 @@ export const OrekiCelestialAutomation = {
       try {
         result.deep = OrekiDilationAutomation.tick() !== null;
       } catch (e) { /* 单点异常不击穿主循环 */ }
+      if (result.deep) return result;
 
       // 3.7) [Oreki R33] V 收尾阶段的膨胀（三段状态机 + 压现实护栏）。
       //
@@ -729,6 +731,7 @@ export const OrekiCelestialAutomation = {
         result.dilation = this.tickDilation() === true;
         result.dilationUpgrades = this._dtUpgBought - before;
       } catch (e) { /* 单点异常不击穿主循环 */ }
+      if (result.dilation) return result;
 
       // 4) 进入天神 run（teresa/effarig/enslaved/v）。每神只进一次，随后由自动现实
       //    完成该 run（拿奖励、清 run），避免长时间卡在天神削弱态拉低产量。
