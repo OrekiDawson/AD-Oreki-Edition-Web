@@ -77,7 +77,7 @@ test("stage speed follows real progression and manual mode stays fixed", async (
   expect(stageInputs).toEqual({
     fresh: 48,
     postInfinity: 500,
-    postBreak: 70,
+    postBreak: 40,
     postEternity: 7,
     postReality: 6000,
   });
