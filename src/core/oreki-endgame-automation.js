@@ -157,10 +157,6 @@ const IM_TICK_MS = 2000;
  * 所以 `driveDoomed()` 现在按「先买、后末日」的顺序补上末日循环，判据见 `_maybeArmageddon()`。
  */
 const DOOM_BUY_MS = 100;
-/** [Oreki R40-A5] 两次末日之间的最小墙钟间隔：末日会清 DT/TP/膨胀升级，不是免费的。 */
-const DOOM_ARMAGEDDON_MIN_MS = 20000;
-/** [Oreki R40-A5] 反物质指数停滞多久算「本轮跑完了」（真实毫秒）。 */
-const DOOM_STALL_MS = 6000;
 
 export const OrekiEndgameAutomation = {
   _lastSlowMs: 0,
@@ -192,11 +188,8 @@ export const OrekiEndgameAutomation = {
   _lastDoomBuyMs: 0,
   /** [Oreki R38-M] 佩勒阶段已关掉的重置购买器次数（只读观测；正常应一直为 0 或很小） */
   _doomResetsOff: 0,
-  /** [Oreki R40-A5] 末日循环的观测与节流 */
+  /** [Oreki R40-A5] 末日循环观测 */
   _doomArmageddons: 0,
-  _lastDoomArmAt: 0,
-  _doomAmPeak: 0,
-  _doomAmPeakAt: 0,
   _doomBreakAt: 0,
   _doomPhase: "idle",
   _doomCrunchesOn: 0,
@@ -237,7 +230,7 @@ export const OrekiEndgameAutomation = {
       if (player.isGameEnd === true) return null;
       this.buyImaginaryUpgrades();
       this.driveLaitela();
-      this.drivePelle();
+      return this.drivePelle();
     } catch (e) {
       this._lastError = String((e && e.message) || e);
     }
@@ -668,9 +661,9 @@ export const OrekiEndgameAutomation = {
         // 是 UI「毁灭」按钮的同一条路径（pelle.js:57）。
         Pelle.initializeRun();
         this._pelleEntered = Pelle.isDoomed;
-        return;
+        return this._pelleEntered;
       }
-      this.driveDoomed();
+      return this.driveDoomed();
     } catch (e) {
       this._lastError = `pelle: ${(e && e.message) || e}`;
     }
@@ -698,8 +691,7 @@ export const OrekiEndgameAutomation = {
    *   大坍缩 / 永恒仍然不主动调（`Autobuyer.bigCrunch` 只在「拉满间隔」那一段被放开）。
    *
    * ── 节流 ───────────────────────────────────────────────────────────
-   * 全部动作合并到 100 ms 一帧（`DOOM_BUY_MS`）；
-   * 末日另有 `DOOM_ARMAGEDDON_MIN_MS` / `DOOM_STALL_MS` 两道闸门，见 `_maybeArmageddon()`。
+   * 全部动作合并到 100 ms 一帧（`DOOM_BUY_MS`），由全局调度器调用。
    */
   driveDoomed() {
     const now = Date.now();
@@ -736,10 +728,10 @@ export const OrekiEndgameAutomation = {
         if (up === keepAuto) continue;
         if (!up.isBought && up.canBeBought && up.purchase() === true) this._pelleUpgrades++;
       }
-      // ④ 拉满间隔所需真实 IP（只在这一段按大坍缩，R40-A5b）
-      this._pulseDoomedCrunch(keepAuto);
+      // ④ 拉满间隔所需真实 IP。坍缩后下一拍重新读取资源与重置条件。
+      if (this._pulseDoomedCrunch(keepAuto)) return true;
       // ⑤ 末日循环（R40-A5）：必须**最后**跑（先买、后末日），理由见 `_maybeArmageddon()`
-      this._maybeArmageddon(now, keepAuto);
+      return this._maybeArmageddon(now, keepAuto);
     } catch (e) {
       this._lastError = `doomed: ${(e && e.message) || e}`;
     }
@@ -755,13 +747,12 @@ export const OrekiEndgameAutomation = {
    *
    * ── 判据（分两个阶段，都能解释给玩家听）──────────────────────────
    * 阶段 A「还没买到 keepAutobuyers」：
-   *   `Pelle.canArmageddon`（remnantsGain ≥ 1）**且** 反物质指数已停滞 `DOOM_STALL_MS`
-   *   **且** 距上次末日 ≥ `DOOM_ARMAGEDDON_MIN_MS`。
+   *   `Pelle.canArmageddon`（remnantsGain ≥ 1）且本轮已达到未破限的反物质上限。
    *   含义：本轮的产量已经顶到 1.8e308 天花板（没有 break 就再也上不去），
    *   继续等只会空转；此时末日把这一轮的 progress 换成遗迹碎片才是唯一推进。
    *
    * 阶段 B「已买到 keepAutobuyers、且间隔已拉满」：
-   *   立刻末日（同样受最小间隔约束）。含义：原版的开 Break 判定只在 `finishProcessReality`
+   *   满足原版结算资格就末日。原版的开 Break 判定只在 `finishProcessReality`
    *   里执行，所以「买齐 → 立刻末日」就是玩家会做的同一个动作序列。
    *
    * 已 `player.break === true` 时一律不再末日：这时候反物质能自由增长，
@@ -776,37 +767,21 @@ export const OrekiEndgameAutomation = {
       this._doomPhase = "wait-remnants";
       return;
     }
-    if (now - this._lastDoomArmAt < DOOM_ARMAGEDDON_MIN_MS) {
-      this._doomPhase = "cooldown";
-      return;
-    }
     if (keepAuto.isBought) {
       if (!Autobuyer.bigCrunch.hasMaxedInterval) {
         this._doomPhase = "max-interval";
         return;
       }
-    } else {
-      // 停滞判定：只看反物质指数（`player.antimatter.exponent`），它被 1.8e308 夹住时不再变化
-      const amE = Number(player.antimatter.exponent) || 0;
-      if (!this._doomAmPeakAt || amE > this._doomAmPeak + 0.25) {
-        this._doomAmPeak = amE;
-        this._doomAmPeakAt = now;
-        this._doomPhase = "grow";
-        return;
-      }
-      if (now - this._doomAmPeakAt < DOOM_STALL_MS) {
-        this._doomPhase = "grow";
-        return;
-      }
+    } else if (!Player.canCrunch) {
+      this._doomPhase = "grow";
+      return;
     }
     this._doomPhase = "armageddon";
     const beforeBreak = player.break;
     Pelle.armageddon(true);
-    this._lastDoomArmAt = now;
     this._doomArmageddons++;
-    this._doomAmPeak = 0;
-    this._doomAmPeakAt = 0;
     if (!beforeBreak && player.break) this._doomBreakAt = now;
+    return true;
   },
 
   /**
@@ -845,6 +820,7 @@ export const OrekiEndgameAutomation = {
       if (!Player.canCrunch) return;
       bigCrunchResetRequest(true);
       this._doomCrunchesOn++;
+      return true;
     } catch (e) {
       this._lastError = `doomed-crunch: ${(e && e.message) || e}`;
     }
