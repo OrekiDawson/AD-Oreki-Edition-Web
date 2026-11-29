@@ -156,12 +156,6 @@ const { OrekiEternityAutomation: A } = await import(
   "file://" + path.join(ROOT, "src/core/oreki-eternity-automation.js")
 );
 
-// [R116-01 P0] 首次永恒 180 s 驻留用可控单调时钟驱动：不真实等待 180 秒，
-// 也不依赖系统墙钟（生产实现走 performance.now，与 Android elapsedRealtime 同语义）。
-const ORIG_MONOTONIC_NOW = A._monotonicNowMs;
-let dwellClock = 5000;
-A._monotonicNowMs = () => dwellClock;
-
 /** 把自动化强制置为「启用」，并允许逐条覆盖门禁方法。 */
 function arm({ hold = false, ec = false, autoEternity = true } = {}) {
   player.auto.autobuyersOn = env.autobuyersOn;
@@ -201,11 +195,7 @@ function reset() {
   // [R104 P0] 新档引导窗口的会话缓存必须逐例重置，否则用例之间会互相污染。
   delete A._freshSessionBootstrap;
   delete A._eternityAutobuyerAdopted;
-  // [R116-01 P0] 首次永恒驻留计时/存档归属/「曾永恒」latch 同样逐例重置。
-  A._firstEternityDwellStartedAt = null;
-  A._firstEternityDwellSaveId = null;
   A._firstEternityEverSeen = false;
-  dwellClock = 5000;
   // [R114-01] 开关归属观察态也必须逐例重置：用例 ⑭ 末例会写入 userClosed=true，
   // 残留到 ⑮ 会把新档引导窗口误判成"玩家已手动关闭"。
   A._eternityAutoUserClosed = false;
@@ -914,16 +904,11 @@ try {
     return A.tickEternity();
   };
 
-  // [R116-01 P0] 引导窗口仍然负责"打通"首次永恒，但必须先经过 180 s 玩家可见驻留；
-  // 这里用可控单调时钟跨过驻留，不真实等待。
-  check("新档（eternities=0）+ 开关关闭 + 驻留未过 → 引导窗口也不得立即结算",
-    runCase({ eternities: 0, isActive: false }) === false);
-  check("驻留期内原版 eternity 调用 0 次", env.eternityCalls.length === 0,
-    `calls=${env.eternityCalls.length}`);
-  check("驻留计满 180 s 后同一状态放行首次永恒（引导窗口未被取消）",
-    (() => { dwellClock += 180_000; return A.tickEternity(); })() === true);
-  check("驻留结束后原版 eternity 恰好 1 次", env.eternityCalls.length === 1,
-    `calls=${env.eternityCalls.length}`);
+  check("新档达原版资格时立即走真实永恒入口",
+    runCase({ eternities: 0, isActive: false }) === true &&
+    env.eternityCalls.length === 1 &&
+    env.eternityCalls[0][0] === false &&
+    env.eternityCalls[0][1] === true);
 
   // [R118-01 #69] 未解锁时界面无开关，玩家无法表达关闭意图；已永恒过的存档
   // 允许 MOD 载入驱动（与 Android PR #183 lockedLayerDriveAllowed 同口径），
@@ -1214,14 +1199,6 @@ try {
     "count=" + (dilSrc2.split("realEternityAllowed").length - 1));
 }
 
-// ---------------- ⑮ [R116-01 P0] 首次永恒 180 s 驻留（对齐 Android r115-01） ----------------
-//
-// 背景：Android R115-01 真 APK + 独占 AVD 实测——打破无限后约 25 秒，一次坍缩把 IP 推过
-// 1.797e308，canEternity 首次为真，R104 新档引导窗口在同一秒内就发起真实永恒结算，
-// 玩家没有经历无限层。Web 冻结上游是同一份引导窗口（缺陷同源），本轮按 Android 定稿
-// `OrekiAutoEternityGate.firstEternityDwellRemainingMs()` 的玩家可见语义补齐：
-//   · 只延迟"自动化替玩家按首次永恒"，玩家手动永恒/已永恒存档/玩家已开自动永恒都不受限；
-//   · 计时用单调时钟，资格消失、换存档、冷启动均重置；驻留结束仍走原版真实结算。
 {
   const savedPlayer = globalThis.player;
   const savedRecords = player.records;
@@ -1242,257 +1219,12 @@ try {
     globalThis.EternityMilestone = { autobuyerEternity: { isReached: unlocked } };
   };
 
-  // ① 未永恒 + 自动化引导窗口：先驻留，再合法结算
-  setup({ eternities: 0, isActive: false, unlocked: false });
-  check("[R116] 首次永恒：canEternity 首次为真即开始 180 s 驻留",
-    A.firstEternityDwellRemainingMs() === 180_000,
-    "rem=" + A.firstEternityDwellRemainingMs());
-  check("[R116] 驻留期内 tickEternity 不发起首次永恒", A.tickEternity() === false);
-  check("[R116] 驻留期内原版 eternity 调用 0 次", env.eternityCalls.length === 0,
-    "calls=" + env.eternityCalls.length);
-
-  dwellClock += 60_000;
-  check("[R116] 驻留 60 s 时剩余 120 s", A.firstEternityDwellRemainingMs() === 120_000);
-  check("[R116] 驻留 60 s 时仍不结算",
+  setup({ canEternity: false });
+  check("未达到原版资格时首次永恒不结算",
     A.tickEternity() === false && env.eternityCalls.length === 0);
-  dwellClock += 119_999;
-  check("[R116] 179.999 s 时仍剩 1 ms", A.firstEternityDwellRemainingMs() === 1);
-  check("[R116] 179.999 s 时仍不结算", A.tickEternity() === false);
-  dwellClock += 1;
-  check("[R116] 计满 180 s 后剩余归零", A.firstEternityDwellRemainingMs() === 0);
-  check("[R116] 计满 180 s 后放行首次永恒（仍走原版真实结算）", A.tickEternity() === true);
-  check("[R116] 放行后原版 eternity 恰好 1 次且实参 (false, true)",
-    env.eternityCalls.length === 1
-    && env.eternityCalls[0][0] === false && env.eternityCalls[0][1] === true,
-    JSON.stringify(env.eternityCalls));
-
-  // ② 未解锁时 isActive=true 可能是 R118 的 MOD 所有权持久化，不得绕过驻留。
-  setup({ eternities: 0, isActive: true, unlocked: false });
-  check("[R120] 未解锁开关为 true 仍属 MOD 内部状态 ⇒ 开始 180 s 驻留",
-    A.firstEternityDwellRemainingMs() === 180_000);
-  check("[R120] 未解锁开关为 true 的驻留期内不结算首次永恒",
-    A.tickEternity() === false && env.eternityCalls.length === 0);
-  A._freshSessionBootstrap = true;
-  check("[R120] 未解锁开关为 true 不得绕过单一真实永恒门禁",
-    A.realEternityAllowed() === false);
-
-  // 解锁后的真实开关才代表玩家可表达的关闭/开启意图。
-  setup({ eternities: 0, isActive: true, unlocked: true });
-  check("[R116] 已解锁且玩家开自动永恒 ⇒ 驻留为 0", A.firstEternityDwellRemainingMs() === 0);
-  check("[R116] 已解锁且玩家开自动永恒 ⇒ 首次永恒立即放行", A.tickEternity() === true);
-  check("[R116] 立即放行时原版 eternity 恰好 1 次", env.eternityCalls.length === 1);
-
-  // ③ 已永恒过的存档 ⇒ 完全不受限
-  setup({ eternities: 13, isActive: true, unlocked: true });
-  check("[R116] 已永恒存档 ⇒ 驻留为 0（不拖慢长跑节奏）",
-    A.firstEternityDwellRemainingMs() === 0);
-  check("[R116] 已永恒存档 + 开关开 ⇒ 自动永恒立即放行", A.tickEternity() === true);
-  setup({ eternities: 13, isActive: false, unlocked: true });
-  check("[R116] 已永恒存档 + 开关关 ⇒ 仍按 R101 门禁拦截（不是驻留造成）",
-    A.firstEternityDwellRemainingMs() === 0 && A.tickEternity() === false);
-
-  // ③-b Reality 重置口径（Web 无 Android 的 bigEternities 持久字段）：
-  // reality.js:643 会把 eternities 清零，不能因此把「已永恒存档」误判成新档再驻留 180 s。
-  setup({ eternities: 0, realities: 5, isActive: false, unlocked: true });
-  check("[R116] Reality 后 eternities=0（realities>0）⇒ 不得重新驻留",
-    A.firstEternityDwellRemainingMs() === 0);
-  check("[R116] Reality 后仍按玩家开关门禁（不是被驻留挡住）",
-    A._neverEternitied() === false);
-  // 同一会话内 eternities 被永恒升级花到 0：latch 必须保持"曾永恒"。
-  setup({ eternities: 0, realities: 0, isActive: false, unlocked: false });
-  A.firstEternityDwellRemainingMs(); // 开始驻留
-  player.eternities = mkE(3);
-  check("[R116] 观察到 eternities>0 ⇒ 结束驻留", A.firstEternityDwellRemainingMs() === 0);
-  player.eternities = mkE(0);
-  check("[R116] 同会话内 eternities 被花回 0 ⇒ latch 生效，不重新驻留",
-    A.firstEternityDwellRemainingMs() === 0);
-
-  // 冷启动或旧档加载时没有内存 latch；eternities 可能已被永恒升级花到 0。
-  // 原版 bestEternity/recentEternities 是 Reality 前可用的真实历史字段，必须据此识别老档。
-  setup({ eternities: 0, realities: 0, isActive: false, unlocked: false });
-  player.records.bestEternity = { time: 12_345, realTime: Number.MAX_VALUE };
-  check("[R124] 余额已花到 0 但 bestEternity.time 有记录 ⇒ 不是首次永恒",
-    A._neverEternitied() === false);
-  check("[R124] 历史记录存在时冷启动不得重复 180 s 驻留",
-    A.firstEternityDwellRemainingMs() === 0);
-
-  setup({ eternities: 0, realities: 0, isActive: false, unlocked: false });
-  player.records.bestEternity = { time: Number.MAX_VALUE, realTime: 12_345 };
-  player.records.recentEternities = Array.from(
-    { length: 10 },
-    (_, index) => [index === 9 ? 12_345 : Number.MAX_VALUE, 0, 0, 0, "", 0],
-  );
-  check("[R124] 余额已花到 0 但 recentEternities 有记录 ⇒ 不是首次永恒",
-    A._neverEternitied() === false);
-  check("[R124] recentEternities 历史记录同样阻止重复驻留",
-    A.firstEternityDwellRemainingMs() === 0);
-
-  setup({ eternities: 0, realities: 0, isActive: false, unlocked: false });
-  player.records.bestEternity = { time: Number.MAX_VALUE, realTime: Number.MAX_VALUE };
-  player.records.recentEternities = Array.from(
-    { length: 10 },
-    () => [Number.MAX_VALUE, Number.MAX_VALUE, 0, 0, "", 0],
-  );
-  check("[R124] 真正的空白永恒记录仍是新档",
-    A.firstEternityDwellRemainingMs() === 180_000);
-
-  // 换存档：上一个存档的"曾永恒"结论不得串到新档。
-  player.records.gameCreatedTime = 333;
-  check("[R116] 换存档后即使新档 eternities=0 ⇒ 重新驻留（不串档）",
-    A.firstEternityDwellRemainingMs() === 180_000);
-
-  // ④ 手动永恒不受限：驻留只拦 MOD tick，原版 UI 入口不经过本模块
-  setup({ eternities: 0, isActive: false, unlocked: false });
-  A.firstEternityDwellRemainingMs(); // 开始驻留
-  check("[R116] 驻留期内手动永恒（原版入口）照常可用",
-    (() => {
-      const before = env.eternityCalls.length;
-      globalThis.eternity(false, true); // 原版 eternity()，手动/其它入口同函数
-      return env.eternityCalls.length === before + 1;
-    })());
-  {
-    const etSrc = readFileSync(path.join(ROOT, "src/core/eternity.js"), "utf8");
-    check("[R116] 手动永恒入口 eternity.js 不引用本模块/驻留判据（手动优先）",
-      !etSrc.includes("OrekiEternityAutomation") && !etSrc.includes("firstEternityDwell"));
-  }
-
-  // ⑤ 存档恢复 / 冷启动 / 换档 / 资格消失 / 时钟回退
-  setup({ eternities: 0, isActive: false, unlocked: false });
-  check("[R116] 冷启动（内存态归零）⇒ 重新计满 180 s",
-    A.firstEternityDwellRemainingMs() === 180_000);
-  dwellClock += 100_000;
-  check("[R116] 同存档驻留继续计时（剩余 80 s）",
-    A.firstEternityDwellRemainingMs() === 80_000);
-  player.records.gameCreatedTime = 222;
-  check("[R116] 换存档（gameCreatedTime 变化）⇒ 驻留重新计满，不跨档继承",
-    A.firstEternityDwellRemainingMs() === 180_000);
-
-  dwellClock += 100_000;
-  check("[R116] 换档后新计时正常推进（剩余 80 s）",
-    A.firstEternityDwellRemainingMs() === 80_000);
-  A._firstEternityDwellStartedAt = null;
-  A._firstEternityDwellSaveId = null;
-  check("[R116] 冷启动（模块内存态清空）⇒ 重新计满 180 s",
-    A.firstEternityDwellRemainingMs() === 180_000);
-
-  env.canEternity = false;
-  check("[R116] 资格消失（IP 被花掉）⇒ 立即不驻留",
-    A.firstEternityDwellRemainingMs() === 0);
   env.canEternity = true;
-  check("[R116] 资格恢复 ⇒ 驻留重新计满（不继承旧计时）",
-    A.firstEternityDwellRemainingMs() === 180_000);
-
-  dwellClock -= 10_000;
-  check("[R116] 单调时钟回退 ⇒ 按满窗口处理，不出现负值/永久驻留",
-    A.firstEternityDwellRemainingMs() === 180_000);
-
-  // ⑥ 单一门禁同样拦驻留（含"自动进 EC 顺带真实永恒"旁路）
-  setup({ eternities: 0, isActive: false, unlocked: false });
-  A._freshSessionBootstrap = true; // R104 引导窗口本身是放行的
-  check("[R116] 驻留期内单一门禁阻止（即使新档引导窗口有效）",
-    A.realEternityAllowed() === false);
-  dwellClock += 180_000;
-  check("[R116] 驻留结束后单一门禁恢复放行", A.realEternityAllowed() === true);
-
-  // ⑦ 源码静态守卫：常量/时钟/接线顺序
-  {
-    const src = readFileSync(path.join(ROOT, "src/core/oreki-eternity-automation.js"), "utf8");
-    check("[R116] 驻留常量 = 180_000 ms（对齐 Android FIRST_ETERNITY_DWELL_MS）",
-      src.includes("const FIRST_ETERNITY_DWELL_MS = 180_000;"));
-    check("[R116] 计时用单调时钟 performance.now（对齐 Android elapsedRealtime）",
-      src.includes("performance") && src.includes("typeof perf.now === \"function\""));
-    check("[R120] 只有在自动器已解锁时才允许真实开关绕过驻留",
-      src.includes("if (this._eternityAutobuyerUnlocked() && player.auto.eternity.isActive === true) return 0;"));
-    check("[R116] 已永恒存档短路（eternities < 1 才可能驻留）",
-      src.includes("if (!this._neverEternitied()) return 0;"));
-    check("[R116] Web 无 bigEternities：用 realities>0 识别 Reality 后的已永恒存档",
-      src.includes("if (realities !== null && realities > 0) {")
-      && src.includes("this._firstEternityEverSeen = true;"));
-    check("[R124] 余额花到 0 时用原版 bestEternity/recentEternities 识别老档",
-      src.includes("player.records?.bestEternity")
-      && src.includes("player.records?.recentEternities"));
-    check("[R116] 换存档清「曾永恒」latch（导入新档仍需引导驻留）",
-      src.includes("this._firstEternityEverSeen = false;"));
-    {
-      const tickBody = src.split("tickEternity() {")[1]?.split('this._err("tickEternity"')[0] || "";
-      const dwellIdx = tickBody.indexOf("firstEternityDwellRemainingMs");
-      const adoptIdx = tickBody.indexOf("this._adoptEternityAutobuyerIfNeeded()");
-      check("[R116] tickEternity 在接管开关之前判驻留（防止同帧接管旁路）",
-        dwellIdx >= 0 && adoptIdx >= 0 && dwellIdx < adoptIdx,
-        "dwell=" + dwellIdx + " adopt=" + adoptIdx);
-    }
-    {
-      const gateBody = src.split("realEternityAllowed() {")[1]?.split("_adoptEternityAutobuyerIfNeeded")[0] || "";
-      const dwellIdx = gateBody.indexOf("firstEternityDwellRemainingMs");
-      const bootIdx = gateBody.indexOf("_eternityBootstrapActive");
-      check("[R116] 单一门禁在引导窗口放行之前判驻留",
-        dwellIdx >= 0 && bootIdx >= 0 && dwellIdx < bootIdx,
-        "dwell=" + dwellIdx + " bootstrap=" + bootIdx);
-    }
-  }
-
-  // ⑧ [PR #49 review fix] 换档重置必须在 early returns 之前
-  //
-  // 审查线程 PRRT_kwDOVavSJM635fOj / PRRT_kwDOVavSJM635sNZ：dwell 的 saveId 比较位于
-  // isActive / 已永恒两个 early return 之后。A(新档驻留中)→B(已永恒或玩家开自动)→A
-  // 时 B 不更新 dwellSaveId，回到 A 复用旧计时，甚至把在 B 的时间算入 → 剩余 0，
-  // 首次永恒立即被自动化结算。这里锁死 A→B→A 必须重新计满 180 s。
-  const roundTrip = ({ bIsActive = false, bEternities = 13, bUnlocked = bIsActive } = {}) => {
-    setup({ eternities: 0, isActive: false, canEternity: true, saveId: 111, unlocked: false });
-    const start = A.firstEternityDwellRemainingMs();      // A：开始 180 s
-    dwellClock += 60_000;
-    player.records.gameCreatedTime = 222;                 // 切到 B
-    player.eternities = mkE(bEternities);
-    player.auto.eternity.isActive = bIsActive;
-    globalThis.EternityMilestone = { autobuyerEternity: { isReached: bUnlocked } };
-    const inB = A.firstEternityDwellRemainingMs();        // B：命中 early return
-    dwellClock += 130_000;                                // 在 B 停留 130 s（A 累计 190 s）
-    player.records.gameCreatedTime = 111;                 // 回到 A
-    player.eternities = mkE(0);
-    player.auto.eternity.isActive = false;
-    const backA = A.firstEternityDwellRemainingMs();
-    return { start, inB, backA };
-  };
-  {
-    const r = roundTrip({ bIsActive: false, bEternities: 13 });
-    check("[R116 review] A→B(已永恒)→A：B 内驻留为 0", r.inB === 0, "inB=" + r.inB);
-    check("[R116 review] A→B(已永恒)→A：回切 A 重新计满 180 s（不复用旧计时）",
-      r.backA === 180_000, "backA=" + r.backA);
-  }
-  {
-    const r = roundTrip({ bIsActive: true, bEternities: 0 });
-    check("[R116 review] A→B(玩家开自动)→A：B 内驻留为 0", r.inB === 0, "inB=" + r.inB);
-    check("[R116 review] A→B(玩家开自动)→A：回切 A 重新计满 180 s",
-      r.backA === 180_000, "backA=" + r.backA);
-  }
-
-  // ⑨ [PR #49 review fix] 冷启动即 canEternity：驻留 gate 前必须采样 fresh-session latch
-  //
-  // 审查线程 PRRT_kwDOVavSJM635sW8：dwell gate 放在 _adoptEternityAutobuyerIfNeeded() 之前，
-  // 而 _sampleFreshSession() 只在下游被调用。冷启动时存档已在 canEternity，驻留窗口内不会被采样；
-  // 玩家在窗口内手动永恒后 eternities>=1，latch 被读成"非新档"，bootstrap 永久关闭，
-  // R101 门禁会阻断之后所有 MOD 自动永恒。
-  {
-    setup({ eternities: 0, isActive: false, canEternity: true, saveId: 111, unlocked: false });
-    // 模拟冷启动：模块内存态全清（reset 已清 dwell/latch；freshSession 也要清）。
-    delete A._freshSessionBootstrap;
-    A._firstEternityDwellStartedAt = null;
-    A._firstEternityDwellSaveId = null;
-    A._firstEternityEverSeen = false;
-    check("[R116 review] 冷启动驻留期首帧 tick 被拒绝", A.tickEternity() === false);
-    check("[R116 review] 冷启动驻留期首帧已采样 fresh-session latch（修复前为 undefined）",
-      A._freshSessionBootstrap === true, "latch=" + String(A._freshSessionBootstrap));
-    // 玩家在窗口内手动永恒：eternities 0→1；随后重新获得资格。
-    player.eternities = mkE(1);
-    env.canEternity = false;
-    env.canEternity = true;
-    dwellClock += 180_000;
-    env.eternityCalls = [];
-    check("[R116 review] 窗口内手动永恒后，驻留结束 MOD 自动永恒仍可用（bootstrap 未被误关）",
-      A.tickEternity() === true);
-    check("[R116 review] 该次 MOD 永恒恰好真实发起 1 次", env.eternityCalls.length === 1,
-      "calls=" + env.eternityCalls.length);
-  }
+  check("资格恢复后可在下一次调度直接结算",
+    A.realEternityAllowed() === true && A.tickEternity() === true && env.eternityCalls.length === 1);
 
   // ⑪ [PR #50 review fix] 模块非活动期间也必须采样 fresh-session latch
   //
@@ -1503,8 +1235,6 @@ try {
   {
     setup({ eternities: 0, isActive: false, canEternity: true, saveId: 111, unlocked: false });
     delete A._freshSessionBootstrap;
-    A._firstEternityDwellStartedAt = null;
-    A._firstEternityDwellSaveId = null;
     A._firstEternityEverSeen = false;
     env.autobuyersOn = false;              // 模块 non-active
     player.auto.autobuyersOn = false;
@@ -1516,7 +1246,6 @@ try {
     env.autobuyersOn = true;               // 玩家打开 MOD 自动购买器总开关
     player.auto.autobuyersOn = true;
     env.canEternity = true;
-    dwellClock += 180_000;
     env.eternityCalls = [];
     check("[R116 review] 恢复活动后 MOD 自动永恒仍可用（bootstrap 未被误关）",
       A.tickEternity() === true);
@@ -1528,20 +1257,10 @@ try {
   // ⑩ 源码静态守卫：两条 review 修复的接线顺序
   {
     const src = readFileSync(path.join(ROOT, "src/core/oreki-eternity-automation.js"), "utf8");
-    const saveIdx = src.indexOf("const saveId = this._saveIdentity();");
-    const activeIdx = src.indexOf(
-      "if (this._eternityAutobuyerUnlocked() && player.auto.eternity.isActive === true) return 0;",
-    );
-    const neverIdx = src.indexOf("if (!this._neverEternitied()) return 0;");
-    check("[R116 review] 换档重置在 isActive / 已永恒 early return 之前",
-      saveIdx >= 0 && activeIdx > saveIdx && neverIdx > saveIdx,
-      "save=" + saveIdx + " active=" + activeIdx + " never=" + neverIdx);
     {
       const tickBody = src.split("tickEternity() {")[1]?.split('this._err("tickEternity"')[0] || "";
       const sampleIdx = tickBody.indexOf("this._sampleFreshSession()");
       const activeIdx = tickBody.indexOf("if (!this.eternityResetActive) return false;");
-      const dwellIdx = tickBody.indexOf("firstEternityDwellRemainingMs");
-      const adoptIdx = tickBody.indexOf("this._adoptEternityAutobuyerIfNeeded()");
       const observeBody = src.split("_observeEternityAutobuyerSwitch() {")[1]
         ?.split("_eternityBootstrapActive() {")[0] || "";
       check("[R121] 自动永恒开关观察记录本永恒真实时间",
@@ -1555,15 +1274,9 @@ try {
         observeBody.includes("eternitiesIncreased") &&
         observeBody.includes("eternityRealTimeReset || eternitiesIncreased") &&
         observeBody.includes("realitiesReset || realTimeReset || eternityReset"));
-      check("[R116 review] tickEternity 在 dwell gate 之前采样 fresh-session latch",
-        sampleIdx >= 0 && dwellIdx > sampleIdx,
-        "sample=" + sampleIdx + " dwell=" + dwellIdx);
       check("[R116 review] latch 采样与永恒重置门禁解耦",
         sampleIdx >= 0 && activeIdx > sampleIdx,
         "sample=" + sampleIdx + " active=" + activeIdx);
-      check("[R116 review] dwell gate 仍在接管开关之前",
-        dwellIdx >= 0 && adoptIdx > dwellIdx,
-        "dwell=" + dwellIdx + " adopt=" + adoptIdx);
     }
 
     // [R124] 永恒重置与玩家随后手动关闭之间必须有显式意图边界。
@@ -1633,7 +1346,6 @@ try {
   else player.realities = savedRealities;
   delete globalThis.EternityMilestone;
   reset();
-  A._monotonicNowMs = ORIG_MONOTONIC_NOW;
 }
 
 // ---------------- [R118-01 #69 hotfix] 未解锁 true→false 不得判玩家关闭 ----------------
@@ -1729,13 +1441,7 @@ try {
   env.canEternity = true;
   env.ep = 0;
   env.gained = 1e100;
-  const savedDwell = A.firstEternityDwellRemainingMs;
-  let dwellRemaining = 180_000;
-  A.firstEternityDwellRemainingMs = () => dwellRemaining;
-  check("首次永恒驻留中不抢占调度优先槽",
-    A.shouldPrioritizeSettlement() === false);
-  dwellRemaining = 0;
-  check("首次永恒驻留结束后优先请求真实结算",
+  check("首次永恒达原版资格时优先请求真实结算",
     A.shouldPrioritizeSettlement() === true);
   player.auto.eternity.isActive = false;
   const savedBootstrapActive = A._eternityBootstrapActive;
@@ -1772,7 +1478,6 @@ try {
   A._eternityBootstrapActive = savedBootstrapActive;
   check("优先请求本身不直接调用 eternity",
     env.eternityCalls.length === 0);
-  A.firstEternityDwellRemainingMs = savedDwell;
   const gameSource = readFileSync(path.join(ROOT, "src/game.js"), "utf8");
   check("game.js 将永恒结算接到同一优先级提示",
     gameSource.includes('if (OrekiEternityAutomation.shouldPrioritizeSettlement()) priorityHint = "eternityReset";') &&
