@@ -96,6 +96,14 @@ jobs:
             echo '::error::BLOCKED：实际合并树与已审查 HEAD 不同，需复核审查适用性'
             exit 1
           }
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$reviewed/check-runs?check_name=Kody%20Review%20Gate&filter=all&per_page=100" |
+            jq -e --arg sha "$reviewed" '
+              [.[].check_runs[] | select(.app.id == 15368 and .name == "Kody Review Gate" and .head_sha == $sha)] |
+              max_by(.id) | .status == "completed" and .conclusion == "success"
+            ' >/dev/null || {
+              echo '::error::BLOCKED：受审 HEAD 缺少成功的独立 Kody Review Gate'
+              exit 1
+            }
           bash scripts/check_kody_review.sh "$reviewed" "$number"
 
   dispatch:
