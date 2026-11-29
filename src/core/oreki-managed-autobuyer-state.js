@@ -39,7 +39,7 @@ export const MANAGED_KEYS = Object.freeze([
   "infinityDim5", "infinityDim6", "infinityDim7", "infinityDim8",
   "tickspeed", "dimboost", "galaxy", "sacrifice", "crunch", "ipmult",
   "timeDim1", "timeDim2", "timeDim3", "timeDim4", "timeDim5", "timeDim6", "timeDim7", "timeDim8",
-  "timeTheorem", "epMult",
+  "timeTheorem", "epMult", "eternity",
 ]);
 
 /**
@@ -456,6 +456,7 @@ export function applyAll({
   }
   each("timeTheorem", root.timeTheorem, true);
   each("epMult", root.epMult, true);
+  each("eternity", root.eternity, !isPelleDoomed());
 
   for (const { key, item } of dimensionItems) {
     if (!item || (item.isUnlocked !== true && item.isBought !== true)) continue;
@@ -590,7 +591,7 @@ export function releaseAll({ autobuyers = null } = {}) {
       release(`timeDim${dimension.tier}`, () => dimension.isActive, value => { dimension.isActive = value; });
     }
   }
-  for (const key of ["timeTheorem", "epMult"]) {
+  for (const key of ["timeTheorem", "epMult", "eternity"]) {
     const item = root[key];
     if (item) release(key, () => item.isActive, value => { item.isActive = value; });
   }

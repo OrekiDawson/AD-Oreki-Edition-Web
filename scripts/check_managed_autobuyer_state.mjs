@@ -321,6 +321,32 @@ test("关闭 MOD ⇒ 无限维度自动器恢复为接管前玩家值", () => {
   assert.equal(infinityDims[0].isActive, false);
 });
 
+test("自动永恒遵守解锁、托管周期和佩勒状态，关闭 MOD 后交还", () => {
+  const eternity = makeItem({ active: false, unlocked: false });
+  registry.eternity = eternity;
+  apply(1);
+  assert.equal(eternity.isActive, false);
+  eternity.isUnlocked = true;
+  apply(2);
+  assert.equal(eternity.isActive, true);
+  eternity.isActive = false;
+  apply(2);
+  assert.equal(eternity.isActive, false);
+  apply(3);
+  assert.equal(eternity.isActive, true);
+  globalThis.Pelle = { isDoomed: true };
+  apply(4);
+  assert.equal(eternity.isActive, false);
+  delete globalThis.Pelle;
+  apply(5);
+  assert.equal(eternity.isActive, true);
+  assert.equal(eternity.tickCalls, 0);
+  globalThis.OrekiSmartExecutor.enabled = false;
+  Managed.releaseAll({ autobuyers: registry });
+  apply(6);
+  assert.equal(eternity.isActive, false);
+});
+
 test("原版总开关关闭后在下一托管 tick 恢复，初始开启状态可交还", () => {
   apply(1);
   globalThis.player.auto.autobuyersOn = false;
