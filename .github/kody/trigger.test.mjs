@@ -296,6 +296,8 @@ test("官方 Check 已覆盖同一 PR 的 HEAD 时不再请求 Kody", () => {
   assert.equal(hasOfficialKodyReview([{ ...check, app: { id: 1, slug: "kody-ai" } }], head, 7), false);
   assert.equal(hasOfficialKodyReview([check], "d".repeat(40), 7), false);
   assert.equal(hasOfficialKodyReview([check], head, 8), false);
+  assert.equal(hasOfficialKodyReview([{ ...check, pull_requests: [] }], head, 7), true);
+  assert.equal(hasOfficialKodyReview([{ ...check, pull_requests: undefined }], head, 7), true);
 });
 
 test("UTC+08:00 自然日边界正确", () => {

@@ -75,7 +75,8 @@ export function findKodyReviewForHead(reviews, comments, headSha) {
 export function hasOfficialKodyReview(checkRuns, headSha, prNumber) {
   return checkRuns.some(run =>
     run.app?.id === 413034 && run.app.slug === "kody-ai" && run.name === "Kody Code Review" &&
-    run.head_sha === headSha && run.pull_requests?.some(pr => pr.number === prNumber) &&
+    run.head_sha === headSha &&
+    (!run.pull_requests?.length || run.pull_requests.some(pr => pr.number === prNumber)) &&
     (["queued", "in_progress"].includes(run.status) ||
       (run.status === "completed" && run.conclusion === "success"))
   );
