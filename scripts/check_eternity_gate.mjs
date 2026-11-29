@@ -1492,6 +1492,8 @@ try {
   check("game.js 将永恒结算接到同一优先级提示",
     gameSource.includes('if (OrekiEternityAutomation.shouldPrioritizeSettlement()) priorityHint = "eternityReset";') &&
     gameSource.includes("OrekiSmartExecutor.setPriorityHint(priorityHint);"));
+  check("[R133] 已就绪挑战入口优先于普通永恒结算",
+    /else if \(OrekiEternityAutomation\.shouldPrioritizeEcEntry\(\)\)[^\n]+\n\s*else if \(OrekiEternityAutomation\.shouldPrioritizeSettlement\(\)\)/u.test(gameSource));
   delete globalThis.EternityMilestone;
   reset();
 }

@@ -1128,8 +1128,9 @@ export function gameLoop(passDiff, options = {}) {
 
   let priorityHint = "";
   if (OrekiEndgameAutomation.shouldPrioritizeIu25()) priorityHint = "endgame";
-  else if (OrekiEternityAutomation.shouldPrioritizeSettlement()) priorityHint = "eternityReset";
+  // 进入已就绪的挑战可以同时结算普通永恒。挑战已经开始时，入口判据会让位给结算。
   else if (OrekiEternityAutomation.shouldPrioritizeEcEntry()) priorityHint = "eternity";
+  else if (OrekiEternityAutomation.shouldPrioritizeSettlement()) priorityHint = "eternityReset";
   else if (shouldPrioritizeEarlyForId1()) priorityHint = "early";
   OrekiSmartExecutor.setPriorityHint(priorityHint);
   // ── [R97 P0] 永恒层阶段门禁（与 Android `OrekiStageAuto.onAutoBuyerTick()` 逐条等价）──
