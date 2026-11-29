@@ -401,6 +401,38 @@ async function screenshot(name) {
   }
 }
 
+async function verifyEndgameReload() {
+  const before = await page.evaluate(() => {
+    const storage = GameSaveSerializer.deserialize(localStorage.getItem(GameStorage.localStorageKey));
+    const saved = storage?.saves?.[storage.current];
+    return {
+      slot: GameStorage.currentSlot,
+      savedGameEnd: storage?.current === GameStorage.currentSlot && saved?.isGameEnd === true &&
+        saved?.celestials?.pelle?.doomed === true,
+      savedAntimatter: saved?.celestials?.pelle?.records?.totalAntimatter ?? null,
+      completions: player.records.fullGameCompletions,
+    };
+  });
+  if (!before.savedGameEnd || before.savedAntimatter === null) {
+    return { status: "FAIL", reason: "终局状态未写入当前存档槽", before };
+  }
+  const errorsBefore = summary.runtimeErrors.length;
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30_000 });
+  await page.waitForFunction(() => window.GameStorage && window.player && window.__r124?.last,
+    null, { timeout: 30_000 });
+  const after = await page.evaluate(expected => ({
+    sameSlot: GameStorage.currentSlot === expected.slot,
+    gameEnd: player.isGameEnd === true,
+    doomed: player.celestials.pelle.doomed === true,
+    progressPreserved: player.celestials.pelle.records.totalAntimatter.gte(expected.savedAntimatter),
+    sameCompletions: player.records.fullGameCompletions === expected.completions,
+    visible: document.visibilityState === "visible",
+  }), before);
+  await screenshot("终局重载");
+  const healthy = summary.runtimeErrors.length === errorsBefore && Object.values(after).every(Boolean);
+  return { status: healthy ? "PASS" : "FAIL", before, after };
+}
+
 async function dismissMessageModal() {
   try {
     const modal = page.locator(".c-modal-message");
@@ -661,6 +693,14 @@ async function main() {
   await persistCheckpoint("运行结束");
   const gameEnd = final.events.some(event => event.key === "gameEnd");
   summary.timing.totalWallSeconds = wallSeconds();
+  await screenshot("结束");
+  if (gameEnd && summary.confirm.observedSeconds >= CONFIRM_SEC && summary.confirm.regressions === 0) {
+    try {
+      summary.confirm.reload = await verifyEndgameReload();
+    } catch (error) {
+      summary.confirm.reload = { status: "FAIL", reason: String(error?.message || error) };
+    }
+  }
   summary.timing.endIso = iso();
   summary.gates = buildGateSummary({
     gameEnd,
@@ -670,10 +710,10 @@ async function main() {
     confirmSeconds: summary.confirm.observedSeconds,
     requiredConfirmSeconds: CONFIRM_SEC,
     confirmRegressions: summary.confirm.regressions,
+    endgameReload: summary.confirm.reload?.status,
     firstRealityWallSeconds: summary.timing.firstRealityWallSeconds,
   });
   summary.gates = quarantineRuntimeGates(summary.gates, summary.runtimeErrors.length);
-  await screenshot("结束");
   summary.result = overallResult(summary.gates, {
     gameEnd,
     totalWallSeconds: summary.timing.totalWallSeconds,

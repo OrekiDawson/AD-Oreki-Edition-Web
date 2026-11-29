@@ -278,6 +278,13 @@ test("终局后确认回归才判 FAIL，确认不足保持 NOT RUN", () => {
   assert.equal(regressed.postEndgame, "FAIL");
 });
 
+test("终局持续观察完成后必须成功重载存档才通过稳定性门禁", () => {
+  const options = { gameEnd: true, confirmSeconds: 120, confirmRegressions: 0 };
+  assert.equal(buildGateSummary({ ...options, endgameReload: "PASS" }).postEndgame, "PASS");
+  assert.equal(buildGateSummary({ ...options, endgameReload: "FAIL" }).postEndgame, "FAIL");
+  assert.equal(buildGateSummary({ ...options, confirmSeconds: 60, endgameReload: "PASS" }).postEndgame, "NOT RUN");
+});
+
 test("运行错误必须覆盖 GAMEEND-PASS", () => {
   const gates = buildGateSummary({
     gameEnd: true,
