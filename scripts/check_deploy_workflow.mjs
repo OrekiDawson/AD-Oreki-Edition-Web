@@ -21,7 +21,8 @@ assert.match(deploy, /Mobile Chromium smoke/);
 assert.match(deploy, /^      ready: \$\{\{ steps\.acceptance\.outputs\.ready \}\}$/m);
 assert.match(deploy, /^  dispatch:\n    name: [^\n]+\n    needs: gate\n    if: needs\.gate\.outputs\.ready == 'true'$/m);
 assert.match(deploy, /environment: web-production/);
-assert.match(deploy, /^        id: acceptance\n        run: bash scripts\/check_web_release_acceptance\.sh$/m);
+assert.match(deploy, /^        id: acceptance\n        env:\n(?:          [^\n]+\n){3}        run: bash scripts\/check_web_release_acceptance\.sh$/m);
+assert.match(deploy, /if: steps\.acceptance\.outputs\.ready == 'false'\s+uses: actions\/upload-artifact@/);
 assert.match(deploy, /actions\/create-github-app-token@/);
 assert.match(deploy, /approved-web-deployment/);
 assert.match(deploy, /\.display_title == \$title/);
@@ -35,12 +36,20 @@ const workspace = mkdtempSync(join(tmpdir(), "web-release-gate-"));
 try {
   const output = join(workspace, "output");
   const summary = join(workspace, "summary");
+  const deliveryReceipt = join(workspace, "web-delivery-receipt.json");
+  const webSha = "a".repeat(40);
   const acceptance = fileURLToPath(new URL("./check_web_release_acceptance.sh", import.meta.url));
   const checkReceipt = () => {
     rmSync(output, { force: true });
+    rmSync(deliveryReceipt, { force: true });
     const result = spawnSync("bash", [acceptance], {
       cwd: workspace,
-      env: { ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+      env: {
+        ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary, RUNNER_TEMP: workspace,
+        WEB_SHA: webSha, WEB_CI_RUN_ID: "101", GITHUB_RUN_ID: "202", GITHUB_RUN_ATTEMPT: "2",
+        CD_STARTED_AT: String(Math.floor(Date.now() / 1000)), GITHUB_SERVER_URL: "https://github.com",
+        GITHUB_REPOSITORY: "example/web",
+      },
       encoding: "utf8",
     });
     assert.ifError(result.error);
@@ -52,6 +61,16 @@ try {
   assert.equal(missing.status, 0, missing.stderr);
   assert.equal(readFileSync(output, "utf8"), "ready=false\n");
   assert.match(readFileSync(summary, "utf8"), /CD BLOCKED/);
+  const blocked = JSON.parse(readFileSync(deliveryReceipt, "utf8"));
+  assert.equal(blocked.web_sha, webSha);
+  assert.equal(blocked.web_ci_run_id, "101");
+  assert.equal(blocked.web_cd_run_id, "202");
+  assert.equal(blocked.web_cd_run_attempt, "2");
+  assert.equal(blocked.ci_status, "PASS");
+  assert.equal(blocked.cd_status, "BLOCKED");
+  assert.equal(blocked.deployment_status, "NOT RUN");
+  assert.equal(blocked.reason, "missing_gameplay_acceptance_receipt");
+  assert.ok(Number.isInteger(blocked.elapsed_seconds) && blocked.elapsed_seconds >= 0);
 
   mkdirSync(join(workspace, ".github"));
   git("init", "-q");
@@ -72,6 +91,7 @@ try {
   const valid = checkReceipt();
   assert.equal(valid.status, 0, valid.stdout + valid.stderr);
   assert.equal(readFileSync(output, "utf8"), "version=1.2.3\nready=true\n");
+  assert.equal(existsSync(deliveryReceipt), false);
 
   writeReceipt(before);
   const changed = checkReceipt();

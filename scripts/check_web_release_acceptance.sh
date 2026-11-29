@@ -3,6 +3,14 @@ set -euo pipefail
 
 receipt=.github/web-release.json
 if [[ ! -e "$receipt" ]]; then
+  jq -n --arg sha "$WEB_SHA" --arg ci "$WEB_CI_RUN_ID" --arg run "$GITHUB_RUN_ID" \
+    --arg attempt "$GITHUB_RUN_ATTEMPT" --argjson elapsed "$(( $(date +%s) - CD_STARTED_AT ))" \
+    --arg retry "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/deploy.yml" '
+    {web_sha:$sha, web_ci_run_id:$ci, web_cd_run_id:$run, web_cd_run_attempt:$attempt,
+     version:null, pages_deployment_id:null, artifact_sha256:null, ci_status:"PASS", cd_status:"BLOCKED",
+     deployment_status:"NOT RUN", online_status:"NOT RUN", recovery_status:"NOT RUN",
+     elapsed_seconds:$elapsed, reason:"missing_gameplay_acceptance_receipt", retry_url:$retry}
+  ' > "$RUNNER_TEMP/web-delivery-receipt.json"
   echo 'ready=false' >> "$GITHUB_OUTPUT"
   echo '::notice::CD BLOCKED：等待经审查的五项 Web 发布验收回执'
   printf '### CI PASS · CD BLOCKED\n\n等待经审查的五项 Web 发布验收回执。\n' >> "$GITHUB_STEP_SUMMARY"

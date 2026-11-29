@@ -52,6 +52,7 @@ jobs:
           TRIGGER_RUN: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
+          started_at="$(date +%s)"
           [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$(git rev-parse HEAD)" == "$SHA" ]]
           [[ "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" == "$SHA" ]] || {
@@ -73,9 +74,21 @@ jobs:
           ' >/dev/null
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "ci_run_id=$TRIGGER_RUN" >> "$GITHUB_OUTPUT"
+          echo "started_at=$started_at" >> "$GITHUB_OUTPUT"
       - name: 验证五项游戏验收与受测代码一致
         id: acceptance
+        env:
+          WEB_SHA: ${{ steps.ci.outputs.sha }}
+          WEB_CI_RUN_ID: ${{ steps.ci.outputs.ci_run_id }}
+          CD_STARTED_AT: ${{ steps.ci.outputs.started_at }}
         run: bash scripts/check_web_release_acceptance.sh
+      - name: 归档等待游戏验收的交付回执
+        if: steps.acceptance.outputs.ready == 'false'
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-delivery-receipt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web-delivery-receipt.json
+          if-no-files-found: error
       - name: 核验实际合并内容对应的 Kody 审查
         if: steps.acceptance.outputs.ready == 'true'
         env:
