@@ -33,13 +33,13 @@ const freshPlayer = {
   infinities: 0,
 };
 const fresh = await loadSpeed(freshStorage, freshPlayer);
-assert.equal(fresh.progressionSpeedForState(false, 0, 0, 0), 48);
+assert.equal(fresh.progressionSpeedForState(false, 0, 0, 0), 35);
 assert.equal(fresh.progressionSpeedForState(false, 0, 0, { gt: () => true }), 500);
 assert.equal(fresh.progressionSpeedForState(true, 0, 0, { gt: () => true }), 40);
 assert.equal(fresh.progressionSpeedForState(true, 0, { gt: () => true }, { gt: () => true }), 7);
 assert.equal(fresh.progressionSpeedForState(true, { gt: () => true }, { gt: () => true }), 6000);
 assert.equal(fresh.GameSpeed.mode, "stage");
-assert.equal(fresh.GameSpeed.factor, 48);
+assert.equal(fresh.GameSpeed.factor, 35);
 assert.equal(freshStorage.getItem("oreki-game-speed-mode"), "stage");
 fresh.GameSpeed.tickProgressionSpeed();
 freshPlayer.infinities = { gt: () => true };
@@ -66,7 +66,7 @@ freshPlayer.infinities = 0;
 assert.equal(fresh.GameSpeed.tickProgressionSpeed(), false);
 assert.equal(fresh.GameSpeed.factor, 2400, "手动固定倍率不得被真实阶段变化覆盖");
 assert.equal(fresh.GameSpeed.setManualMode().value, 2400);
-assert.equal(fresh.GameSpeed.setStageMode().value, 48);
+assert.equal(fresh.GameSpeed.setStageMode().value, 35);
 assert.equal(fresh.GameSpeed.setManualMode().value, 2400, "切回手动应恢复最近一次手动值");
 
 const legacyManualStorage = new MemoryStorage([
@@ -106,8 +106,8 @@ const invalidStorage = new MemoryStorage([
 ]);
 const invalid = await loadSpeed(invalidStorage, { realities: 0, break: false });
 assert.equal(invalid.GameSpeed.mode, "manual");
-assert.equal(invalid.GameSpeed.factor, 48);
-assert.equal(invalidStorage.getItem("oreki-game-speed-manual"), "48");
+assert.equal(invalid.GameSpeed.factor, 35);
+assert.equal(invalidStorage.getItem("oreki-game-speed-manual"), "35");
 
 for (const timer of timers) timer.unref?.();
-console.log("PASS Web 速度模式：真实阶段 48→500→40→7→6000、手动固定、旧配置迁移");
+console.log("PASS Web 速度模式：真实阶段 35→500→40→7→6000、手动固定、旧配置迁移");
