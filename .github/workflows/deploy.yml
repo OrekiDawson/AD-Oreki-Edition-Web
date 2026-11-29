@@ -93,23 +93,7 @@ jobs:
             echo '::error::BLOCKED：实际合并树与已审查 HEAD 不同，需复核审查适用性'
             exit 1
           }
-          bash scripts/check_kody_review.sh "$reviewed"
-          query='query($owner:String!, $repo:String!, $number:Int!, $endCursor:String) {
-            repository(owner:$owner,name:$repo) { pullRequest(number:$number) {
-              headRefOid
-              reviewThreads(first:100,after:$endCursor) {
-                nodes { isResolved }
-                pageInfo { hasNextPage endCursor }
-              }
-            } }
-          }'
-          gh api graphql --paginate --slurp -f query="$query" -f owner="${GITHUB_REPOSITORY%/*}" \
-            -f repo="${GITHUB_REPOSITORY#*/}" -F number="$number" |
-            jq -e --arg sha "$reviewed" '
-              length > 0 and all(.[].data.repository.pullRequest;
-                .headRefOid == $sha and (.reviewThreads.nodes | type == "array") and
-                all(.reviewThreads.nodes[]; .isResolved == true))
-            ' >/dev/null
+          bash scripts/check_kody_review.sh "$reviewed" "$number"
 
   dispatch:
     name: 发起并等待本次 Pages 交付
