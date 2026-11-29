@@ -319,9 +319,21 @@ export const OrekiEarlyAutomation = {
       replicanti?.areUnlocked === false && Currency.infinityPoints.gte(replicanti.unlockCost);
   },
 
+  tryStartFirstNormalChallenge() {
+    if (player.break || PlayerProgress.eternityUnlocked() || this._normalChallengeAttempt === player ||
+        !player.infinityUpgrades?.size || player.challenge?.normal?.completedBits !== 2) return false;
+    const challenge = NormalChallenge(2);
+    if (!challenge.isUnlocked || !Tab.challenges.isUnlocked) return false;
+    challenge.start();
+    if (!challenge.isRunning) return false;
+    // 玩家退出后仍能自行选关，托管不再发起同一轮尝试。
+    this._normalChallengeAttempt = player;
+    return true;
+  },
+
   /**
    * 主循环入口。
-   * @returns {{ids: number, upgrades: boolean, replicanti?: boolean}} 本次动作摘要
+   * @returns {{ids: number, upgrades: boolean, replicanti?: boolean, normalChallenge?: boolean}} 本次动作摘要
    */
   tick() {
     // [R83 关键修复] IU15 状态机必须在 `active` 判定**之前**推进。
@@ -338,6 +350,7 @@ export const OrekiEarlyAutomation = {
     } catch (e) { /* 状态机异常不影响其它自动化 */ }
 
     if (!this.active) return { ids: 0, upgrades: false };
+    if (this.tryStartFirstNormalChallenge()) return { ids: 0, upgrades: false, normalChallenge: true };
     if (this.canUnlockReplicanti()) {
       Replicanti.unlock();
       return { ids: 0, upgrades: false, replicanti: Replicanti.areUnlocked };
