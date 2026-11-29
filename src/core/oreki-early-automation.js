@@ -328,7 +328,8 @@ export const OrekiEarlyAutomation = {
   tryStartFirstNormalChallenge() {
     if (player.break || PlayerProgress.eternityUnlocked() || this._normalChallengeAttempt === player ||
         !player.infinityUpgrades?.size || player.challenge?.normal?.completedBits !== 2) return false;
-    const challenge = NormalChallenge(2);
+    // C5 保留常规购置路线。C2 每次购买都会把产出系数清零。
+    const challenge = NormalChallenge(5);
     if (!challenge.isUnlocked || !Tab.challenges.isUnlocked) return false;
     challenge.start();
     if (!challenge.isRunning) return false;
