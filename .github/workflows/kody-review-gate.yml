@@ -3,7 +3,7 @@ name: 核验 Kody 审查
 'on':
   pull_request_target:
     branches: [main]
-    types: [opened, synchronize, reopened, ready_for_review]
+    types: [opened, synchronize, reopened, ready_for_review, closed]
   check_run:
     types: [created, completed, rerequested]
   issue_comment:
@@ -22,10 +22,6 @@ permissions:
   issues: read
   pull-requests: read
 
-concurrency:
-  group: kody-review-gate
-  cancel-in-progress: false
-
 jobs:
   reconcile:
     name: 核验官方 Kody 回执并写入 PR HEAD
@@ -40,6 +36,9 @@ jobs:
       (github.event.check_run.app.id == 413034 && github.event.check_run.name == 'Kody Code Review')
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    concurrency:
+      group: kody-review-gate
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
         with:
@@ -48,20 +47,17 @@ jobs:
       - name: 更新独立审查检查
         env:
           GH_TOKEN: ${{ github.token }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.check_run.head_sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
         run: |
           set -euo pipefail
-          if [[ -n "$PR_NUMBER" ]]; then
-            candidates="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq '[.]')"
-          elif [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-            candidates="$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls?per_page=100")"
-          else
-            candidates="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" | jq 'add')"
-          fi
+          # Every queued run covers the same PRs, so replacing a pending run loses no reconciliation.
+          open="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100")"
+          main="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+          merged="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$main/pulls?per_page=100")"
           name='Kody Review Gate'
-          rows="$(jq -r --arg sha "$HEAD_SHA" '.[] | select(.state == "open" and .base.ref == "main" and
-            ($sha == "" or .head.sha == $sha)) | [.number,.head.sha] | @tsv' <<< "$candidates")"
+          rows="$(jq -nr --argjson open "$open" --argjson merged "$merged" --arg main "$main" '
+            (($open | add) + [$merged[][] | select(.base.ref == "main" and .merged_at != null and
+              .merge_commit_sha == $main)])[] | [.number,.head.sha] | @tsv
+          ')"
           while IFS=$'\t' read -r number sha; do
             [[ -n "$number" ]] || continue
             result=failure
