@@ -4,6 +4,24 @@ export const FULL_RUN_SECONDS = 180 * 60;
 export const MAX_CONTINUITY_GAP_SECONDS = 60;
 export const OFFLINE_PROGRESS_TOLERANCE_MS = 10_000;
 
+// These are observation targets from DELIVERY_RULES.md, never gameplay or release gates.
+const PACING_WINDOWS = [[0, 30], [30, 75], [75, 130], [130, 165], [165, 180]];
+const OBSERVED_MILESTONE_TARGETS = { reality: 75, doomed: 165, gameEnd: 180 };
+
+export function summarizePacingProgress(wallSeconds, events) {
+  const wallMinutes = wallSeconds / 60;
+  const index = PACING_WINDOWS.findIndex(([, end]) => wallMinutes < end);
+  const window = index < 0 ? null : PACING_WINDOWS[index];
+  return {
+    targetStage: window ? index + 1 : null,
+    targetWindowMinutes: window,
+    milestoneDeviationsSeconds: Object.fromEntries(Object.entries(OBSERVED_MILESTONE_TARGETS).map(([key, minutes]) => {
+      const event = events.find(item => item.key === key);
+      return [key, event ? Math.round((event.wallSeconds - minutes * 60) * 10) / 10 : null];
+    })),
+  };
+}
+
 function pushRuntimeError(summary, prefix, message) {
   if (summary.runtimeErrors.some(error => error.startsWith(prefix))) return false;
   summary.runtimeErrors.push(message);

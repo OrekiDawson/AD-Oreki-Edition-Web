@@ -11,8 +11,18 @@ import {
   recordContinuityCheck,
   recordOfflineProgress,
   recordPageContinuity,
+  summarizePacingProgress,
   validateRunnerOptions,
 } from "../web-full-run-policy.mjs";
+
+test("节奏遥测按实际里程碑计算偏差，未达成保持未知", () => {
+  assert.deepEqual(summarizePacingProgress(7800, [{ key: "reality", wallSeconds: 4400.2 }]), {
+    targetStage: 4,
+    targetWindowMinutes: [130, 165],
+    milestoneDeviationsSeconds: { reality: -99.8, doomed: null, gameEnd: null },
+  });
+  assert.equal(summarizePacingProgress(10800, []).targetStage, null);
+});
 
 test("宿主暂停导致的墙钟与单调时钟分离必须阻断", () => {
   assert.deepEqual(

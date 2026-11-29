@@ -15,6 +15,7 @@ import {
   recordOfflineProgress,
   recordPageContinuity,
   quarantineRuntimeGates,
+  summarizePacingProgress,
   validateRunnerOptions,
 } from "./web-full-run-policy.mjs";
 
@@ -484,6 +485,7 @@ async function collect() {
       heartbeatMs: state?.heartbeatGapMs,
       runtimeErrors: summary.runtimeErrors.length,
       milestones: current.events.map(({ key, wallSeconds: at }) => ({ key, wallSeconds: at })),
+      pacing: summarizePacingProgress(sample.wallSeconds, current.events),
       remainingBudgetSeconds: Math.max(0, MAX_WALL_SEC - sample.wallSeconds),
     };
     const latest = path.join(OUT, "live-status.json");
