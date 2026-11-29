@@ -1,4 +1,5 @@
 import { DC } from "../constants.js";
+import { GameSpeed } from "../speed-config.js";
 
 import { DimensionState } from "./dimension.js";
 
@@ -90,6 +91,12 @@ export function getDimensionFinalMultiplierUncached(tier) {
 
 function applyNDMultipliers(mult, tier) {
   let multiplier = mult.times(GameCache.antimatterDimensionCommonMultiplier.value);
+
+  // Help the completed dimension chain earn the currency for the first galaxy.
+  if (GameSpeed.isStageManaged && player.galaxies === 0 && !PlayerProgress.infinityUnlocked() &&
+    !Player.isInAnyChallenge && !DimBoost.canUnlockNewDimension) {
+    multiplier = multiplier.times(2);
+  }
 
   let buy10Value;
   if (Laitela.continuumActive) {
