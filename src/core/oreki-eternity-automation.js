@@ -457,6 +457,24 @@ export const OrekiEternityAutomation = {
     }
   },
 
+  shouldPrioritizeEcEntry() {
+    try {
+      if (!(player.realities > 0) || !this.active) return false;
+      const unlockedId = player.challenge.eternity.unlocked;
+      if (unlockedId) {
+        const challenge = EternityChallenge(unlockedId);
+        return challenge?.isUnlocked === true &&
+          (this.hasMetEcTarget(unlockedId, challenge) || this.realEternityAllowed());
+      }
+      if (!this.realEternityAllowed()) return false;
+      const target = this.nextUnfinishedEcId();
+      return target > 0 && TimeStudy.eternityChallenge(target)?.canBeBought === true;
+    } catch (e) {
+      this._err("shouldPrioritizeEcEntry", e);
+      return false;
+    }
+  },
+
   /**
    * 目标 EC 需要的「互斥研究列」。
    *
@@ -762,7 +780,7 @@ export const OrekiEternityAutomation = {
         this._fullEcRespec = { id: unlockedId, completions: challenge.completions, at: now };
         this._respecCount++;
         respecTimeStudies(true);
-        return false;
+        return player.challenge.eternity.unlocked === 0;
       }
       // [R101 P0 对齐 Android] 原版「进入永恒挑战」在 Player.canEternity 为真时
       // 会先执行一次真实永恒（eternity-challenge.js:209
@@ -1926,6 +1944,7 @@ export const OrekiEternityAutomation = {
       // 这些研究互斥，买了一条就再也买不到另一条
       if (this.needsBranchRespec()) {
         respecTimeStudies(true);
+        return { dims, tt, upgrades, respec: true, ec8 };
       } else {
         studies = this.buyTimeStudies();
         dilation = this.buyDilationStudies();

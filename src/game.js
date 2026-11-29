@@ -1122,7 +1122,9 @@ export function gameLoop(passDiff, options = {}) {
 
   const priorityHint = OrekiEternityAutomation.shouldPrioritizeSettlement()
     ? "eternityReset"
-    : (shouldPrioritizeEarlyForId1() ? "early" : "");
+    : OrekiEternityAutomation.shouldPrioritizeEcEntry()
+      ? "eternity"
+      : (shouldPrioritizeEarlyForId1() ? "early" : "");
   OrekiSmartExecutor.setPriorityHint(priorityHint);
   // ── [R97 P0] 永恒层阶段门禁（与 Android `OrekiStageAuto.onAutoBuyerTick()` 逐条等价）──
   //

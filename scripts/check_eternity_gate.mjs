@@ -334,11 +334,16 @@ player.challenge.eternity.unlocked = 0;
   env.ecCompletions = [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0];
   purchases.length = 0;
   started = 0;
+  check("[R133] 现实后可购买目标挑战时提早请求调度", A.shouldPrioritizeEcEntry() === true);
+  A.realEternityAllowed = () => false;
+  check("[R133] 挑战入口不能结算时不抢占优先槽", A.shouldPrioritizeEcEntry() === false);
+  A.realEternityAllowed = () => true;
   check("[R133] 现实后跳过已获首个奖励的浅层挑战，进入下一关",
     A.buyEcStudiesAndStart() && started === 5 && purchases.join(",") === "ec:5");
   env.ecCompletions = [1, 1, 1, 1, 1, 1, 1, 1, 4, 0, 0, 0];
   check("[R133] 现实后仍要完成深层挑战的完整目标", A.nextUnfinishedEcId() === 9);
   player.realities = 0;
+  check("[R133] 首次现实前不启用挑战入口优先", A.shouldPrioritizeEcEntry() === false);
   check("[R133] 首次现实前仍要完成浅层挑战的完整目标", A.nextUnfinishedEcId() === 1);
 
   A.realEternityAllowed = savedRealEternityAllowed;
