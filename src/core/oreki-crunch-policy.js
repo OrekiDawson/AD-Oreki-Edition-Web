@@ -422,8 +422,16 @@ export class OrekiCrunchPolicy {
     //    → 立刻放行，让原版 canEternity + 自动永恒结算接手。
     if (Player.canEternity) return { allow: true, reason: "eternity-ready" };
 
+    // 首次永恒前，ID1 已有足够 IP 时，优先攒够解锁所需的反物质峰值。
+    const id1 = InfinityDimension(1);
+    if (!PlayerProgress.eternityUnlocked() && !id1.isUnlocked &&
+      Currency.infinityPoints.value.gte(id1.ipRequirement) &&
+      !player.records.thisEternity.maxAM.gte(id1.amRequirement)) {
+      return this.waitWithin("id-peak-wait", PEAK_WAIT_LIMIT_MS);
+    }
+
     // 6) 一次坍缩至少让 IP 涨一个数量级 → 立刻结算，保持 IP 增长循环。
-    //    **必须排在「等 ID 峰值」之前**（与 Android 同序）：ID6→ID7 的反物质峰值窗口
+    //    高层 ID 的峰值优先级低于收益结算：ID6→ID7 的反物质峰值窗口
     //    实测要 1.7 小时（AM 增长约 1.3 指数/秒），等峰值会把 IP 增长掐死在窗口里；
     //    而「收益 ≥ 10 倍 IP」循环约 4~10 分钟就能让 IP 涨一个量级。
     const leap = this.gainVersusIp();

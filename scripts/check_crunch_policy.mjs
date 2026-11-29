@@ -454,13 +454,17 @@ export function runCrunchPolicyChecks(check) {
   }
 
   {
-    // [R96 顺序对齐] 有未解锁 ID、峰值未到、IP 也已够时，仍然「收益 ≥ 10 倍」优先放行：
-    // 否则 ID6→ID7 的峰值窗口（实测 1.7 小时）会把 IP 增长完全掐死。
+    // ID1 已有购买资金时应优先攒到峰值。高层 ID 仍允许高收益结算。
     const jumpFirst = makeHarness({
       lockedFrom: 1, maxAMExponent: 1099, ipExponent: 8, gainedExponent: 9,
     }).decide();
-    check("顺序：pending≠null 且收益恰好 10 倍 → 放行 ip-jump（优先于 id-peak-wait）",
-      jumpFirst.allow === true && jumpFirst.reason === "ip-jump", d(jumpFirst));
+    check("顺序：ID1 已有购买资金且未达峰值 → 继续生产反物质",
+      jumpFirst.allow === false && jumpFirst.reason === "id-peak-wait", d(jumpFirst));
+    const laterDimension = makeHarness({
+      lockedFrom: 2, maxAMExponent: 1200, ipExponent: 8, gainedExponent: 9,
+    }).decide();
+    check("顺序：高层 ID 未达峰值，收益 10 倍 → 放行 ip-jump",
+      laterDimension.allow === true && laterDimension.reason === "ip-jump", d(laterDimension));
 
     const notEnough = makeHarness({
       lockedFrom: 1, maxAMExponent: 1099, ipExponent: 8, gainedExponent: Math.log10(9.9e8),
