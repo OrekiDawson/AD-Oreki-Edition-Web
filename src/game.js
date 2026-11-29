@@ -360,7 +360,9 @@ export function tryOrekiEarlyRoutine() {
     const firstGalaxy = player.galaxies === 0 && Galaxy.requirement?.isSatisfied &&
       !PlayerProgress.infinityUnlocked() && buyAffordableGalaxies() > 0;
     if (!firstGalaxy) {
-      buyAffordableDimensionBoosts();
+      const savingForGalaxy = player.galaxies === 0 && DimBoost.canUnlockNewDimension === false &&
+        !PlayerProgress.infinityUnlocked();
+      if (!savingForGalaxy) buyAffordableDimensionBoosts();
       buyAffordableGalaxies();
     }
     // [R93] 重置之后才买计数频率（见上方说明）：否则会被本次重置清零。
@@ -1124,6 +1126,8 @@ export function gameLoop(passDiff, options = {}) {
       wantCrunch: orekiCrunchDecision
         ? (orekiCrunchDecision.allow === true || orekiCrunchReleasePending)
         : (orekiCrunchReleasePending ? true : null),
+      wantDimBoost: !(player.galaxies === 0 && DimBoost.canUnlockNewDimension === false &&
+        !PlayerProgress.infinityUnlocked() && !Player.isInAnyChallenge && !Pelle.isDoomed),
       autobuyers: Autobuyer,
       tick: orekiHostingTick,
     });

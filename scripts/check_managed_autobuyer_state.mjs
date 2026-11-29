@@ -285,6 +285,17 @@ test("玩家修改模式、购买次数、阈值、限额和献祭倍数 ⇒ 下
   assert.equal(result.restored.includes("crunch.xHighest"), true);
 });
 
+test("攒首个星系时同步维度提升目标，达成后恢复", () => {
+  apply(1, { wantDimBoost: false });
+  assert.equal(registry.dimboost.isActive, false);
+  assert.equal(registry.galaxy.isActive, true);
+  registry.dimboost.isActive = true;
+  apply(2, { wantDimBoost: false });
+  assert.equal(registry.dimboost.isActive, false);
+  apply(3);
+  assert.equal(registry.dimboost.isActive, true);
+});
+
 test("受管字段已等于目标 ⇒ 新 Tick 仍零写入", () => {
   apply(1);
   const before = Managed.debugState().writes;

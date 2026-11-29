@@ -255,6 +255,7 @@ export function reconcile(key, actual, target, write) {
  *
  * @param {object} [options]
  * @param {boolean|null} [options.wantCrunch] 当前阶段策略是否要求大坍缩运行；null=未知不动
+ * @param {boolean} [options.wantDimBoost] 当前阶段是否需要继续自动购买维度提升
  * @param {object} [options.autobuyers] 自动器注册表（默认 globalThis.Autobuyer）
  * @param {number} [options.tick] 托管 Tick 序号（默认从 OrekiSmartExecutor 读取）
  * @param {number} [options.nowMs] 当前单调时钟（仅日志/诊断）
@@ -262,6 +263,7 @@ export function reconcile(key, actual, target, write) {
  */
 export function applyAll({
   wantCrunch = null,
+  wantDimBoost = true,
   autobuyers = null,
   tick = null,
   nowMs = (typeof performance !== "undefined" && typeof performance.now === "function"
@@ -432,7 +434,7 @@ export function applyAll({
   }
 
   each("tickspeed", root.tickspeed, true);
-  each("dimboost", root.dimboost, true);
+  each("dimboost", root.dimboost, wantDimBoost);
   each("galaxy", root.galaxy, true);
   each("sacrifice", root.sacrifice, true);
   // 大坍缩启停同样由策略唯一决定；null 表示决策未知，保持现状。

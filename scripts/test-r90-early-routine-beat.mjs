@@ -122,12 +122,13 @@ function createRoutineWorld(opt = {}) {
   // 若写成恒真静态属性，循环会一直买到 MAX_EARLY_RESET_BATCH。
   sandbox.DimBoost = {
     get canBeBought() { return opt.withDimBoost === true && sandbox.player.dimensionBoosts === 0; },
+    canUnlockNewDimension: opt.allDimensionsUnlocked !== true,
   };
   sandbox.Galaxy = {
     get canBeBought() { return opt.withGalaxy === true && sandbox.player.galaxies === 0; },
     requirement: { isSatisfied: opt.firstGalaxyReady === true },
   };
-  sandbox.PlayerProgress = { infinityUnlocked: () => opt.firstGalaxyReady !== true };
+  sandbox.PlayerProgress = { infinityUnlocked: () => opt.break !== false };
   sandbox.Sacrifice = { canSacrifice: opt.withSacrifice === true, nextBoost: new Decimal(2) };
   sandbox.Player = { canCrunch: opt.withCrunch === true };
   // 访问器必须与生产一致：同一 tier 永远返回同一个状态对象（DimensionState.createAccessor 会缓存）。
@@ -288,6 +289,16 @@ function createExecutorHarness() {
   check("8. 首个星系达到原版条件时优先购买，避免同拍提升清空维度", () => {
     assert.equal(routine(), true);
     assert.deepEqual(calls, ["galaxy", "tickspeed"]);
+  });
+}
+
+{
+  const { routine, calls } = createRoutineWorld({
+    break: false, withDimBoost: true, withDimension: true, allDimensionsUnlocked: true, action: "dimension",
+  });
+  check("9. 攒首个星系时继续买维度，避免多余的维度提升重置", () => {
+    assert.equal(routine(), true);
+    assert.deepEqual(calls, ["tickspeed", "dim1", "dim2", "dim3", "dim4", "dim5", "dim6", "dim7", "dim8"]);
   });
 }
 
