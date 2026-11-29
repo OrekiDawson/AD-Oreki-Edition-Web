@@ -223,6 +223,18 @@ function initPageProbe() {
         dimensionBoosts: number(p.dimensionBoosts),
         galaxies: number(p.galaxies),
         speed: number(window.GameSpeed?.factor),
+        realityProgress: {
+          challenge: number(p.challenge?.eternity?.current),
+          unlockedChallenge: number(p.challenge?.eternity?.unlocked),
+          challengeCompletions: Array.from({ length: 12 }, (_, index) => p.eternityChalls?.[`eterc${index + 1}`] ?? 0),
+          timeStudies: p.timestudy?.studies?.length ?? null,
+          dilationStudies: p.dilation?.studies?.slice() ?? null,
+          realityMachinesLog10: log10(p.reality?.realityMachines),
+          effarigStage: number(window.Effarig?.currentStage),
+          celestialRuns: ["teresa", "effarig", "enslaved", "v", "ra", "laitela"]
+            .filter(name => p.celestials?.[name]?.run === true),
+          doomed: p.celestials?.pelle?.doomed === true,
+        },
         visibility: document.visibilityState,
         offlineTimeUsed: number(p.speedrun?.offlineTimeUsed),
         canEternity: window.Player?.canEternity === true,
@@ -306,6 +318,10 @@ function initPageProbe() {
       }
       if (snapshot.realities !== null && snapshot.realities >= 1) {
         add("reality", snapshot.realities);
+        if (snapshot.realities >= 2) add("secondReality", snapshot.realities);
+      }
+      if (snapshot.realityProgress.doomed) {
+        add("doomed", true);
       }
       if (snapshot.gameEnd) add("gameEnd", true);
     } catch (error) {
