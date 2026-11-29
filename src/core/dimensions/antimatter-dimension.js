@@ -601,6 +601,10 @@ class AntimatterDimensionState extends DimensionState {
       if (tier === 6) amount = amount.pow(1.2);
     }
     let production = amount.times(this.multiplier).times(Tickspeed.perSecond);
+    if (GameSpeed.isStageManaged && !PlayerProgress.eternityUnlocked() &&
+      InfinityChallenge(1).isRunning && !InfinityChallenge(1).isCompleted) {
+      production = production.times(0.5);
+    }
     if (NormalChallenge(2).isRunning) {
       production = production.times(player.chall2Pow);
     }
