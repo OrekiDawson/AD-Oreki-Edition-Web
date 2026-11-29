@@ -487,6 +487,9 @@ async function collect() {
       remainingBudgetSeconds: Math.max(0, MAX_WALL_SEC - sample.wallSeconds),
     };
     const latest = path.join(OUT, "live-status.json");
+    const publicDir = path.join(OUT, "public");
+    fs.mkdirSync(publicDir, { recursive: true });
+    fs.appendFileSync(path.join(publicDir, "samples.jsonl"), `${JSON.stringify(status)}\n`);
     fs.writeFileSync(`${latest}.tmp`, `${JSON.stringify(status)}\n`);
     fs.renameSync(`${latest}.tmp`, latest);
     console.log(`WEB_SAMPLE ${JSON.stringify(status)}`);
@@ -623,6 +626,11 @@ async function main() {
         await persistCheckpoint("首次现实过早");
         stopping = true;
         summary.resultReason = "首次 Reality 早于 70 分钟，停止无效长跑";
+      }
+      if (process.env.GITHUB_ACTIONS === "true" && summary.runtimeErrors.length > 0) {
+        log("RUNTIME ERROR", `检测到 ${summary.runtimeErrors.length} 项错误，保存现场后停止`);
+        stopping = true;
+        summary.resultReason ||= "游戏运行异常或连续性失效";
       }
       if (process.env.GITHUB_ACTIONS !== "true") log("采样", JSON.stringify({
         wallSeconds: elapsed,

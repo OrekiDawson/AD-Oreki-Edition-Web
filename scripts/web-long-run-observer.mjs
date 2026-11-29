@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import path from "node:path";
 
@@ -55,7 +55,8 @@ export async function run({ core, github, context }) {
   const checkpointSeconds = smoke ? 30 : 300;
   let nextCheckpoint = checkpointSeconds;
   let checkpoint = 0;
-  const jsonl = path.join(publicDir, "samples.jsonl");
+  let observedMilestones = 0;
+  let observedErrors = 0;
   const record = async () => {
     const latest = await readFile(path.join(out, "live-status.json"), "utf8").catch(error => {
       if (error.code !== "ENOENT") throw error;
@@ -72,7 +73,12 @@ export async function run({ core, github, context }) {
       progressAt = sample.wallSeconds;
     }
     status = { ...identity, state: "RUNNING", ...sample, lastProgressWallSeconds: progressAt };
-    await appendFile(jsonl, JSON.stringify(status) + "\n");
+    if (sample.milestones.length > observedMilestones || sample.runtimeErrors > observedErrors) {
+      observedMilestones = sample.milestones.length;
+      observedErrors = sample.runtimeErrors;
+      await updateComment();
+      nextComment = Date.now() + 60_000;
+    }
     if (sample.wallSeconds >= nextCheckpoint) {
       checkpoint += 1;
       const name = 'web-checkpoint-' + identity.attempt + "-" + String(checkpoint).padStart(2, "0");
