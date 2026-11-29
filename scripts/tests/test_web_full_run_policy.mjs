@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EARLY_PACING_WINDOWS, summarizeEarlyPacing } from "../web-early-pacing.mjs";
+import { EARLY_PACING_WINDOWS, earlyPacingStartChecks, summarizeEarlyPacing } from "../web-early-pacing.mjs";
 import {
   buildGateSummary,
   checkpointExportError,
@@ -34,6 +34,22 @@ test("首阶段只接受各自的严格时间窗，过早、过晚及超时缺�
   ]);
   assert.equal(summarizeEarlyPacing(new Map(), 10_000).status, "NOT RUN");
   assert.equal(overallResult({ earlyGamePacing: "FAIL" }, { gameEnd: true }), "EARLY-PACING-FAIL");
+});
+
+test("首阶段只接受空存储、零结算、阶段倍率和默认十秒调度", () => {
+  const birth = {
+    counts: { infinities: "0", eternities: "0", realities: "0" },
+    break: false, stageSpeed: true, autobuyersOn: true, executor: { enabled: true, intervalSec: 10 },
+  };
+  assert.deepEqual(earlyPacingStartChecks([], birth), {
+    emptyStorage: true, zeroPrestiges: true, stageSpeed: true, defaultScheduler: true,
+  });
+  assert.deepEqual(earlyPacingStartChecks(["dimensionSave"], {
+    ...birth, counts: { ...birth.counts, infinities: "1" },
+    stageSpeed: false, executor: { enabled: true, intervalSec: 1 },
+  }), {
+    emptyStorage: false, zeroPrestiges: false, stageSpeed: false, defaultScheduler: false,
+  });
 });
 
 test("资源创下新数量级时记录进展，回落及恢复到旧峰值不重复记录", () => {

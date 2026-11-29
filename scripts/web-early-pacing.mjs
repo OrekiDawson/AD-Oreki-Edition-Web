@@ -34,6 +34,17 @@ export function summarizeEarlyPacing(events, elapsedMs) {
   return { status, milestones };
 }
 
+export function earlyPacingStartChecks(storageAtStart, birth) {
+  return {
+    emptyStorage: Array.isArray(storageAtStart) && storageAtStart.length === 0,
+    zeroPrestiges: birth?.counts?.infinities === "0" && birth.counts.eternities === "0" &&
+      birth.counts.realities === "0" && birth.break === false,
+    stageSpeed: birth?.stageSpeed === true,
+    defaultScheduler: birth?.autobuyersOn === true && birth.executor?.enabled === true &&
+      birth.executor.intervalSec === 10,
+  };
+}
+
 export function initEarlyPacingProbe(startedAt) {
   const seen = new Set();
   const buyerIntervals = new Map();

@@ -6,7 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
-import { initEarlyPacingProbe, summarizeEarlyPacing } from "./web-early-pacing.mjs";
+import { earlyPacingStartChecks, initEarlyPacingProbe, summarizeEarlyPacing } from "./web-early-pacing.mjs";
 import {
   buildGateSummary,
   MAX_CONTINUITY_GAP_SECONDS,
@@ -239,6 +239,7 @@ function initPageProbe() {
         dimensionBoosts: number(p.dimensionBoosts),
         galaxies: number(p.galaxies),
         speed: number(window.GameSpeed?.factor),
+        stageSpeed: window.GameSpeed?.isStageManaged === true,
         resources: {
           am: p.antimatter?.toString() ?? null,
           ip: window.Currency?.infinityPoints?.value?.toString() ?? null,
@@ -341,7 +342,9 @@ function initPageProbe() {
           }
         })(),
       };
-      if (!window.__r124.birth) window.__r124.birth = { ...snapshot };
+      if (!window.__r124.birth && window.GameSpeed && snapshot.executor && snapshot.counts.infinities !== null) {
+        window.__r124.birth = { ...snapshot };
+      }
       window.__r124.last = snapshot;
       if (snapshot.break) add("break", snapshot.break);
       if (snapshot.infinitiesLog10 !== null && snapshot.infinitiesLog10 >= 0) {
@@ -526,7 +529,13 @@ async function collect() {
   if (current.probeError) summary.runtimeErrors.push(`page-probe: ${current.probeError}`);
   recordOfflineProgress(summary, current.last);
   recordPageContinuity(summary, current.last, sample.wallSeconds);
-  if (EARLY_PACING) summary.earlyGamePacing = summarizeEarlyPacing(earlyEvents, sample.wallSeconds * 1000);
+  if (EARLY_PACING) {
+    const startChecks = earlyPacingStartChecks(current.storageAtStart, current.birth);
+    if (!Object.values(startChecks).every(Boolean) && !summary.runtimeErrors.includes("early-start: 初始条件不符")) {
+      summary.runtimeErrors.push("early-start: 初始条件不符");
+    }
+    summary.earlyGamePacing = { ...summarizeEarlyPacing(earlyEvents, sample.wallSeconds * 1000), startChecks };
+  }
   if (process.env.GITHUB_ACTIONS === "true") {
     const state = current.last;
     const status = {
@@ -659,7 +668,7 @@ async function main() {
   }
   await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
   await page.waitForFunction(
-    () => window.player && window.OrekiSmartExecutor,
+    () => window.player && window.OrekiSmartExecutor && window.__r124?.birth,
     null,
     { timeout: 120_000 },
   );
