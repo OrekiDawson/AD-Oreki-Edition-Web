@@ -843,8 +843,9 @@ export const OrekiEternityAutomation = {
    * 其余情况按「EP 收益 ≥ 当前 EP 的 10 倍」才永恒，避免无意义的频繁重置。
    */
   hasMetEcTarget(id, challenge) {
-    // 现实后只重建浅层奖励。无名者现实保留挑战自身的完整目标。
-    const target = player.realities > 0 && id <= 8 && !globalThis.Enslaved?.isRunning
+    // 普通现实重置后只重建 EC1–10 的首层奖励与研究前置。
+    // 膨胀仍需 EC11、EC12 满级，无名者现实仍用原挑战目标。
+    const target = player.realities > 0 && id <= 10 && !globalThis.Enslaved?.isRunning
       ? Math.min(1, challenge.maxCompletions)
       : challenge.maxCompletions;
     return challenge.completions >= target;
