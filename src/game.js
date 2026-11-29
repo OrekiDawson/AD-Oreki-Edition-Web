@@ -357,8 +357,12 @@ export function tryOrekiEarlyRoutine() {
     // 要求未满足时 `requestXxx` 会原地返回，没有守卫就会死循环。
     // 顺序仍遵守 AD16：重置类动作在买反物质维度之前。
     // 首个星系与维度提升同时可买时，先买星系，避免维度提升清空第八维度。
-    const firstGalaxy = player.galaxies === 0 && Galaxy.requirement?.isSatisfied &&
-      !PlayerProgress.infinityUnlocked() && buyAffordableGalaxies() > 0;
+    const seekingFirstGalaxy = player.galaxies === 0 && !PlayerProgress.infinityUnlocked();
+    if (seekingFirstGalaxy && !Galaxy.requirement.isSatisfied) {
+      const dimension = AntimatterDimension(8);
+      if (dimension.isAvailableForPurchase && dimension.isAffordable) buyMaxDimension(8);
+    }
+    const firstGalaxy = seekingFirstGalaxy && Galaxy.requirement.isSatisfied && buyAffordableGalaxies() > 0;
     if (!firstGalaxy) {
       buyAffordableDimensionBoosts();
       buyAffordableGalaxies();
@@ -387,6 +391,7 @@ export function tryOrekiEarlyRoutine() {
       const dimension = AntimatterDimension(tier);
       if (dimension.isAvailableForPurchase && dimension.isAffordable) buyMaxDimension(tier);
     }
+    if (seekingFirstGalaxy && player.galaxies === 0 && Galaxy.requirement.isSatisfied) buyAffordableGalaxies();
 
     // 首次无限：原版大坍缩自动器的间隔是 150000 ms，而 `Time.thisInfinityRealTime` 是**真实时间**
     // （速度倍率会在 realTimeMechanics 里被除回去），所以开局的第一次自动坍缩要等 150 秒真实时间。
@@ -414,19 +419,13 @@ export function tryOrekiEarlyRoutine() {
  */
 const MAX_EARLY_RESET_BATCH = 100;
 
-function shouldSaveDimensionsForFirstGalaxy() {
-  // The fifth boost unlocks Sacrifice. Further boosts reset the AD8 needed for the galaxy.
-  return player.galaxies === 0 && DimBoost.purchasedBoosts >= 5 && !PlayerProgress.infinityUnlocked() &&
-    !NormalChallenge.isRunning && !InfinityChallenge.isRunning && !EternityChallenge.isRunning && !Pelle.isDoomed;
-}
-
 /**
  * [R92] 买光当前买得起的维度提升。走原版 `requestDimensionBoost(true)`。
  * @returns {number} 本次实际买到的次数
  */
 function buyAffordableDimensionBoosts() {
   let bought = 0;
-  while (bought < MAX_EARLY_RESET_BATCH && DimBoost.canBeBought && !shouldSaveDimensionsForFirstGalaxy()) {
+  while (bought < MAX_EARLY_RESET_BATCH && DimBoost.canBeBought) {
     const before = player.dimensionBoosts;
     try {
       requestDimensionBoost(true);
@@ -1130,7 +1129,6 @@ export function gameLoop(passDiff, options = {}) {
       wantCrunch: orekiCrunchDecision
         ? (orekiCrunchDecision.allow === true || orekiCrunchReleasePending)
         : (orekiCrunchReleasePending ? true : null),
-      wantDimBoost: !shouldSaveDimensionsForFirstGalaxy(),
       autobuyers: Autobuyer,
       tick: orekiHostingTick,
     });

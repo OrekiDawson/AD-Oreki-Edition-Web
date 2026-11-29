@@ -108,7 +108,7 @@ function createRoutineWorld(opt = {}) {
     },
     break: opt.break !== false,
     totalTickBought: 10,
-    dimensionBoosts: opt.initialBoosts ?? 0,
+    dimensionBoosts: 0,
     galaxies: 0,
     sacrificed: new Decimal(0),
   };
@@ -121,12 +121,14 @@ function createRoutineWorld(opt = {}) {
   // **要求驱动**的：买过 1 次之后要求不再满足（本夹具只模拟各买到 1 次）。
   // 若写成恒真静态属性，循环会一直买到 MAX_EARLY_RESET_BATCH。
   sandbox.DimBoost = {
-    get canBeBought() { return opt.withDimBoost === true && sandbox.player.dimensionBoosts < (opt.maxBoosts ?? 1); },
-    get purchasedBoosts() { return sandbox.player.dimensionBoosts; },
+    get canBeBought() { return opt.withDimBoost === true && sandbox.player.dimensionBoosts === 0; },
   };
   sandbox.Galaxy = {
     get canBeBought() { return opt.withGalaxy === true && sandbox.player.galaxies === 0; },
-    requirement: { isSatisfied: opt.firstGalaxyReady === true },
+    get requirement() {
+      return { isSatisfied: opt.firstGalaxyReady === true ||
+        (opt.galaxyAfterAd8 === true && calls.includes("dim8")) };
+    },
   };
   sandbox.PlayerProgress = { infinityUnlocked: () => opt.break !== false };
   sandbox.Sacrifice = { canSacrifice: opt.withSacrifice === true, nextBoost: new Decimal(2) };
@@ -163,7 +165,6 @@ function createRoutineWorld(opt = {}) {
     // 必须一并抽取，否则 vm 里 `buyAffordableDimensionBoosts is not defined`
     // 会被 `tryOrekiEarlyRoutine` 的外层 catch 吞成「恒返回 false」的假失败。
     extractConst("src/game.js", "MAX_EARLY_RESET_BATCH"),
-    extractFunction("src/game.js", "function shouldSaveDimensionsForFirstGalaxy()"),
     extractFunction("src/game.js", "function buyAffordableDimensionBoosts()"),
     extractFunction("src/game.js", "function buyAffordableGalaxies()"),
     extractFunction("src/game.js", "export function tryOrekiEarlyRoutine()"),
@@ -276,7 +277,7 @@ function createExecutorHarness() {
     // `resetTickspeed()`（player.totalTickBought = 0），先买会被同拍清零。
     // 断言方向不变（仍是「重置类动作先于维度购买」这一 AD16 语义），只更新位置。
     assert.deepEqual(calls, [
-      "dimboost", "galaxy", "tickspeed", "sacrifice",
+      "dim8", "dimboost", "galaxy", "tickspeed", "sacrifice",
       "dim1", "dim2", "dim3", "dim4", "dim5", "dim6", "dim7", "dim8",
       "crunch",
     ]);
@@ -295,21 +296,22 @@ function createExecutorHarness() {
 
 {
   const { routine, calls } = createRoutineWorld({
-    break: false, withDimBoost: true, withDimension: true, initialBoosts: 5, maxBoosts: 6, action: "dimension",
+    break: false, withDimBoost: true, withDimension: true, action: "dimension",
   });
-  check("9. 攒首个星系时继续买维度，避免多余的维度提升重置", () => {
+  check("9. 首个星系尚不可买时继续正常提升与生产", () => {
     assert.equal(routine(), true);
-    assert.deepEqual(calls, ["tickspeed", "dim1", "dim2", "dim3", "dim4", "dim5", "dim6", "dim7", "dim8"]);
+    assert.deepEqual(calls, ["dim8", "dimboost", "tickspeed", "dim1", "dim2", "dim3", "dim4", "dim5", "dim6", "dim7", "dim8"]);
   });
 }
 
 {
   const { routine, calls } = createRoutineWorld({
-    break: false, withDimBoost: true, initialBoosts: 4, maxBoosts: 6,
+    break: false, withDimBoost: true, withGalaxy: true, withDimension: true, galaxyAfterAd8: true,
   });
-  check("10. 允许第五次提升解锁献祭，同一批次停止第六次提升", () => {
+  check("10. 第八维买够后先重置星系", () => {
     assert.equal(routine(), true);
-    assert.deepEqual(calls, ["dimboost", "tickspeed"]);
+    assert.deepEqual(calls.slice(0, 3), ["dim8", "galaxy", "tickspeed"]);
+    assert.equal(calls.includes("dimboost"), false);
   });
 }
 
