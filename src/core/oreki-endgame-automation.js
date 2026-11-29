@@ -25,7 +25,7 @@
 // ③ IU25「彻底抹除」：`checkRequirement = Laitela.isRunning && maxAllowedDimension === 0 &&
 //    Glyphs.activeWithoutCompanion.length <= 1 && TimeStudy.reality.isBought`
 //    （imaginary-upgrades.js:296-305）。买上后 `Pelle.isUnlocked` 变真（pelle.js:121）。
-//    符文条件需要「临门卸符文」：本模块在买之前用原版 `Glyphs.unequipAll()` 卸下，
+//    符文条件需要「临门卸符文」：本模块用原版 `Glyphs.unequip()` 将多余符文移回仓库，
 //    买完不做任何恢复（符文由 auto-glyph-processor / 现实自动化按正常规则再装备）。
 // ④ 佩勒：`Pelle.initializeRun()` → 内部 `Glyphs.unequipAll` + 置 `doomed` + 卸全部机制
 //    （pelle.js:57-110）。之后每帧买 `PelleUpgrade`（真实 `purchase()`，货币是遗迹碎片）。
@@ -225,7 +225,13 @@ export const OrekiEndgameAutomation = {
   shouldPrioritizeIu25() {
     return player.auto.autobuyersOn === true && !player.isGameEnd && !Pelle.isDoomed &&
       Laitela.isUnlocked && Laitela.isFullyDestabilized && !ImaginaryUpgrade(25).isBought &&
-      TimeStudy.reality.isBought && Currency.imaginaryMachines.value >= OREKI_IU25_COST;
+      TimeStudy.reality.isBought && Currency.imaginaryMachines.value >= OREKI_IU25_COST &&
+      this.canMakeRoomForIu25();
+  },
+
+  canMakeRoomForIu25() {
+    const equipped = Glyphs.activeWithoutCompanion.length;
+    return equipped <= 1 || Glyphs.freeInventorySpace >= equipped - 1;
   },
 
   /** 由 `game.js` 主循环每帧调用（放在 `OrekiCelestialAutomation.tick()` 之后） */
@@ -403,19 +409,14 @@ export const OrekiEndgameAutomation = {
 
   /**
    * IU25 的**全部**前置是否就位（逐条对齐 `imaginary-upgrades.js:296-305`）。
-   * 只读判定；购买动作本身仍由 `ImaginaryUpgrade(25).purchase()` 里的
-   * `checkRequirement` 再核一遍，不存在「绕过条件直接买」。
+   * 只读判定。原版购买入口核对已解锁状态和库存余额。
    */
   iu25ConditionsReady() {
     try {
       if (!Laitela.isRunning) return false;
       if (Laitela.maxAllowedDimension !== 0) return false;
       if (!TimeStudy.reality.isBought) return false;
-      if (Glyphs.activeWithoutCompanion.length > 1) {
-        // 临门卸符文：原版「卸下全部」按钮的同一条路径
-        Glyphs.unequipAll(true);
-        return Glyphs.activeWithoutCompanion.length <= 1;
-      }
+      if (Glyphs.activeWithoutCompanion.length > 1) return false;
       // [Oreki R39] 这里原本写的是 `.gte(OREKI_IU25_COST)`。
       // 本作的 `Currency.imaginaryMachines.value` 是**普通 Number**（没有 Decimal 方法），
       // 调用 `.gte` 会抛 TypeError，被外层 catch 吞掉后恒返回 false ——
@@ -517,7 +518,7 @@ export const OrekiEndgameAutomation = {
           // 让自动化在当前现实里把 EC 链与 DS6 打完；DS6 到手后下一拍即走下面的
           // 「卸符文 → 进 run → tryUnlock → purchase」真实路径。到期无条件放手，不永久压死现实。
           this._laiHold = false;
-          if (!ds6 && im >= OREKI_IU25_COST) {
+          if (!ds6 && im >= OREKI_IU25_COST && this.canMakeRoomForIu25()) {
             if (!this._iu25HoldSince) this._iu25HoldSince = now;
             if (now - this._iu25HoldSince < IU25_HOLD_MAX_MS) this._laiHold = true;
           } else {
@@ -527,15 +528,7 @@ export const OrekiEndgameAutomation = {
           return;
         }
         this._iu25HoldSince = 0;
-        // 「至少 4 个符文槽为空」：先卸符文。卸不干净时补一刀「删除全部未保护符文」
-        // （与玩家点同名按钮走的是同一条 `deleteAllUnprotected()`），腾出仓库格再卸。
-        if (Glyphs.activeWithoutCompanion.length > 1) {
-          Glyphs.unequipAll(true);
-          if (Glyphs.activeWithoutCompanion.length > 1) {
-            try { Glyphs.deleteAllUnprotected(); } catch (e) { /* 无可用删除时忽略 */ }
-            Glyphs.unequipAll(true);
-          }
-        }
+        if (!this.canMakeRoomForIu25()) return;
         // 「进 run → 买不上 → 本帧撤 run」如果一直重复，就是每帧一次起/撤 churn。
         // 撤 run 后压 1.5 s 再进，既不给熵留出填满的机会，也不会把日志刷爆。
         if (this._iu25RetryAt && now < this._iu25RetryAt) return;
@@ -552,6 +545,13 @@ export const OrekiEndgameAutomation = {
           }
           return;
         }
+        // 保留一个普通符文和同伴，将其余普通符文移到空仓库格。
+        for (const glyph of Glyphs.activeWithoutCompanion.slice(1)) {
+          const freeIndex = Glyphs.findFreeIndex(false);
+          if (freeIndex < 0) return;
+          Glyphs.unequip(glyph.idx, freeIndex);
+        }
+        if (Glyphs.activeWithoutCompanion.length > 1) return;
         if (!Laitela.isRunning) Laitela.initializeRun();
         // 原版的解锁位是 `player.reality.imaginaryUpgReqs`（`imaginary-upgrades.js:63`），
         // 由 `tryUnlock()` 在条件成立时置位、**且跨现实保留**（`player.js:496` 只在
