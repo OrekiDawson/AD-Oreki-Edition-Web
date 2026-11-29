@@ -19,7 +19,7 @@ export function antimatterDimensionCommonMultiplier() {
       const firstChallenge = InfinityChallenge(1);
       // Higher Infinity Dimensions compound this exponent after IC1. Keep the conversion
       // stable across the Replicanti purchase so it does not cause another production spike.
-      if (firstChallenge.isCompleted) conversionRate *= 0.5;
+      if (firstChallenge.isCompleted) conversionRate *= 0.35;
       else if (!firstChallenge.isUnlocked) conversionRate *= 0.7;
     }
     multiplier = multiplier.times(Currency.infinityPower.value.pow(conversionRate).max(1));
