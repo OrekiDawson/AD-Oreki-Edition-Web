@@ -6,9 +6,9 @@ name: Web 云端真实新档长跑
   workflow_dispatch:
     inputs:
       mode:
-        description: 执行观测短测或 180 分钟新档验收
+        description: 执行观测短测、首阶段节奏专项或 180 分钟新档验收
         type: choice
-        options: [smoke, full]
+        options: [smoke, early, full]
         default: smoke
 
 permissions:

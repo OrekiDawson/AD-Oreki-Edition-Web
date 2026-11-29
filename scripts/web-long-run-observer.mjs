@@ -5,7 +5,8 @@ import path from "node:path";
 import { recordResourceProgress } from "./web-full-run-policy.mjs";
 
 export async function run({ core, github, context }) {
-  const smoke = process.env.RUN_MODE === "smoke";
+  const mode = process.env.RUN_MODE;
+  const smoke = mode === "smoke";
   const out = path.join(process.env.RUNNER_TEMP, "web-gameplay");
   const publicDir = path.join(out, "public");
   await mkdir(publicDir, { recursive: true });
@@ -19,7 +20,7 @@ export async function run({ core, github, context }) {
     runId: process.env.GITHUB_RUN_ID,
     attempt: process.env.GITHUB_RUN_ATTEMPT,
     runner: process.env.RUNNER_OS,
-    mode: smoke ? "smoke" : "full",
+    mode,
   };
   const issue = { ...context.repo, issue_number: 158 };
   const marker = '<!-- web-gameplay-run:' + identity.runId + ' -->';
@@ -39,7 +40,9 @@ export async function run({ core, github, context }) {
   }
   await updateComment();
   const child = spawn("node", ["scripts/run-r124-full-web.mjs", "--out", out,
-    "--max-min", smoke ? "2.25" : "180", "--checkpoint-sec", "300"], { stdio: "inherit" });
+    "--max-min", smoke ? "2.25" : mode === "early" ? "35.1" : "180", "--checkpoint-sec", "300",
+    ...(smoke ? [] : ["--early-pacing"]),
+    ...(mode === "full" ? ["--stop-on-early-fail"] : [])], { stdio: "inherit" });
   const done = new Promise(resolve => {
     child.once("error", () => resolve({ code: 1, signal: null }));
     child.once("exit", (code, signal) => resolve({ code, signal }));
@@ -130,7 +133,8 @@ export async function run({ core, github, context }) {
     await updateComment();
     const smokePassed = smoke && result.code === 2 && summary.runtimeErrors.length === 0 &&
       summary.samples >= 10 && checkpoint >= 3 && status.heartbeatMs > 0;
-    if ((!smoke && result.code !== 0) || (smoke && !smokePassed)) {
+    const earlyPassed = mode === "early" && result.code === 0 && summary.gates?.earlyGamePacing === "PASS";
+    if (!(smokePassed || earlyPassed || (mode === "full" && result.code === 0))) {
       core.setFailed("新档运行未达到所选模式的验收条件");
     }
   } catch {

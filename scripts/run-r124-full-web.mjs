@@ -6,6 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import { initEarlyPacingProbe, summarizeEarlyPacing } from "./web-early-pacing.mjs";
 import {
   buildGateSummary,
   MAX_CONTINUITY_GAP_SECONDS,
@@ -36,6 +37,9 @@ const CONFIRM_SEC = Number(arg("confirm-sec", 120));
 const MAX_WALL_SEC = MAX_MIN * 60;
 const STOP_FILE_ARG = arg("stop-file", null);
 const STOP_FILE = STOP_FILE_ARG ? path.resolve(STOP_FILE_ARG) : null;
+const EARLY_PACING = process.argv.includes("--early-pacing");
+const STOP_ON_EARLY_FAIL = process.argv.includes("--stop-on-early-fail");
+const EARLY_ONLY = EARLY_PACING && MAX_WALL_SEC < 180 * 60;
 const SHOTS = path.join(OUT, "截图");
 const CHECKPOINTS = path.join(OUT, "存档快照");
 fs.mkdirSync(SHOTS, { recursive: true });
@@ -107,6 +111,17 @@ const summary = {
   resultReason: null,
 };
 const samplesPath = path.join(OUT, "samples.jsonl");
+const earlyEvents = new Map();
+const earlyFailuresReported = new Set();
+let observeEarlyEvents = false;
+
+function emitEarlyEvent(details) {
+  const line = `${JSON.stringify(details)}\n`;
+  const eventDir = process.env.GITHUB_ACTIONS === "true" ? path.join(OUT, "public") : OUT;
+  fs.mkdirSync(eventDir, { recursive: true });
+  fs.appendFileSync(path.join(eventDir, "early-pacing-events.jsonl"), line);
+  process.stdout.write(`EARLY_PACING_EVENT ${line}`);
+}
 const summaryPath = path.join(OUT, "summary.json");
 const logPath = path.join(OUT, "run.log");
 let startedMonotonic = performance.now();
@@ -503,6 +518,7 @@ async function collect() {
   if (current.probeError) summary.runtimeErrors.push(`page-probe: ${current.probeError}`);
   recordOfflineProgress(summary, current.last);
   recordPageContinuity(summary, current.last, sample.wallSeconds);
+  if (EARLY_PACING) summary.earlyGamePacing = summarizeEarlyPacing(earlyEvents, sample.wallSeconds * 1000);
   if (process.env.GITHUB_ACTIONS === "true") {
     const state = current.last;
     const status = {
@@ -524,6 +540,7 @@ async function collect() {
       runtimeErrors: summary.runtimeErrors.length,
       milestones: current.events.map(({ key, wallSeconds: at }) => ({ key, wallSeconds: at })),
       pacing: summarizePacingProgress(sample.wallSeconds, current.events),
+      earlyGamePacing: summary.earlyGamePacing,
       remainingBudgetSeconds: Math.max(0, MAX_WALL_SEC - sample.wallSeconds),
     };
     const latest = path.join(OUT, "live-status.json");
@@ -601,7 +618,15 @@ async function main() {
     userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) "
       + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
   });
-  await context.addInitScript(initPageProbe);
+  if (EARLY_PACING) {
+    await context.exposeBinding("__orekiEarlyPacingEvent", ({ frame }, event) => {
+      if (!observeEarlyEvents || frame !== page.mainFrame() || earlyEvents.has(event.key)) return;
+      earlyEvents.set(event.key, event);
+      const assessment = summarizeEarlyPacing(earlyEvents, event.wallMs).milestones.find(m => m.key === event.key);
+      if (assessment?.status === "FAIL") earlyFailuresReported.add(event.key);
+      emitEarlyEvent({ ...event, ...assessment, status: assessment?.status ?? "OBSERVED" });
+    });
+  }
   page = await context.newPage();
   page.on("pageerror", error => summary.runtimeErrors.push(`pageerror: ${error.message}`));
   page.on("console", message => {
@@ -618,6 +643,11 @@ async function main() {
     wallMs: t0,
     monotonicMs: gameStartMonotonic,
   };
+  await context.addInitScript(initPageProbe);
+  if (EARLY_PACING) {
+    await context.addInitScript(initEarlyPacingProbe, t0);
+    observeEarlyEvents = true;
+  }
   await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
   await page.waitForFunction(
     () => window.player && window.OrekiSmartExecutor,
@@ -657,6 +687,18 @@ async function main() {
       break;
     }
     const elapsed = wallSeconds();
+    if (EARLY_PACING) {
+      for (const milestone of summarizeEarlyPacing(earlyEvents, elapsed * 1000).milestones) {
+        if (milestone.status !== "FAIL" || earlyFailuresReported.has(milestone.key)) continue;
+        earlyFailuresReported.add(milestone.key);
+        emitEarlyEvent({ ...milestone, detectedAtIso: iso() });
+      }
+      if (STOP_ON_EARLY_FAIL && earlyFailuresReported.size > 0) {
+        summary.resultReason = "首阶段强制里程碑超出时间窗";
+        await persistCheckpoint("首阶段节奏失败");
+        break;
+      }
+    }
     if (elapsed >= nextSampleAt) {
       const sample = await collect();
       nextSampleAt = elapsed + SAMPLE_MS / 1000;
@@ -690,6 +732,7 @@ async function main() {
   }
 
   const final = await collect();
+  observeEarlyEvents = false;
   await persistCheckpoint("运行结束");
   const gameEnd = final.events.some(event => event.key === "gameEnd");
   summary.timing.totalWallSeconds = wallSeconds();
@@ -714,15 +757,20 @@ async function main() {
     firstRealityWallSeconds: summary.timing.firstRealityWallSeconds,
   });
   summary.gates = quarantineRuntimeGates(summary.gates, summary.runtimeErrors.length);
+  if (EARLY_PACING) {
+    summary.gates.earlyGamePacing = summary.runtimeErrors.length > 0 ? "NOT RUN" : summary.earlyGamePacing.status;
+    if (summary.gates.earlyGamePacing === "FAIL") summary.gates.pacing = "FAIL";
+  }
   summary.result = overallResult(summary.gates, {
     gameEnd,
     totalWallSeconds: summary.timing.totalWallSeconds,
     maxWallSeconds: MAX_WALL_SEC,
     errorCount: summary.runtimeErrors.length,
   });
+  if (EARLY_ONLY && summary.gates.earlyGamePacing === "PASS") summary.result = "EARLY-PACING-PASS";
   summary.resultReason ||= summary.gates.firstReality.reason;
   writeSummary();
-  process.exitCode = summary.result === "GAMEEND-PASS" ? 0 : 2;
+  process.exitCode = ["GAMEEND-PASS", "EARLY-PACING-PASS"].includes(summary.result) ? 0 : 2;
   log("运行结束", JSON.stringify({
     result: summary.result,
     gates: summary.gates,

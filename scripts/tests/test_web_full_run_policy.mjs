@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { EARLY_PACING_WINDOWS, summarizeEarlyPacing } from "../web-early-pacing.mjs";
 import {
   buildGateSummary,
   checkpointExportError,
@@ -15,6 +16,25 @@ import {
   summarizePacingProgress,
   validateRunnerOptions,
 } from "../web-full-run-policy.mjs";
+
+test("首阶段只接受各自的严格时间窗，过早、过晚及超时缺失均失败", () => {
+  const events = new Map(Object.entries(EARLY_PACING_WINDOWS).map(([key, [start]]) =>
+    [key, { wallMs: start * 1000 }]));
+  assert.equal(summarizeEarlyPacing(events, 2_100_000).status, "PASS");
+  events.set("break", { wallMs: 719_999 });
+  events.set("eternity", { wallMs: 2_100_001 });
+  events.delete("replicanti");
+  const result = summarizeEarlyPacing(events, 2_100_001);
+  assert.equal(result.status, "FAIL");
+  const failures = result.milestones.filter(milestone => milestone.status === "FAIL");
+  assert.deepEqual(failures.map(({ key, reason, deviationMs }) => [key, reason, deviationMs]), [
+    ["break", "early", -1],
+    ["replicanti", "missing", null],
+    ["eternity", "late", 1],
+  ]);
+  assert.equal(summarizeEarlyPacing(new Map(), 10_000).status, "NOT RUN");
+  assert.equal(overallResult({ earlyGamePacing: "FAIL" }, { gameEnd: true }), "EARLY-PACING-FAIL");
+});
 
 test("资源创下新数量级时记录进展，回落及恢复到旧峰值不重复记录", () => {
   const peaks = {};
