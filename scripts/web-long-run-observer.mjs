@@ -1,0 +1,105 @@
+import { spawn } from "node:child_process";
+import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import path from "node:path";
+
+export async function run({ core, github, context }) {
+  const smoke = process.env.RUN_MODE === "smoke";
+  const out = path.join(process.env.RUNNER_TEMP, "web-gameplay");
+  const publicDir = path.join(out, "public");
+  await mkdir(publicDir, { recursive: true });
+  const require = createRequire(path.join(process.env.RUNNER_TEMP, "web-observer", "package.json"));
+  const { DefaultArtifactClient } = require("@actions/artifact");
+  const artifacts = new DefaultArtifactClient();
+  const identity = {
+    repository: process.env.GITHUB_REPOSITORY,
+    sha: process.env.GITHUB_SHA,
+    runId: process.env.GITHUB_RUN_ID,
+    attempt: process.env.GITHUB_RUN_ATTEMPT,
+    runner: process.env.RUNNER_OS,
+    mode: smoke ? "smoke" : "full",
+  };
+  const issue = { ...context.repo, issue_number: 158 };
+  const marker = '<!-- web-gameplay-run:' + identity.runId + ' -->';
+  const comments = await github.paginate(github.rest.issues.listComments, issue);
+  let commentId = comments.find(item => item.user?.login === "github-actions[bot]" &&
+    item.body?.startsWith(marker))?.id;
+  let status = { ...identity, state: "STARTING" };
+  async function updateComment() {
+    const url = process.env.GITHUB_SERVER_URL + "/" + identity.repository + "/actions/runs/" + identity.runId;
+    const body = marker + "\n[Web 新档运行](" + url + ")\n\n" +
+      "```json\n" + JSON.stringify(status, null, 2) + "\n```";
+    if (commentId) {
+      await github.rest.issues.updateComment({ ...context.repo, comment_id: commentId, body });
+    } else {
+      commentId = (await github.rest.issues.createComment({ ...issue, body })).data.id;
+    }
+  }
+  await updateComment();
+  const child = spawn(process.execPath, ["scripts/run-r124-full-web.mjs", "--out", out,
+    "--max-min", smoke ? "2.25" : "180", "--checkpoint-sec", "300"], { stdio: "inherit" });
+  const done = new Promise(resolve => {
+    child.once("error", () => resolve({ code: 1, signal: null }));
+    child.once("exit", (code, signal) => resolve({ code, signal }));
+  });
+  let result;
+  let completed = false;
+  done.then(value => { result = value; completed = true; });
+  let lastSample;
+  let progress;
+  let progressAt = 0;
+  let nextComment = Date.now() + 60_000;
+  const checkpointSeconds = smoke ? 30 : 300;
+  let nextCheckpoint = checkpointSeconds;
+  let checkpoint = 0;
+  const jsonl = path.join(publicDir, "samples.jsonl");
+  const record = async () => {
+    const latest = await readFile(path.join(out, "live-status.json"), "utf8").catch(error => {
+      if (error.code !== "ENOENT") throw error;
+      return "";
+    });
+    if (!latest || latest === lastSample) return;
+    lastSample = latest;
+    const sample = JSON.parse(latest);
+    const fingerprint = JSON.stringify([sample.phase, sample.counts, sample.progression?.challengeCompletions,
+      sample.progression?.dilationStudies, sample.progression?.celestialRuns]);
+    if (fingerprint !== progress) {
+      progress = fingerprint;
+      progressAt = sample.wallSeconds;
+    }
+    status = { ...identity, state: "RUNNING", ...sample, lastProgressWallSeconds: progressAt };
+    await appendFile(jsonl, JSON.stringify(status) + "\n");
+    if (sample.wallSeconds >= nextCheckpoint) {
+      checkpoint += 1;
+      const name = 'web-checkpoint-' + identity.attempt + "-" + String(checkpoint).padStart(2, "0");
+      const file = path.join(publicDir, name + ".json");
+      await writeFile(file, JSON.stringify(status, null, 2) + "\n");
+      await artifacts.uploadArtifact(name, [file], publicDir, { retentionDays: 7 });
+      nextCheckpoint += checkpointSeconds;
+    }
+  };
+  try {
+    while (!completed) {
+      await Promise.race([done, new Promise(resolve => setTimeout(resolve, 1000))]);
+      await record();
+      if (Date.now() >= nextComment) {
+        await updateComment();
+        nextComment = Date.now() + 60_000;
+      }
+    }
+    const summary = JSON.parse(await readFile(path.join(out, "summary.json"), "utf8"));
+    status = { ...status, state: summary.result, gates: summary.gates, exit: result };
+    await writeFile(path.join(publicDir, "status.json"), JSON.stringify(status, null, 2) + "\n");
+    await updateComment();
+    const smokePassed = smoke && result.code === 2 && summary.runtimeErrors.length === 0 &&
+      summary.samples >= 10 && checkpoint >= 3 && status.heartbeatMs > 0;
+    if ((!smoke && result.code !== 0) || (smoke && !smokePassed)) {
+      core.setFailed("新档运行未达到所选模式的验收条件");
+    }
+  } finally {
+    if (!completed) {
+      child.kill("SIGTERM");
+      await done;
+    }
+  }
+}

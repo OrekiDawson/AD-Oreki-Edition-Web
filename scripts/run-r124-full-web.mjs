@@ -223,6 +223,17 @@ function initPageProbe() {
         dimensionBoosts: number(p.dimensionBoosts),
         galaxies: number(p.galaxies),
         speed: number(window.GameSpeed?.factor),
+        resources: {
+          am: p.antimatter?.toString() ?? null,
+          ip: window.Currency?.infinityPoints?.value?.toString() ?? null,
+          ep: window.Currency?.eternityPoints?.value?.toString() ?? null,
+          rm: p.reality?.realityMachines?.toString() ?? null,
+        },
+        counts: {
+          infinities: window.Currency?.infinitiesTotal?.value?.toString() ?? null,
+          eternities: p.eternities?.toString() ?? null,
+          realities: p.realities?.toString() ?? null,
+        },
         realityProgress: {
           challenge: number(p.challenge?.eternity?.current),
           unlockedChallenge: number(p.challenge?.eternity?.unlocked),
@@ -456,15 +467,36 @@ async function collect() {
     ...current,
   };
   fs.appendFileSync(samplesPath, `${JSON.stringify(sample)}\n`);
+  if (current.probeError) summary.runtimeErrors.push(`page-probe: ${current.probeError}`);
+  recordOfflineProgress(summary, current.last);
+  recordPageContinuity(summary, current.last, sample.wallSeconds);
+  if (process.env.GITHUB_ACTIONS === "true") {
+    const state = current.last;
+    const status = {
+      wallSeconds: sample.wallSeconds,
+      phase: state?.gameEnd ? "endgame" : current.events.at(-1)?.key ?? "fresh",
+      speed: state?.speed,
+      resources: state?.resources,
+      counts: state?.counts,
+      progression: state?.realityProgress,
+      autobuyersOn: state?.autobuyersOn,
+      scheduler: { intervalSeconds: state?.executor?.intervalSec, attempts: state?.executor?.attemptSeq },
+      heartbeatMs: state?.heartbeatGapMs,
+      runtimeErrors: summary.runtimeErrors.length,
+      milestones: current.events.map(({ key, wallSeconds: at }) => ({ key, wallSeconds: at })),
+      remainingBudgetSeconds: Math.max(0, MAX_WALL_SEC - sample.wallSeconds),
+    };
+    const latest = path.join(OUT, "live-status.json");
+    fs.writeFileSync(`${latest}.tmp`, `${JSON.stringify(status)}\n`);
+    fs.renameSync(`${latest}.tmp`, latest);
+    console.log(`WEB_SAMPLE ${JSON.stringify(status)}`);
+  }
   summary.samples += 1;
   summary.events = current.events;
   summary.freshness = {
     storageAtStart: current.storageAtStart,
     birth: current.birth,
   };
-  if (current.probeError) summary.runtimeErrors.push(`page-probe: ${current.probeError}`);
-  recordOfflineProgress(summary, current.last);
-  recordPageContinuity(summary, current.last, sample.wallSeconds);
 
   const firstReality = current.events.find(event => event.key === "reality");
   if (firstReality) summary.timing.firstRealityWallSeconds = firstReality.wallSeconds;
@@ -587,11 +619,12 @@ async function main() {
       nextSampleAt = elapsed + SAMPLE_MS / 1000;
       if (sample.events.some(event => event.key === "reality")
           && summary.timing.firstRealityWallSeconds < 70 * 60) {
+        log("PACING FAIL", "首次 Reality 早于 70 分钟");
         await persistCheckpoint("首次现实过早");
         stopping = true;
         summary.resultReason = "首次 Reality 早于 70 分钟，停止无效长跑";
       }
-      log("采样", JSON.stringify({
+      if (process.env.GITHUB_ACTIONS !== "true") log("采样", JSON.stringify({
         wallSeconds: elapsed,
         events: sample.events.map(event => event.key),
         state: sample.last,

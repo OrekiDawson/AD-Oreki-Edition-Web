@@ -1,0 +1,56 @@
+name: Web 云端真实新档长跑
+
+'on':
+  push:
+    branches: [r133/web-cloud-smoke]
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 执行观测短测或 180 分钟新档验收
+        type: choice
+        options: [smoke, full]
+        default: smoke
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: web-gameplay-long-run
+  cancel-in-progress: false
+
+jobs:
+  gameplay:
+    if: >-
+      github.repository == 'OrekiDawson/AD-Oreki-Edition-Web' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/r133/web-cloud-smoke')
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: 安装锁定 Chromium 与运行中制品客户端
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/web-observer" --ignore-scripts @actions/artifact@6.3.1
+      - name: 执行真实新档并发布脱敏采样
+        uses: actions/github-script@v8
+        env:
+          RUN_MODE: ${{ inputs.mode || 'smoke' }}
+        with:
+          script: |
+            const { run } = await import(process.cwd() + '/scripts/web-long-run-observer.mjs')
+            await run({ core, github, context })
+      - name: 归档最后一次公开状态
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-final-status-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web-gameplay/public
+          if-no-files-found: warn
+          retention-days: 7
