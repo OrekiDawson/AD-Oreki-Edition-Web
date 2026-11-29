@@ -32,7 +32,7 @@ import { OrekiEternityAutomation } from "./oreki-eternity-automation.js";
 import { OrekiDilationAutomation } from "./oreki-dilation-automation.js";
 import { PlayerProgress } from "./player-progress.js";
 import { startDilatedEternity, getTP, buyDilationUpgrade } from "./dilation.js";
-import { OREKI_V_UNLOCK_DILATED_TIME } from "./secret-formula/celestials/v.js";
+import { OREKI_V_UNLOCK_DILATED_TIME, OREKI_V_UNLOCK_REALITIES } from "./secret-formula/celestials/v.js";
 
 /** 浇注系数：把 0.01 这一项乘 10，原本 ≈23.2s 真实按住降到 ≈2.3s 真实。保留手感不归零。 */
 const OREKI_TERESA_POUR_RATE = 10;

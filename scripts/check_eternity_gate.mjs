@@ -1163,6 +1163,8 @@ try {
   const autoSrc2 = readFileSync(path.join(ROOT, "src/core/oreki-eternity-automation.js"), "utf8");
   const dilSrc2 = readFileSync(path.join(ROOT, "src/core/oreki-dilation-automation.js"), "utf8");
   const celSrc2 = readFileSync(path.join(ROOT, "src/core/oreki-celestial-automation.js"), "utf8");
+  check("V 收尾条件导入现实次数门槛",
+    /import\s*\{[^}]*\bOREKI_V_UNLOCK_REALITIES\b[^}]*\}\s*from\s*"\.\/secret-formula\/celestials\/v\.js"/u.test(celSrc2));
 
   check("单一门禁定义在 oreki-eternity-automation.js（realEternityAllowed）",
     autoSrc2.includes("realEternityAllowed() {"));
