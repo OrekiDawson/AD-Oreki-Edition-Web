@@ -42,7 +42,9 @@ jobs:
           else
             candidates="$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls?per_page=100")"
           fi
-          if ! jq -e --arg sha "$HEAD_SHA" 'any(.[]; .state == "open" and .base.ref == "main" and .head.sha == $sha)' <<< "$candidates" >/dev/null; then
+          number="$(jq -r --arg sha "$HEAD_SHA" '[.[] | select(.state == "open" and .base.ref == "main" and .head.sha == $sha)] |
+            if length == 1 then .[0].number else empty end' <<< "$candidates")"
+          if [[ -z "$number" ]]; then
             exit 0
           fi
           name='Kody Review Gate'
@@ -50,7 +52,7 @@ jobs:
           summary='当前 HEAD 没有有效的 Kody 审查 PASS。'
           if bash scripts/check_kody_review.sh "$HEAD_SHA"; then
             result=success
-            summary='已核验官方 Kody 针对当前 HEAD 的有效审查。'
+            summary='官方 Kody 已完成当前 HEAD 的代码审查，未解决线程由原生合并规则处理。'
           fi
           existing="$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=Kody%20Review%20Gate&per_page=100" \
             --jq '[.check_runs[] | select(.app.slug == "github-actions" and .name == "Kody Review Gate")] | max_by(.id).id // empty')"
