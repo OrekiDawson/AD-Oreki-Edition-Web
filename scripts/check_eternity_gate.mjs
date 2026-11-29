@@ -1775,8 +1775,8 @@ try {
   A.firstEternityDwellRemainingMs = savedDwell;
   const gameSource = readFileSync(path.join(ROOT, "src/game.js"), "utf8");
   check("game.js 将永恒结算接到同一优先级提示",
-    gameSource.includes("OrekiEternityAutomation.shouldPrioritizeSettlement()") &&
-    gameSource.includes('? "eternityReset"'));
+    gameSource.includes('if (OrekiEternityAutomation.shouldPrioritizeSettlement()) priorityHint = "eternityReset";') &&
+    gameSource.includes("OrekiSmartExecutor.setPriorityHint(priorityHint);"));
   delete globalThis.EternityMilestone;
   reset();
 }

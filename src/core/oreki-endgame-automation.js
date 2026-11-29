@@ -222,12 +222,19 @@ export const OrekiEndgameAutomation = {
     }
   },
 
+  shouldPrioritizeIu25() {
+    return player.auto.autobuyersOn === true && !player.isGameEnd && !Pelle.isDoomed &&
+      Laitela.isUnlocked && Laitela.isFullyDestabilized && !ImaginaryUpgrade(25).isBought &&
+      TimeStudy.reality.isBought && Currency.imaginaryMachines.value >= OREKI_IU25_COST;
+  },
+
   /** 由 `game.js` 主循环每帧调用（放在 `OrekiCelestialAutomation.tick()` 之后） */
   tick() {
     this._tickCount = (this._tickCount || 0) + 1;
     if (!player.auto.autobuyersOn) return null;
     try {
       if (player.isGameEnd === true) return null;
+      if (this.shouldPrioritizeIu25()) return this.driveLaitelaVerb();
       this.buyImaginaryUpgrades();
       this.driveLaitela();
       return this.drivePelle();

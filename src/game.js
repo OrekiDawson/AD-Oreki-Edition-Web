@@ -1120,11 +1120,11 @@ export function gameLoop(passDiff, options = {}) {
     // 同上：自动器启用状态维护失败时保持原状，不影响主循环
   }
 
-  const priorityHint = OrekiEternityAutomation.shouldPrioritizeSettlement()
-    ? "eternityReset"
-    : OrekiEternityAutomation.shouldPrioritizeEcEntry()
-      ? "eternity"
-      : (shouldPrioritizeEarlyForId1() ? "early" : "");
+  let priorityHint = "";
+  if (OrekiEndgameAutomation.shouldPrioritizeIu25()) priorityHint = "endgame";
+  else if (OrekiEternityAutomation.shouldPrioritizeSettlement()) priorityHint = "eternityReset";
+  else if (OrekiEternityAutomation.shouldPrioritizeEcEntry()) priorityHint = "eternity";
+  else if (shouldPrioritizeEarlyForId1()) priorityHint = "early";
   OrekiSmartExecutor.setPriorityHint(priorityHint);
   // ── [R97 P0] 永恒层阶段门禁（与 Android `OrekiStageAuto.onAutoBuyerTick()` 逐条等价）──
   //
