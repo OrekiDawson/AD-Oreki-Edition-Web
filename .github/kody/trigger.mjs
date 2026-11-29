@@ -72,6 +72,15 @@ export function findKodyReviewForHead(reviews, comments, headSha) {
   return comment ? { kind: "comment", url: comment.html_url ?? "" } : null;
 }
 
+export function hasOfficialKodyReview(checkRuns, headSha, prNumber) {
+  return checkRuns.some(run =>
+    run.app?.id === 413034 && run.app.slug === "kody-ai" && run.name === "Kody Code Review" &&
+    run.head_sha === headSha && run.pull_requests?.some(pr => pr.number === prNumber) &&
+    (["queued", "in_progress"].includes(run.status) ||
+      (run.status === "completed" && run.conclusion === "success"))
+  );
+}
+
 export function shanghaiDayStart(now) {
   const shanghai = new Date(now.getTime() + 8 * 60 * 60 * 1000);
   return new Date(Date.UTC(
@@ -368,6 +377,20 @@ async function findTriggerCheck(repository, headSha, externalId, token) {
   return findTriggerReservation(payload.check_runs ?? [], externalId);
 }
 
+async function officialKodyReviewExists(repository, headSha, prNumber, token) {
+  for (let page = 1; page <= 10; page += 1) {
+    const response = await requestJson(
+      `/repos/${repository}/commits/${headSha}/check-runs?check_name=Kody%20Code%20Review&filter=all&per_page=100&page=${page}`,
+      { token },
+    );
+    const payload = await response.json();
+    if (hasOfficialKodyReview(payload.check_runs, headSha, prNumber)) return true;
+    const hasNext = (response.headers.get("link") ?? "").includes('rel="next"');
+    if (!hasNext) return false;
+    assertPaginationComplete(hasNext, page, 10);
+  }
+}
+
 async function createCompletedTriggerCheck(
   repository,
   prNumber,
@@ -447,6 +470,10 @@ export async function main() {
   );
   if (await findTriggerCheck(repository, headSha, externalId, checkToken)) {
     finishSkip("trigger_exists_for_head", pr, headSha);
+    return;
+  }
+  if (await officialKodyReviewExists(repository, headSha, prNumber, checkToken)) {
+    finishSkip("kody_already_processed_head", pr, headSha);
     return;
   }
 
@@ -534,6 +561,19 @@ export async function main() {
     }
   }
   if (!latest) throw new Error("PR state unavailable before trigger POST");
+
+  let officialReviewExists;
+  try {
+    officialReviewExists = await officialKodyReviewExists(repository, headSha, prNumber, checkToken);
+  } catch (error) {
+    await releaseReservationOrThrow(token, externalId, quotaSnapshot.now);
+    throw error;
+  }
+  if (officialReviewExists) {
+    await releaseReservationOrThrow(token, externalId, quotaSnapshot.now);
+    finishSkip("kody_already_processed_head", latest, headSha, quotaCounts);
+    return;
+  }
 
   let created;
   try {

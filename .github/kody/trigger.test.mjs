@@ -18,6 +18,7 @@ import {
   dailyCommentsPath,
   findKodyReviewForHead,
   findTriggerReservation,
+  hasOfficialKodyReview,
   millisecondsUntilShanghaiMidnight,
   quotaPostWindowOpen,
   shouldWaitForQuotaMidnight,
@@ -277,6 +278,24 @@ test("Kody Review 或初始化评论已覆盖同一 Head 时跳过", () => {
     [{ user: { login: "kody-ai[bot]" }, body: `blob/${head}/file` }],
     head,
   )?.kind, "comment");
+});
+
+test("官方 Check 已覆盖同一 PR 的 HEAD 时不再请求 Kody", () => {
+  const head = "c".repeat(40);
+  const check = {
+    app: { id: 413034, slug: "kody-ai" },
+    name: "Kody Code Review",
+    head_sha: head,
+    pull_requests: [{ number: 7 }],
+    status: "in_progress",
+  };
+  assert.equal(hasOfficialKodyReview([check], head, 7), true);
+  assert.equal(hasOfficialKodyReview([{ ...check, status: "queued" }], head, 7), true);
+  assert.equal(hasOfficialKodyReview([{ ...check, status: "completed", conclusion: "success" }], head, 7), true);
+  assert.equal(hasOfficialKodyReview([{ ...check, status: "completed", conclusion: "skipped" }], head, 7), false);
+  assert.equal(hasOfficialKodyReview([{ ...check, app: { id: 1, slug: "kody-ai" } }], head, 7), false);
+  assert.equal(hasOfficialKodyReview([check], "d".repeat(40), 7), false);
+  assert.equal(hasOfficialKodyReview([check], head, 8), false);
 });
 
 test("UTC+08:00 自然日边界正确", () => {
