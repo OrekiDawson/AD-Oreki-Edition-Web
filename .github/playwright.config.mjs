@@ -8,6 +8,7 @@ export default defineConfig({
   reporter: [["line"], ["html", { open: "never", outputFolder: "playwright-report" }]],
   use: {
     ...devices["Pixel 7"],
+    headless: true,
     locale: "zh-CN",
     baseURL: "http://127.0.0.1:8080",
     trace: "retain-on-failure",
