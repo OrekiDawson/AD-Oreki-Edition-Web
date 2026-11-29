@@ -1951,6 +1951,7 @@ export const OrekiEternityAutomation = {
     let studies = 0;
     let dilation = 0;
     let ec = false;
+    let respec = false;
     // [R104 P0] 帧计数节流在 runCycle 统一节拍下会被放大 100~1000 倍：
     // tick() 实际约 45s 才被服务一次（探针 diag-frame-20261113-0125：_frame 90s 只涨 2），
     // 于是 _frame%30 变成 ~22 分钟才买一次研究、_frame%20 变成 ~15 分钟才试一次 EC。
@@ -1962,11 +1963,11 @@ export const OrekiEternityAutomation = {
       // 这些研究互斥，买了一条就再也买不到另一条
       if (this.needsBranchRespec()) {
         respecTimeStudies(true);
-        return { dims, tt, upgrades, respec: true, ec8 };
-      } else {
-        studies = this.buyTimeStudies();
-        dilation = this.buyDilationStudies();
+        if (!(player.realities > 0)) return { dims, tt, upgrades, respec: true, ec8 };
+        respec = true;
       }
+      studies = this.buyTimeStudies();
+      dilation = this.buyDilationStudies();
     }
     this.tryReplicantiGalaxyForEc6();
     // EC 的进入会触发 eternity 重置；真实时间 2s 节流（原先按帧计数）
@@ -1974,7 +1975,7 @@ export const OrekiEternityAutomation = {
       this._lastEcTickAt = nowMs;
       ec = this.buyEcStudiesAndStart();
     }
-    return { dims, tt, upgrades, studies, dilation, ec, ec8 };
+    return { dims, tt, upgrades, studies, dilation, ec, ec8, respec };
   },
 };
 
