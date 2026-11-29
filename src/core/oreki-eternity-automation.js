@@ -667,13 +667,15 @@ export const OrekiEternityAutomation = {
    *
    * 本方法一关一关推进，每步都走原版真实路径：
    *   - 挑战在跑 → 不重复进入（完成由原版挑战目标与真实永恒结算决定）
-   *   - 当前关没满 5 次 → start(true)
-   *   - 当前关已满 → respecTimeStudies(true) 清 unlocked 并退款
+   *   - 当前关未达到本阶段目标 → start(true)
+   *   - 当前关已达到本阶段目标 → respecTimeStudies(true) 清 unlocked 并退款
    *   - unlocked === 0 → 对目标关 purchaseUntil()，买上了立刻 start(true)
    *   - 买不上就停在这一关等资源（不跳关、不伪造）
    */
   buyEcStudiesAndStart() {
     try {
+      if (EternityChallenge.isRunning) return false;
+      const skipEc7 = globalThis.OrekiIu15Sprint?.skipEc7 === true;
       // 1) 能买的 EC 研究都买掉（canBeBought 会自己校验：unlocked 为 0 / 主研究已买 / 二级资源达标）
       for (let id = 1; id <= 12; id++) {
         try {
@@ -689,7 +691,8 @@ export const OrekiEternityAutomation = {
           // → 再把同一关买回来…… 实测后果是 TT 一直在退，但已买普通研究恒为 0，
           // 整个时间研究链永远建立不起来（R23 实测：59 秒 TT 367 万、研究 0 个）。
           const challenge = EternityChallenge(id);
-          if (challenge && challenge.completions >= challenge.maxCompletions) continue;
+          if ((id === 7 && skipEc7) ||
+              (challenge && this.hasMetEcTarget(id, challenge))) continue;
 
           // 【R36 关键修复 · 真正的全局阻塞点】
           // EC9~EC12 买不上的真正原因**不是资源**，而是**前置普通时间研究没买**。
@@ -727,9 +730,6 @@ export const OrekiEternityAutomation = {
         }
       }
 
-      // 2) 已有挑战在跑就不重复进入；完成仍由原版挑战机制产生。
-      if (EternityChallenge.isRunning) return false;
-
       // 3) 进入当前已解锁的那一关
       const unlockedId = player.challenge.eternity.unlocked;
       if (!unlockedId) return false;
@@ -740,7 +740,7 @@ export const OrekiEternityAutomation = {
         return false;
       }
       if (!challenge || !challenge.isUnlocked) return false;
-      if (challenge.completions >= challenge.maxCompletions) {
+      if ((unlockedId === 7 && skipEc7) || this.hasMetEcTarget(unlockedId, challenge)) {
         // [AD11.1] 这一关已满：必须 respecTimeStudies 才能把 unlocked 清 0，
         // 否则 ECTimeStudyState.canBeBought 里那条 unlocked !== 0 就直接 return false，
         // 后面所有 EC 研究永远买不上（实测卡在 EC2 满级后无法推进）。
@@ -788,7 +788,7 @@ export const OrekiEternityAutomation = {
       if (!id || id > 12) return false;
       const challenge = EternityChallenge(id);
       if (!challenge) return false;
-      if (challenge.completions >= challenge.maxCompletions) return false;
+      if (this.hasMetEcTarget(id, challenge)) return false;
       const study = TimeStudy.eternityChallenge(id);
       if (!study) return false;
       if (study.isBought) return false;
@@ -831,6 +831,14 @@ export const OrekiEternityAutomation = {
    *
    * 其余情况按「EP 收益 ≥ 当前 EP 的 10 倍」才永恒，避免无意义的频繁重置。
    */
+  hasMetEcTarget(id, challenge) {
+    // 现实后只重建浅层奖励。无名者现实保留挑战自身的完整目标。
+    const target = player.realities > 0 && id <= 8 && !globalThis.Enslaved?.isRunning
+      ? Math.min(1, challenge.maxCompletions)
+      : challenge.maxCompletions;
+    return challenge.completions >= target;
+  },
+
   nextUnfinishedEcId() {
     try {
       // [Oreki R38-A] IU15 冲刺期间**永远不重打 EC7**。
@@ -847,7 +855,7 @@ export const OrekiEternityAutomation = {
       for (let id = 1; id <= 12; id++) {
         if (id === 7 && skipEc7) continue;
         const challenge = EternityChallenge(id);
-        if (challenge && challenge.completions < challenge.maxCompletions) return id;
+        if (challenge && !this.hasMetEcTarget(id, challenge)) return id;
       }
       return 0;
     } catch (e) {
@@ -1753,7 +1761,7 @@ export const OrekiEternityAutomation = {
         }
       });
       if (!primaryMet) return false;
-      if (EternityChallenge(6).completions >= EternityChallenge(6).maxCompletions) return false;
+      if (this.hasMetEcTarget(6, EternityChallenge(6))) return false;
       let did = false;
       if (Replicanti.galaxies.bought < 1) {
         if (Replicanti.galaxies.max < 1) {
