@@ -5,12 +5,29 @@ head_sha=$1
 number=$2
 [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]
 [[ "$number" =~ ^[1-9][0-9]*$ ]]
-check="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$head_sha/check-runs?check_name=Kody%20Code%20Review&filter=all&per_page=100" |
+receipt="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$head_sha/check-runs?check_name=Kody%20Code%20Review&filter=all&per_page=100" |
   jq -er --arg sha "$head_sha" '
     [.[].check_runs[] | select(.app.id == 413034 and .app.slug == "kody-ai" and
       .head_sha == $sha and .name == "Kody Code Review")] | sort_by(.id) | last |
-    select(.status == "completed" and .conclusion == "success") | .id
-  ')" || { echo '当前 HEAD 缺少官方 Kody 审查成功回执'; exit 1; }
+    select(.status == "completed")
+  ')" || { echo '当前 HEAD 缺少完整官方 Kody 审查回执'; exit 1; }
+check="$(jq -er '.id' <<< "$receipt")"
+
+case "$(jq -r '.conclusion' <<< "$receipt")" in
+  success) ;;
+  skipped)
+    if ! jq -e '.output.title == "Code Review Skipped" and
+      (.output.summary | startswith("All Files Ignored — ") and endswith("(Ignored: AGENTS.md)"))' \
+      <<< "$receipt" >/dev/null ||
+      ! gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls/$number/files?per_page=100" |
+        jq -e '([.[][]] | length == 1 and .[0].filename == "AGENTS.md" and
+          (.[0].status == "modified" or .[0].status == "added"))' >/dev/null; then
+      echo '官方 Kody 跳过回执未满足纯 AGENTS.md 例外'
+      exit 1
+    fi
+    ;;
+  *) echo '官方 Kody 审查未通过'; exit 1 ;;
+esac
 
 if ! gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/check-runs/$check/annotations?per_page=100" |
   jq -e 'all(.[][]; .annotation_level != "failure")' >/dev/null; then
