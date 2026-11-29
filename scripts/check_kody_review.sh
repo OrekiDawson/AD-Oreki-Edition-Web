@@ -59,14 +59,17 @@ fi
 
 # A top-level Kody finding has no review thread to resolve. Require the owner
 # to record the disposition against both its comment ID and the reviewed SHA.
-if ! gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100" |
-  jq -e --arg sha "$head_sha" '
+if ! comments="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$number/comments?per_page=100")"; then
+  echo '无法读取 PR 主评论，请检查 GitHub API 错误及 Issues 读取权限'
+  exit 1
+fi
+if ! jq -e --arg sha "$head_sha" '
     [.[][]] as $comments |
     all($comments[] | select(.user.login == "kody-ai[bot]" and
       ((.body | split("\n")[0]) | test("severity_level-(critical|high|medium|blocker)-"; "i")));
       .id as $id | any($comments[]; .author_association == "OWNER" and
         (.body | split("\n") | index("Kody disposition " + ($id|tostring) + " " + $sha)) != null))
-  ' >/dev/null; then
-  echo 'Kody 主评论中有未处置的阻断发现，或评论不可读'
+  ' <<< "$comments" >/dev/null; then
+  echo 'Kody 主评论中有未处置的阻断发现'
   exit 1
 fi
