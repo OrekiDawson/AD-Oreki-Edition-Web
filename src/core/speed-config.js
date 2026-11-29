@@ -3,7 +3,7 @@
  *
  * 速度只有两种互斥模式：
  * - stage：按真实游戏状态选择首次无限前 48×、首次无限后 500×、
- *   Break 后 70×、首次永恒后 7×、首次 Reality 后 3000×。
+ *   Break 后 70×、首次永恒后 7×、首次 Reality 后 6000×。
  *   阶段切换与智能自动操作总开关完全解耦。
  * - manual：固定使用玩家保存的 1×～100000× 倍率。
  *
@@ -29,7 +29,7 @@ export const GAME_SPEED_DEFAULT = 48;
 export const GAME_SPEED_POST_INFINITY = 500;
 export const GAME_SPEED_POST_BREAK = 70;
 export const GAME_SPEED_POST_ETERNITY = 7;
-export const GAME_SPEED_POST_REALITY = 3000;
+export const GAME_SPEED_POST_REALITY = 6000;
 export const GAME_SPEED_MIN = 1;
 export const GAME_SPEED_MAX = 100000;
 

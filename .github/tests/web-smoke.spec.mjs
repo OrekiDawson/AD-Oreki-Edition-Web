@@ -79,7 +79,7 @@ test("stage speed follows real progression and manual mode stays fixed", async (
     postInfinity: 500,
     postBreak: 70,
     postEternity: 7,
-    postReality: 3000,
+    postReality: 6000,
   });
 
   await page.locator('input[aria-label="自定义游戏速度倍率"]').fill("2400");
