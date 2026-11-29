@@ -220,6 +220,7 @@ export const OrekiEarlyAutomation = {
    */
   hasRealWork() {
     try {
+      if (this.canUnlockReplicanti()) return true;
       if (!InfinityDimensions.canBuy()) return false;
       const reserve = this.shouldReserveIpForId1();
       for (const dimension of InfinityDimensions.all) {
@@ -312,9 +313,15 @@ export const OrekiEarlyAutomation = {
     }
   },
 
+  canUnlockReplicanti() {
+    const replicanti = globalThis.Replicanti;
+    return player.break && !PlayerProgress.eternityUnlocked() &&
+      replicanti?.areUnlocked === false && Currency.infinityPoints.gte(replicanti.unlockCost);
+  },
+
   /**
    * 主循环入口。
-   * @returns {{ids: number, upgrades: boolean}} 本次动作摘要
+   * @returns {{ids: number, upgrades: boolean, replicanti?: boolean}} 本次动作摘要
    */
   tick() {
     // [R83 关键修复] IU15 状态机必须在 `active` 判定**之前**推进。
@@ -331,6 +338,10 @@ export const OrekiEarlyAutomation = {
     } catch (e) { /* 状态机异常不影响其它自动化 */ }
 
     if (!this.active) return { ids: 0, upgrades: false };
+    if (this.canUnlockReplicanti()) {
+      Replicanti.unlock();
+      return { ids: 0, upgrades: false, replicanti: Replicanti.areUnlocked };
+    }
     // 【R38-A】把 R36/R37 的旧「冲刺判定」降级为只读委托：
     // 真正的封锁/冻结/购买全部由 OrekiIu15Sprint 负责，这里只决定「还要不要买 ID」。
     const sprint = this.isIu15SprintActive();
