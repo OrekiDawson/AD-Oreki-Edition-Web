@@ -276,9 +276,11 @@ export function getRealityProps(isReset, alreadyGotGlyph = false) {
   });
 }
 
-export function autoReality() {
+export function autoReality(preferMultiEffectGlyph = false) {
   if (GlyphSelection.active || !isRealityAvailable()) return;
-  beginProcessReality(getRealityProps(false, false));
+  const realityProps = getRealityProps(false, false);
+  realityProps.preferMultiEffectGlyph = preferMultiEffectGlyph;
+  beginProcessReality(realityProps);
 }
 
 function updateRealityRecords(realityProps) {
@@ -395,7 +397,12 @@ export function beginProcessReality(realityProps) {
           Glyphs.addToInventory(newGlyph);
         }
       } else {
-        GlyphSelection.select(Math.floor(Math.random() * GlyphSelection.choiceCount), false);
+        const choices = GlyphSelection.glyphs;
+        const upgradeChoice = realityProps.preferMultiEffectGlyph
+          ? choices.findIndex(glyph => countValuesFromBitmask(glyph.effects) >= 2)
+          : -1;
+        const choice = upgradeChoice >= 0 ? upgradeChoice : Math.floor(Math.random() * choices.length);
+        GlyphSelection.select(choice, false);
       }
     }
     Glyphs.processSortingAfterReality();

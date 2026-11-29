@@ -209,7 +209,7 @@ export const OrekiRealityAutomation = {
         // 首次现实：与玩家点击按钮后走的是同一个函数，含种子锁定与起始/同伴符文
         processManualReality(false);
       } else {
-        autoReality();
+        autoReality(!RealityUpgrade(17).isAvailableForPurchase && !RealityUpgrade(17).isBought);
       }
       this._lastRealityAt = Date.now();
       this._realitiesFired++;
@@ -574,20 +574,26 @@ export const OrekiRealityAutomation = {
     if (Glyphs.activeSlotCount < 4) return 0;
     const active = Glyphs.activeWithoutCompanion;
     if (active.length === 4 && active.every(g => pred(g))) return 0;
+    const keep = active.filter(pred).slice(0, 4);
     const want = this._glyphCandidates()
       .filter(pred)
       .sort((a, b) => b.level * b.strength - a.level * a.strength)
-      .slice(0, 4);
-    if (want.length < 4) return 0;
-    this._unequipAllGlyphs();
-    let equipped = 0;
+      .slice(0, 4 - keep.length);
+    if (want.length + keep.length < 4) return 0;
+    let changed = 0;
+    const remove = active.filter(glyph => !keep.includes(glyph));
+    if (remove.length > GameCache.glyphInventorySpace.value) return 0;
+    for (const glyph of remove) {
+      Glyphs.unequip(glyph.idx);
+      changed++;
+    }
     for (const glyph of want) {
       const slot = Glyphs.active.findIndex(g => g === null);
       if (slot < 0) break;
       Glyphs.equip(glyph, slot);
-      equipped++;
+      changed++;
     }
-    return equipped;
+    return changed;
   },
 
   /** 卸到 0 个符文——RU24 的形态 */
