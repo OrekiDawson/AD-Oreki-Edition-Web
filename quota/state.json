@@ -2752,11 +2752,12 @@
       "headSha": "b26dae457f10dd7d06191f99f6cf8d4904cdcb98",
       "source": "automated_trigger",
       "date": "2026-11-30",
-      "status": "reserved",
-      "commentId": "",
-      "commentUrl": "",
+      "status": "posted",
+      "commentId": "7263021386",
+      "commentUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Android/pull/334#issuecomment-7263021386",
       "reservedAt": "2026-11-29T21:37:21.630Z",
-      "updatedAt": "2026-11-29T21:37:21.630Z"
+      "updatedAt": "2026-11-29T21:37:21.630Z",
+      "createdAt": "2026-11-29T21:37:25.000Z"
     }
   ]
 }
