@@ -651,8 +651,7 @@ async function main() {
     if (message.type() === "error") summary.consoleErrors.push(message.text());
   });
 
-  await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await page.evaluate(() => localStorage.clear());
+  await context.addInitScript(initPageProbe);
   const t0 = Date.now();
   gameStartMonotonic = performance.now();
   startedMonotonic = gameStartMonotonic;
@@ -661,12 +660,11 @@ async function main() {
     wallMs: t0,
     monotonicMs: gameStartMonotonic,
   };
-  await context.addInitScript(initPageProbe);
   if (EARLY_PACING) {
     await context.addInitScript(initEarlyPacingProbe, t0);
     observeEarlyEvents = true;
   }
-  await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+  await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120_000 });
   await page.waitForFunction(
     () => window.player && window.OrekiSmartExecutor && window.__r124?.birth,
     null,
