@@ -125,7 +125,9 @@ function createRoutineWorld(opt = {}) {
   };
   sandbox.Galaxy = {
     get canBeBought() { return opt.withGalaxy === true && sandbox.player.galaxies === 0; },
+    requirement: { isSatisfied: opt.firstGalaxyReady === true },
   };
+  sandbox.PlayerProgress = { infinityUnlocked: () => opt.firstGalaxyReady !== true };
   sandbox.Sacrifice = { canSacrifice: opt.withSacrifice === true, nextBoost: new Decimal(2) };
   sandbox.Player = { canCrunch: opt.withCrunch === true };
   // 访问器必须与生产一致：同一 tier 永远返回同一个状态对象（DimensionState.createAccessor 会缓存）。
@@ -276,6 +278,16 @@ function createExecutorHarness() {
       "dim1", "dim2", "dim3", "dim4", "dim5", "dim6", "dim7", "dim8",
       "crunch",
     ]);
+  });
+}
+
+{
+  const { routine, calls } = createRoutineWorld({
+    break: false, withDimBoost: true, withGalaxy: true, firstGalaxyReady: true,
+  });
+  check("8. 首个星系达到原版条件时优先购买，避免同拍提升清空维度", () => {
+    assert.equal(routine(), true);
+    assert.deepEqual(calls, ["galaxy", "tickspeed"]);
   });
 }
 

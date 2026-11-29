@@ -356,8 +356,13 @@ export function tryOrekiEarlyRoutine() {
     // 两个循环都用「本次调用前后计数是否变化」做进度守卫，并加硬上限：
     // 要求未满足时 `requestXxx` 会原地返回，没有守卫就会死循环。
     // 顺序仍遵守 AD16：重置类动作在买反物质维度之前。
-    buyAffordableDimensionBoosts();
-    buyAffordableGalaxies();
+    // 首个星系与维度提升同时可买时，先买星系，避免维度提升清空第八维度。
+    const firstGalaxy = player.galaxies === 0 && Galaxy.requirement?.isSatisfied &&
+      !PlayerProgress.infinityUnlocked() && buyAffordableGalaxies() > 0;
+    if (!firstGalaxy) {
+      buyAffordableDimensionBoosts();
+      buyAffordableGalaxies();
+    }
     // [R93] 重置之后才买计数频率（见上方说明）：否则会被本次重置清零。
     buyMaxTickSpeed();
 
