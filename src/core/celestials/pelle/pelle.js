@@ -55,19 +55,30 @@ export const Pelle = {
   symbol: "♅",
 
   // This is called upon initial Dooming and after every Armageddon when using the modal
-  initializeRun() {
+  initializeRun({ auto = false } = {}) {
     if (this.isDoomed) {
       Pelle.armageddon(true);
       return;
     }
 
-    Glyphs.harshAutoClean();
+    if (auto) {
+      const equipped = Glyphs.activeList.length;
+      const freeUnprotected = Glyphs.freeInventorySpace;
+      const intoProtected = player.options.respecIntoProtected;
+      const freeForUnequip = intoProtected
+        ? Glyphs.inventory.slice(0, Glyphs.protectedSlots).filter(slot => slot === null).length
+        : freeUnprotected;
+      const requiredUnprotected = BASIC_GLYPH_TYPES.length + (intoProtected ? 0 : equipped);
+      if (freeForUnequip < equipped || freeUnprotected < requiredUnprotected) return;
+    } else {
+      Glyphs.harshAutoClean();
+    }
     if (!Glyphs.unequipAll()) {
       Modal.hideAll();
       Modal.message.show(`毁灭现实将卸下所有符文。部分符文因仓库空间不足未能卸下。`, 1);
       return;
     }
-    Glyphs.harshAutoClean();
+    if (!auto) Glyphs.harshAutoClean();
     if (Glyphs.freeInventorySpace < 5) {
       Modal.hideAll();
       Modal.message.show(`要毁灭现实，你必须拥有足够未受保护的符文槽位以容纳额外 ${formatInt(5)} 个符文。`, 1);

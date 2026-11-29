@@ -666,7 +666,7 @@ export const OrekiEndgameAutomation = {
         if (player.isGameEnd === true) return;
         // `Pelle.initializeRun()` 自带「卸符文 / 检查仓库空位 / 置 doomed / armageddon」，
         // 是 UI「毁灭」按钮的同一条路径（pelle.js:57）。
-        Pelle.initializeRun();
+        Pelle.initializeRun({ auto: true });
         this._pelleEntered = Pelle.isDoomed;
         return this._pelleEntered;
       }
