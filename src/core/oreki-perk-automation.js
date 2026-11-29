@@ -172,7 +172,10 @@ export const OrekiPerkAutomation = {
 
     // ECR 减少重置后的挑战入口门槛，ECB 让同一轮按原版限制结算多个已达标的层数。
     const bulk = Perk.studyECBulk;
-    let target = targets.find(({ perk }) => perk === bulk) || targets[0] || null;
+    // DILR 减少后续现实重复解锁膨胀所需的挑战，沿复兴树正常购买。
+    const dilation = Perk.bypassECDilation;
+    let target = targets.find(({ perk }) => perk === bulk) ||
+      targets.find(({ perk }) => perk === dilation) || targets[0] || null;
     if (!target) {
       // 自动机节点买完（或全被佩勒屏蔽）：买离最近自动机节点最近的相邻节点。
       const remaining = unbought
