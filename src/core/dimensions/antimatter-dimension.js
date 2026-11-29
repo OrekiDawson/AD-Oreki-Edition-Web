@@ -17,9 +17,9 @@ export function antimatterDimensionCommonMultiplier() {
     if (GameSpeed.isStageManaged && player.break && !PlayerProgress.eternityUnlocked() &&
       !Player.isInAnyChallenge && InfinityDimension(1).baseAmount > 0) {
       const firstChallenge = InfinityChallenge(1);
-      // Higher Infinity Dimensions compound this exponent after IC1. Keep the conversion
-      // stable across the Replicanti purchase so it does not cause another production spike.
-      if (firstChallenge.isCompleted) conversionRate *= 0.46;
+      // Regaining IP after the Replicanti purchase needs more Infinity Power conversion
+      // than the buildup to the purchase itself.
+      if (firstChallenge.isCompleted) conversionRate *= Replicanti.areUnlocked ? 0.56 : 0.46;
       else if (!firstChallenge.isUnlocked) conversionRate *= 0.7;
     }
     multiplier = multiplier.times(Currency.infinityPower.value.pow(conversionRate).max(1));
