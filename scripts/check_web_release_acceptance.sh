@@ -2,9 +2,11 @@
 set -euo pipefail
 
 receipt=.github/web-release.json
-if [[ ! -s "$receipt" ]]; then
-  echo '::error::BLOCKED：主干没有经审查的五项 Web 发布验收回执'
-  exit 1
+if [[ ! -e "$receipt" ]]; then
+  echo 'ready=false' >> "$GITHUB_OUTPUT"
+  echo '::notice::CD BLOCKED：等待经审查的五项 Web 发布验收回执'
+  printf '### CI PASS · CD BLOCKED\n\n等待经审查的五项 Web 发布验收回执。\n' >> "$GITHUB_STEP_SUMMARY"
+  exit 0
 fi
 
 if ! jq -e '
@@ -24,3 +26,4 @@ if ! git diff --quiet "$tested_sha" HEAD -- index.html src modules public .nojek
   exit 1
 fi
 echo "version=$(jq -r .mod_version "$receipt")" >> "$GITHUB_OUTPUT"
+echo 'ready=true' >> "$GITHUB_OUTPUT"

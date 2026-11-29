@@ -19,6 +19,7 @@ name: 核验 Kody 审查
 permissions:
   checks: write
   contents: read
+  issues: read
   pull-requests: read
 
 concurrency:
