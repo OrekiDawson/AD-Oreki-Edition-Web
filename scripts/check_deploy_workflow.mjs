@@ -1,8 +1,8 @@
 // Fail closed if a future edit makes Web production use moving source or bypass tested CI.
 // The protected Pages repository independently verifies the exact CI run before deployment.
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -36,15 +36,58 @@ try {
   const output = join(workspace, "output");
   const summary = join(workspace, "summary");
   const acceptance = fileURLToPath(new URL("./check_web_release_acceptance.sh", import.meta.url));
-  const result = spawnSync("bash", [acceptance], {
-    cwd: workspace,
-    env: { ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
-    encoding: "utf8",
-  });
-  assert.ifError(result.error);
-  assert.equal(result.status, 0, result.stderr);
+  const checkReceipt = () => {
+    rmSync(output, { force: true });
+    const result = spawnSync("bash", [acceptance], {
+      cwd: workspace,
+      env: { ...process.env, GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: summary },
+      encoding: "utf8",
+    });
+    assert.ifError(result.error);
+    return result;
+  };
+  const git = (...args) => execFileSync("git", ["-c", "user.name=CD test", "-c", "user.email=cd-test@example.invalid",
+    "-c", "commit.gpgsign=false", ...args], { cwd: workspace, encoding: "utf8" }).trim();
+  const missing = checkReceipt();
+  assert.equal(missing.status, 0, missing.stderr);
   assert.equal(readFileSync(output, "utf8"), "ready=false\n");
   assert.match(readFileSync(summary, "utf8"), /CD BLOCKED/);
+
+  mkdirSync(join(workspace, ".github"));
+  git("init", "-q");
+  git("commit", "-qm", "Before test", "--allow-empty");
+  const before = git("rev-parse", "HEAD");
+  writeFileSync(join(workspace, "index.html"), "<!doctype html>");
+  git("add", "index.html");
+  git("commit", "-qm", "Tested content");
+  const tested = git("rev-parse", "HEAD");
+  const other = git("commit-tree", "HEAD^{tree}", "-p", before, "-m", "Unmerged candidate");
+  git("commit", "-qm", "Publish metadata only", "--allow-empty");
+
+  const gates = Object.fromEntries(["gameplayLegality", "pacing", "endgame", "postEndgame", "saveCompatibility"]
+    .map(gate => [gate, { status: "PASS", evidence: "https://example.invalid/test" }]));
+  const writeReceipt = (sha, results = gates) => writeFileSync(join(workspace, ".github/web-release.json"),
+    JSON.stringify({ tested_sha: sha, mod_version: "1.2.3", gates: results }));
+  writeReceipt(tested);
+  const valid = checkReceipt();
+  assert.equal(valid.status, 0, valid.stdout + valid.stderr);
+  assert.equal(readFileSync(output, "utf8"), "version=1.2.3\nready=true\n");
+
+  writeReceipt(before);
+  const changed = checkReceipt();
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stdout, /候选部署内容与五项验收所测版本不同/);
+  assert.equal(existsSync(output), false);
+
+  writeReceipt(other);
+  assert.equal(checkReceipt().status, 1);
+  assert.equal(existsSync(output), false);
+
+  writeReceipt(tested, { ...gates, pacing: { ...gates.pacing, status: "FAIL" } });
+  const failedGate = checkReceipt();
+  assert.notEqual(failedGate.status, 0);
+  assert.match(failedGate.stdout, /五项游戏验收证据不完整/);
+  assert.equal(existsSync(output), false);
 } finally {
   rmSync(workspace, { recursive: true });
 }
