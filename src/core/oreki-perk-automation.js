@@ -170,7 +170,9 @@ export const OrekiPerkAutomation = {
       .map(p => ({ perk: p, gain: p.automatorPoints, d: dist.get(p.id) }))
       .sort((a, b) => (b.gain / b.d) - (a.gain / a.d) || a.d - b.d || b.gain - a.gain);
 
-    let target = targets[0] || null;
+    // ECR 减少重置后的挑战入口门槛，ECB 让同一轮按原版限制结算多个已达标的层数。
+    const bulk = Perk.studyECBulk;
+    let target = targets.find(({ perk }) => perk === bulk) || targets[0] || null;
     if (!target) {
       // 自动机节点买完（或全被佩勒屏蔽）：买离最近自动机节点最近的相邻节点。
       const remaining = unbought
