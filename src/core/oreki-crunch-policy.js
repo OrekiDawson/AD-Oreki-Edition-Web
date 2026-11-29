@@ -350,6 +350,15 @@ export class OrekiCrunchPolicy {
     if (!PlayerProgress.infinityUnlocked()) return { allow: true, reason: "pre-infinity" };
     // 3) 首次 Break 之前：坍缩是攒 IP 的唯一入口。
     if (!player.break) return { allow: true, reason: "pre-break-ip" };
+    if (player.realities > 0 && !this.isInEternityLayer() && !EternityChallenge.isRunning) {
+      if (!Player.canEternity && Player.canCrunch && gainedInfinityPoints().gte(Player.eternityGoal)) {
+        return { allow: true, reason: "reality-recovery-eternity-ip" };
+      }
+      const id1 = InfinityDimension(1);
+      if (!id1.isUnlocked && !id1.canUnlock && Currency.infinityPoints.value.gte(id1.cost)) {
+        return { allow: false, reason: "reality-recovery-id1-peak" };
+      }
+    }
     // 4) [R96 第四轮] 永恒层（首次永恒后、膨胀前）**不再无条件放行**：
     //    只按「这一次坍缩值不值得」判断：收益 ≥ 10× 当前 IP 才结算，否则按住让
     //    维度 / 星系长起来。

@@ -119,6 +119,7 @@ export function breakInfinity() {
  * 原版是 308；详见 `gainedInfinityPoints()` 里的实测与推导。
  */
 const OREKI_PRE_ETERNITY_IP_DIVISOR = 30;
+const OREKI_REALITY_RECOVERY_IP_DIVISOR = 1;
 
 /** [Oreki AD9] Reality 之前 `gainedEternityPoints()` 使用的指数换算尺度。原版是 308。 */
 const OREKI_PRE_REALITY_EP_DIVISOR = 30;
@@ -155,7 +156,12 @@ export function gainedInfinityPoints() {
   // 这不是伪造阶段标志，也不写历史记录，只是把「IP 兑换率」这个数值调紧，
   // 让 `maxAM` 1e14000 就能换到约 1e465 IP，足够触发真实的 `Player.canEternity`。
   // 首次永恒之后立刻恢复原版 308，不影响后期平衡。
-  const baseDivisor = isOrekiBootstrapRun() ? OREKI_PRE_ETERNITY_IP_DIVISOR : 308;
+  let baseDivisor = isOrekiBootstrapRun() ? OREKI_PRE_ETERNITY_IP_DIVISOR : 308;
+  // 现实重置后的第一笔永恒收入仍通过实际坍缩取得。
+  if (player.break && player.realities > 0 && player.eternities.eq(0) &&
+      !Player.anyChallenge && !isInCelestialReality() && !Pelle.isDoomed) {
+    baseDivisor = OREKI_REALITY_RECOVERY_IP_DIVISOR;
+  }
   const div = Effects.min(
     baseDivisor,
     Achievement(103),
