@@ -41,8 +41,7 @@ export async function run({ core, github, context }) {
   await updateComment();
   const child = spawn("node", ["scripts/run-r124-full-web.mjs", "--out", out,
     "--max-min", smoke ? "2.25" : mode === "early" ? "35.1" : "180", "--checkpoint-sec", "300",
-    ...(smoke ? [] : ["--early-pacing"]),
-    ...(mode === "full" ? ["--stop-on-early-fail"] : [])], { stdio: "inherit" });
+    ...(smoke ? [] : ["--early-pacing", "--stop-on-early-fail"])], { stdio: "inherit" });
   const done = new Promise(resolve => {
     child.once("error", () => resolve({ code: 1, signal: null }));
     child.once("exit", (code, signal) => resolve({ code, signal }));

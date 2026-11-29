@@ -360,9 +360,7 @@ export function tryOrekiEarlyRoutine() {
     const firstGalaxy = player.galaxies === 0 && Galaxy.requirement?.isSatisfied &&
       !PlayerProgress.infinityUnlocked() && buyAffordableGalaxies() > 0;
     if (!firstGalaxy) {
-      const savingForGalaxy = player.galaxies === 0 && DimBoost.canUnlockNewDimension === false &&
-        !PlayerProgress.infinityUnlocked();
-      if (!savingForGalaxy) buyAffordableDimensionBoosts();
+      buyAffordableDimensionBoosts();
       buyAffordableGalaxies();
     }
     // [R93] 重置之后才买计数频率（见上方说明）：否则会被本次重置清零。
@@ -416,13 +414,19 @@ export function tryOrekiEarlyRoutine() {
  */
 const MAX_EARLY_RESET_BATCH = 100;
 
+function shouldSaveDimensionsForFirstGalaxy() {
+  // The fifth boost unlocks Sacrifice. Further boosts reset the AD8 needed for the galaxy.
+  return player.galaxies === 0 && DimBoost.purchasedBoosts >= 5 && !PlayerProgress.infinityUnlocked() &&
+    !NormalChallenge.isRunning && !InfinityChallenge.isRunning && !EternityChallenge.isRunning && !Pelle.isDoomed;
+}
+
 /**
  * [R92] 买光当前买得起的维度提升。走原版 `requestDimensionBoost(true)`。
  * @returns {number} 本次实际买到的次数
  */
 function buyAffordableDimensionBoosts() {
   let bought = 0;
-  while (bought < MAX_EARLY_RESET_BATCH && DimBoost.canBeBought) {
+  while (bought < MAX_EARLY_RESET_BATCH && DimBoost.canBeBought && !shouldSaveDimensionsForFirstGalaxy()) {
     const before = player.dimensionBoosts;
     try {
       requestDimensionBoost(true);
@@ -1126,8 +1130,7 @@ export function gameLoop(passDiff, options = {}) {
       wantCrunch: orekiCrunchDecision
         ? (orekiCrunchDecision.allow === true || orekiCrunchReleasePending)
         : (orekiCrunchReleasePending ? true : null),
-      wantDimBoost: !(player.galaxies === 0 && DimBoost.canUnlockNewDimension === false &&
-        !PlayerProgress.infinityUnlocked() && !Player.isInAnyChallenge && !Pelle.isDoomed),
+      wantDimBoost: !shouldSaveDimensionsForFirstGalaxy(),
       autobuyers: Autobuyer,
       tick: orekiHostingTick,
     });
