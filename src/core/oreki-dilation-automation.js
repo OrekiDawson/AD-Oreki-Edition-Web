@@ -452,6 +452,10 @@ export const OrekiDilationAutomation = {
 
     const target = this._targetEc();
     if (!target) { this._step = "no-target"; return null; }
+    if (unlockedId !== 0 && unlockedId !== target) {
+      this._step = `wait-unlocked:${unlockedId}`;
+      return null;
+    }
     const st = TimeStudy.eternityChallenge(target);
     if (!st) { this._step = "no-study"; return null; }
 
@@ -505,6 +509,7 @@ export const OrekiDilationAutomation = {
     // 开着别的 EC 时乱动研究树会把当前关的前置拆掉。
     if (unlockedId === 0 && now - this._lastTreeMs > TREE_INTERVAL_MS) {
       this._lastTreeMs = now;
+      const studiesBefore = player.timestudy.studies.length;
       try {
         st.purchaseUntil();
         if (st.isBought) {
@@ -516,16 +521,11 @@ export const OrekiDilationAutomation = {
       } catch (e) {
         this._step = `until-err:${target}:${e && e.message}`;
       }
+      if (player.timestudy.studies.length > studiesBefore) return { studies: true };
       try {
-        OrekiEternityAutomation.buyTimeStudies();
+        if (OrekiEternityAutomation.buyTimeStudies() > 0) return { studies: true };
       } catch (e) { this._step = `tree-err:${e && e.message}`; }
       return null;
-    }
-    if (now - this._lastTreeMs > TREE_INTERVAL_MS) {
-      this._lastTreeMs = now;
-      try {
-        OrekiEternityAutomation.buyTimeStudies();
-      } catch (e) { this._step = `tree-err:${e && e.message}`; }
     }
     return null;
   },
