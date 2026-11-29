@@ -20,7 +20,7 @@ test("fresh mobile session boots the real game without JS exceptions", async ({ 
   expect(pageErrors, "Unhandled browser errors").toEqual([]);
 });
 
-test("mobile settings show the opening speed and preserve manual speed across reload", async ({ page }) => {
+test("stage speed follows real progression and manual mode stays fixed", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
@@ -43,31 +43,121 @@ test("mobile settings show the opening speed and preserve manual speed across re
   await expect(page.locator("#ui")).toBeVisible({ timeout: 45_000 });
   await openGameplay();
 
-  await expect.poll(() => page.evaluate(() => ({
+  const speed = () => page.evaluate(() => ({
     factor: GameSpeed.factor,
+    mode: GameSpeed.mode,
     managed: GameSpeed.isStageManaged,
-  }))).toEqual({ factor: 48, managed: true });
-  await expect(page.locator(".c-oreki-speed__hint").filter({ hasText: "首次无限前 48×，首次无限后 500×" }))
+    dynamicApi: typeof GameSpeed.setDynamic,
+    modeKey: localStorage.getItem("oreki-game-speed-mode"),
+    manualKey: localStorage.getItem("oreki-game-speed-manual"),
+  }));
+  await expect.poll(speed).toEqual({
+    factor: 48,
+    mode: "stage",
+    managed: true,
+    dynamicApi: "undefined",
+    modeKey: "stage",
+    manualKey: "48",
+  });
+  await expect(page.getByRole("button", { name: "阶段自动", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "手动固定", exact: true })).toBeVisible();
+  await expect(page.locator(".c-oreki-speed__hint").filter({ hasText: "首次无限前 48×" }))
     .toBeVisible();
+
+  const stageInputs = await page.evaluate(async () => {
+    const module = await import("/src/core/speed-config.js");
+    return {
+      fresh: module.progressionSpeedForState(false, 0, 0, 0),
+      postInfinity: module.progressionSpeedForState(false, 0, 0, { gt: () => true }),
+      postBreak: module.progressionSpeedForState(true, 0, 0, { gt: () => true }),
+      postEternity: module.progressionSpeedForState(true, 0, { gt: () => true }, { gt: () => true }),
+      postReality: module.progressionSpeedForState(true, { gt: () => true }, { gt: () => true }),
+    };
+  });
+  expect(stageInputs).toEqual({
+    fresh: 48,
+    postInfinity: 500,
+    postBreak: 70,
+    postEternity: 7,
+    postReality: 3000,
+  });
 
   await page.locator('input[aria-label="自定义游戏速度倍率"]').fill("2400");
   await page.getByRole("button", { name: "应用倍率" }).click();
-  await expect.poll(() => page.evaluate(() => GameSpeed.factor)).toBe(2400);
-  await expect(page.locator(".c-oreki-speed__hint").filter({ hasText: "已使用你的手动倍率" }))
-    .toBeVisible();
+  await expect.poll(speed).toEqual({
+    factor: 2400,
+    mode: "manual",
+    managed: false,
+    dynamicApi: "undefined",
+    modeKey: "manual",
+    manualKey: "2400",
+  });
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#ui")).toBeVisible({ timeout: 45_000 });
   await openGameplay();
-  await expect.poll(() => page.evaluate(() => ({
-    factor: GameSpeed.factor,
-    managed: GameSpeed.isStageManaged,
-  }))).toEqual({ factor: 2400, managed: false });
+  await expect.poll(speed).toEqual({
+    factor: 2400,
+    mode: "manual",
+    managed: false,
+    dynamicApi: "undefined",
+    modeKey: "manual",
+    manualKey: "2400",
+  });
 
   await page.getByRole("button", { name: /恢复默认/ }).click();
   await expect.poll(() => page.evaluate(() => ({
     factor: GameSpeed.factor,
-    managed: GameSpeed.isStageManaged,
-  }))).toEqual({ factor: 48, managed: true });
+    mode: GameSpeed.mode,
+  }))).toEqual({ factor: 48, mode: "stage" });
+
+  await page.getByRole("button", { name: "手动固定", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => ({
+    factor: GameSpeed.factor,
+    mode: GameSpeed.mode,
+  }))).toEqual({ factor: 2400, mode: "manual" });
+  expect(pageErrors, "Unhandled browser errors").toEqual([]);
+});
+
+test("legacy speed configuration migrates and save import does not overwrite speed mode", async ({ page }) => {
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem("oreki-game-speed", "2400");
+    localStorage.setItem("oreki-game-speed-stage-managed", "0");
+    localStorage.setItem("oreki-game-speed-dynamic", "1");
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#ui")).toBeVisible({ timeout: 45_000 });
+  await expect.poll(() => page.evaluate(() => ({
+    mode: GameSpeed.mode,
+    factor: GameSpeed.factor,
+    manual: localStorage.getItem("oreki-game-speed-manual"),
+    oldStage: localStorage.getItem("oreki-game-speed-stage-managed"),
+    oldDynamic: localStorage.getItem("oreki-game-speed-dynamic"),
+  }))).toEqual({
+    mode: "manual",
+    factor: 2400,
+    manual: "2400",
+    oldStage: null,
+    oldDynamic: null,
+  });
+
+  const save = await page.evaluate(() => GameStorage.exportModifiedSave());
+  await page.evaluate(({ save }) => {
+    GameSpeed.setStageMode();
+    GameStorage.import(save);
+  }, { save });
+  await expect.poll(() => page.evaluate(() => ({
+    mode: GameSpeed.mode,
+    factor: GameSpeed.factor,
+    manual: localStorage.getItem("oreki-game-speed-manual"),
+  }))).toEqual({ mode: "stage", factor: 48, manual: "2400" });
+
+  await page.evaluate(() => GameSpeed.set(1));
+  await expect.poll(() => page.evaluate(() => GameSpeed.factor)).toBe(1);
   expect(pageErrors, "Unhandled browser errors").toEqual([]);
 });

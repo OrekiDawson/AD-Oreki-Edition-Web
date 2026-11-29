@@ -356,7 +356,7 @@ Android 的有效改进与测试结论，Web 也必须评估是否值得吸收�
 
 ### Web 版（`AD-Oreki-Edition`）
 
-- 全局倍率实现：`src/core/speed-config.js`；默认 `10000`，范围 `1 ~ 100000`，存 `localStorage["oreki-game-speed"]`。
+- 全局倍率实现：`src/core/speed-config.js`；仅提供「阶段自动」与「手动固定」两种模式。阶段自动按真实进度使用 `48× / 500× / 70× / 7× / 3000×`，手动固定范围 `1 ~ 100000×`，配置保存在浏览器 `localStorage`。
   **Pelle 毁灭现实使用与其他阶段相同的全额倍率**（2026-10-27 起取消上游 ADfaster 的 `sqrt` 降级，与 Android 对齐；
   证据与 A/B 见 `_research/doomed-speed-parity-2026-10-27.md`）。
 - 唯一注入点：`src/game.js:449-451` 的 `realDiff`。
