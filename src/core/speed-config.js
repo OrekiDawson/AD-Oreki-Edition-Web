@@ -27,7 +27,7 @@ export const SPEED_MODE_MANUAL = "manual";
 
 export const GAME_SPEED_DEFAULT = 48;
 export const GAME_SPEED_POST_INFINITY = 500;
-export const GAME_SPEED_POST_BREAK = 70;
+export const GAME_SPEED_POST_BREAK = 40;
 export const GAME_SPEED_POST_ETERNITY = 7;
 export const GAME_SPEED_POST_REALITY = 6000;
 export const GAME_SPEED_MIN = 1;
