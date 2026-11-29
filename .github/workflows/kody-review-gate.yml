@@ -1,0 +1,64 @@
+name: 核验 Kody 审查
+
+'on':
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  check_run:
+    types: [created, completed, rerequested]
+
+permissions:
+  checks: write
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: kody-review-gate-${{ github.event.pull_request.head.sha || github.event.check_run.head_sha }}
+  cancel-in-progress: false
+
+jobs:
+  reconcile:
+    name: 核验官方 Kody 回执并写入 PR HEAD
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.check_run.app.id == 413034 && github.event.check_run.name == 'Kody Code Review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha || github.event.repository.default_branch }}
+          persist-credentials: false
+      - name: 更新独立审查检查
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.check_run.head_sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]
+          if [[ -n "$PR_NUMBER" ]]; then
+            candidates="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq '[.]')"
+          else
+            candidates="$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls?per_page=100")"
+          fi
+          if ! jq -e --arg sha "$HEAD_SHA" 'any(.[]; .state == "open" and .base.ref == "main" and .head.sha == $sha)' <<< "$candidates" >/dev/null; then
+            exit 0
+          fi
+          name='Kody Review Gate'
+          result=failure
+          summary='当前 HEAD 没有有效的 Kody 审查 PASS。'
+          if bash scripts/check_kody_review.sh "$HEAD_SHA"; then
+            result=success
+            summary='已核验官方 Kody 针对当前 HEAD 的有效审查。'
+          fi
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/check-runs?check_name=Kody%20Review%20Gate&per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .name == "Kody Review Gate")] | max_by(.id).id // empty')"
+          if [[ -n "$existing" ]]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$existing" \
+              -f status=completed -f "conclusion=$result" -f "output[title]=$name" -f "output[summary]=$summary" >/dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+              -f "name=$name" -f "head_sha=$HEAD_SHA" -f status=completed -f "conclusion=$result" \
+              -f "output[title]=$name" -f "output[summary]=$summary" >/dev/null
+          fi

@@ -16,6 +16,8 @@ run-name: Web CD ${{ github.event.workflow_run.head_sha || inputs.approved_sha }
 permissions:
   contents: read
   actions: read
+  checks: read
+  pull-requests: read
 
 concurrency:
   group: oreki-web-production-request
@@ -72,6 +74,24 @@ jobs:
       - name: 验证五项游戏验收与受测代码一致
         id: acceptance
         run: bash scripts/check_web_release_acceptance.sh
+      - name: 核验实际合并内容对应的 Kody 审查
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          merge="$(git rev-parse HEAD)"
+          pulls="$(gh api "repos/$GITHUB_REPOSITORY/commits/$merge/pulls?per_page=100")"
+          reviewed="$(jq -er --arg merge "$merge" '
+            [.[] | select(.base.ref == "main" and .merged_at != null and .merge_commit_sha == $merge)] |
+            select(length == 1) | .[0].head.sha
+          ' <<< "$pulls")"
+          [[ "$reviewed" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin "$reviewed"
+          [[ "$(git rev-parse "$reviewed^{tree}")" == "$(git rev-parse 'HEAD^{tree}')" ]] || {
+            echo '::error::BLOCKED：实际合并树与已审查 HEAD 不同，需复核审查适用性'
+            exit 1
+          }
+          bash scripts/check_kody_review.sh "$reviewed"
 
   dispatch:
     name: 发起并等待本次 Pages 交付
