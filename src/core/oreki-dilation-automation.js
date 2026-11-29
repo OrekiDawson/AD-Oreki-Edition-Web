@@ -46,7 +46,7 @@ import { VUnlocks } from "./celestials/V.js";
 import { Laitela } from "./celestials/laitela/laitela.js";
 
 /**
- * 深度挑战的推进顺序（每关打满 5 次才切下一关）。
+ * 深度挑战的推进顺序，完成目标与永恒自动化一致。
  *
  * [Oreki R50] 9~12 → **8~12**。
  * R49 及以前这里是 `[9, 10, 11, 12]`，而 EC8 交给「通用永恒自动化」按顺序推。
@@ -400,12 +400,12 @@ export const OrekiDilationAutomation = {
     return this.hold === true;
   },
 
-  /** 9 → 10 → 11 → 12：第一关没满 5 次就停在这一关 */
+  /** 选择第一个未达到本阶段目标的深度挑战。 */
   _targetEc() {
     try {
       for (const id of DEEP_EC_IDS) {
         const ch = EternityChallenge(id);
-        if (!ch.isFullyCompleted) return id;
+        if (!OrekiEternityAutomation.hasMetEcTarget(id, ch)) return id;
       }
     } catch (e) {
       // 忽略
@@ -441,11 +441,11 @@ export const OrekiDilationAutomation = {
     if (unlockedId !== 0 && now - this._lastRespecMs > RESPEC_INTERVAL_MS) {
       try {
         const ch = EternityChallenge(unlockedId);
-        if (!ch || ch.completions >= ch.maxCompletions) {
+        if (!ch || OrekiEternityAutomation.hasMetEcTarget(unlockedId, ch)) {
           respecTimeStudies(true);
           this._lastRespecMs = now;
           this._step = "respec:completed";
-          return { respec: "completed" };
+          return player.challenge.eternity.unlocked === 0 ? { respec: true } : null;
         }
       } catch (e) { this._step = `respec-err:${e && e.message}`; }
     }
@@ -488,7 +488,7 @@ export const OrekiDilationAutomation = {
         respecTimeStudies(true);
         this._lastRespecMs = now;
         this._step = `respec:forbidden-ec${target}`;
-        return { respec: `forbidden-ec${target}` };
+        return { respec: true };
       } catch (e) { this._step = `respec-err2:${e && e.message}`; }
     }
     // [Oreki R50] EC8~EC12 的「补前置研究」必须走原版 `purchaseUntil()`，不能只靠通用补路。
