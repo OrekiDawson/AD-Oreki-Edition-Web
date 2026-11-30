@@ -36,8 +36,15 @@ import { OREKI_V_UNLOCK_DILATED_TIME, OREKI_V_UNLOCK_REALITIES } from "./secret-
 
 /** 浇注系数：把 0.01 这一项乘 10，原本 ≈23.2s 真实按住降到 ≈2.3s 真实。保留手感不归零。 */
 const OREKI_TERESA_POUR_RATE = 10;
-/** 真实帧间隔上限（毫秒）：防止后台/卡顿后一次性把 RM 全浇掉。 */
-const OREKI_MAX_REAL_FRAME_MS = 100;
+/**
+ * 单次浇注最多累计的真实时间。
+ *
+ * 特蕾莎浇注只能由统一调度器调用；调度器允许多个任务轮转，同一个任务可能
+ * 十几秒到一分钟才被服务一次。不能继续按旧实现的 100ms「逐帧」上限计算，
+ * 否则真实经过 19 秒只累计 0.1 秒，会让天神链慢上百倍。
+ * 60 秒上限只拦截后台暂停/关闭后的离线补算，不截断正常的前台调度间隔。
+ */
+const OREKI_MAX_POUR_ELAPSED_MS = 60000;
 /**
  * [Oreki R35] `maxDT` 已达标后继续压住现实的宽限（真实毫秒）。
  *
@@ -684,7 +691,9 @@ export const OrekiCelestialAutomation = {
           let realMs = now - this._lastRealMs;
           this._lastRealMs = now;
           if (realMs < 0) realMs = 0;
-          if (realMs > OREKI_MAX_REAL_FRAME_MS) realMs = OREKI_MAX_REAL_FRAME_MS;
+          // 统一调度器会按任务公平轮转，正常的前台服务间隔必须完整计入；
+          // 60 秒上限只防止后台暂停后把离线时间一次性补进特蕾莎。
+          if (realMs > OREKI_MAX_POUR_ELAPSED_MS) realMs = OREKI_MAX_POUR_ELAPSED_MS;
           const diff = (realMs / 1000) * OREKI_TERESA_POUR_RATE;
           const before = Teresa.pouredAmount;
           Teresa.pourRM(diff);

@@ -247,6 +247,32 @@ EXEC.setIntervalSec(10);
   deepResult = null;
   upgrades = 1;
   check("实际购买现实升级占用调度拍", !runCelestialBeat());
+
+  // 统一调度器默认每 10 秒才调用一次天神模块。特蕾莎浇注必须累计这 10 秒
+  // 真实按住时间，而不是沿用逐帧时代的 100ms 上限，否则实际速度会慢 100 倍。
+  let wallNow = 1_000_000;
+  const pourDiffs = [];
+  sandbox.Date = { now: () => wallNow };
+  sandbox.OrekiSmartExecutor = { intervalSec: 10 };
+  sandbox.RealityUpgrades = { all: [] };
+  sandbox.Teresa = {
+    isUnlocked: true,
+    pouredAmount: 0,
+    timePoured: 0,
+    pourRM(diff) {
+      pourDiffs.push(diff);
+      this.timePoured += diff;
+    },
+  };
+  sandbox.celestial._lastRealMs = 0;
+  const buyable = sandbox.celestial._hasBuyableRU();
+  const firstPourTick = sandbox.celestial.tick();
+  wallNow += 10_000;
+  const secondPourTick = sandbox.celestial.tick();
+  check("特蕾莎浇注按 10 秒调度间隔累计，而非旧的 100ms 逐帧上限",
+    pourDiffs.length === 2 && pourDiffs[1] === 100,
+    `buyable=${buyable} unlocked=${sandbox.Teresa.isUnlocked}；` +
+      `实际浇注增量: ${pourDiffs.join(",")}；tick=${JSON.stringify([firstPourTick, secondPourTick])}`);
 }
 
 // ------------------------------------------------------------------ 场景 5：关闭即停
@@ -300,7 +326,27 @@ EXEC.setIntervalSec(10);
         log.length === 1, `实际 ${log.length} 个: ${log.map(x => x.id).join(",")}`);
 }
 
-// ------------------------------------------------------------------ 场景 8：界面提示的默认间隔必须等于代码默认值
+// ------------------------------------------------------------------ 场景 8：交替 hint 不得饿死其它任务
+{
+  reset(1);
+  const log = [];
+  const tasks = [
+    ["a", 1, makeTask(log, "a")],
+    ["b", 2, makeTask(log, "b")],
+    ["celestial", 50, makeTask(log, "celestial")],
+  ];
+  for (let i = 0; i < 6; i++) {
+    monoNow += 1100;
+    EXEC.setPriorityHint(i % 2 === 0 ? "a" : "b");
+    EXEC.runCycle(tasks);
+  }
+  EXEC.setPriorityHint("");
+  check("R134 交替 priorityHint 不再永久饿死 celestial",
+    log.some(entry => entry.id === "celestial"),
+    `实际服务顺序: ${log.map(x => x.id).join(",")}`);
+}
+
+// ------------------------------------------------------------------ 场景 9：界面提示的默认间隔必须等于代码默认值
 //
 // R94 实测缺陷：设置页说明文字长期写着「默认 3 秒」，而 R85 起
 // `oreki-smart-executor.js` 的 `INTERVAL_DEFAULT_SEC` 已经是 10 秒。

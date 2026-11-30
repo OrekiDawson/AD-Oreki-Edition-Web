@@ -1,0 +1,293 @@
+{
+  "run": "R134 teresa-pour-scheduler-fix",
+  "sourceHead": "fb3112a57f1a8bb36f746e02c6e7b8be71263ebe",
+  "checkpoint": "reports/R133/web-fresh-c8917cc/存档快照/38-运行结束.json",
+  "startedIso": "2026-11-30T12:11:18.788Z",
+  "views": [
+    {
+      "atSeconds": 0,
+      "state": {
+        "realities": 8,
+        "ec": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": false,
+        "a147": false,
+        "teresa": false,
+        "poured": "0",
+        "pourTime": 0,
+        "effarigUnlocked": false,
+        "celestialEntered": {},
+        "celestialServed": 0,
+        "celestialIdle": null,
+        "lastCelestialResult": "",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 20,
+      "state": {
+        "realities": 8,
+        "ec": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": false,
+        "a147": false,
+        "teresa": false,
+        "poured": "0",
+        "pourTime": 0,
+        "effarigUnlocked": false,
+        "celestialEntered": {},
+        "celestialServed": 0,
+        "celestialIdle": null,
+        "lastCelestialResult": "",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 40,
+      "state": {
+        "realities": 8,
+        "ec": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": true,
+        "a147": true,
+        "teresa": true,
+        "poured": "0",
+        "pourTime": 0,
+        "effarigUnlocked": false,
+        "celestialEntered": {},
+        "celestialServed": 0,
+        "celestialIdle": 1,
+        "lastCelestialResult": "",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 60,
+      "state": {
+        "realities": 8,
+        "ec": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": true,
+        "a147": true,
+        "teresa": true,
+        "poured": "100300225.00000001",
+        "pourTime": 100.15,
+        "effarigUnlocked": false,
+        "celestialEntered": {
+          "teresa": true
+        },
+        "celestialServed": 2,
+        "celestialIdle": 0,
+        "lastCelestialResult": "poured",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 80,
+      "state": {
+        "realities": 8,
+        "ec": [
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": true,
+        "a147": true,
+        "teresa": true,
+        "poured": "162456313940.06015",
+        "pourTime": 400.34000000000003,
+        "effarigUnlocked": false,
+        "celestialEntered": {
+          "teresa": true
+        },
+        "celestialServed": 3,
+        "celestialIdle": 0,
+        "lastCelestialResult": "poured",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 100,
+      "state": {
+        "realities": 8,
+        "ec": [
+          5,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": true,
+        "a147": true,
+        "teresa": true,
+        "poured": "162456313940.06015",
+        "pourTime": 400.34000000000003,
+        "effarigUnlocked": false,
+        "celestialEntered": {
+          "teresa": true
+        },
+        "celestialServed": 3,
+        "celestialIdle": 0,
+        "lastCelestialResult": "poured",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 120,
+      "state": {
+        "realities": 8,
+        "ec": [
+          5,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": true,
+        "a147": true,
+        "teresa": true,
+        "poured": "5115851579698932000",
+        "pourTime": 800.82,
+        "effarigUnlocked": false,
+        "celestialEntered": {
+          "teresa": true
+        },
+        "celestialServed": 5,
+        "celestialIdle": 0,
+        "lastCelestialResult": "poured",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 140,
+      "state": {
+        "realities": 8,
+        "ec": [
+          5,
+          5,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "allRU": true,
+        "a147": true,
+        "teresa": true,
+        "poured": "1e+24",
+        "pourTime": 1000.98,
+        "effarigUnlocked": true,
+        "celestialEntered": {
+          "teresa": true
+        },
+        "celestialServed": 7,
+        "celestialIdle": 0,
+        "lastCelestialResult": "poured",
+        "lastNoop": "",
+        "errors": ""
+      },
+      "pageErrors": []
+    },
+    {
+      "atSeconds": 141,
+      "state": {
+        "tab": false,
+        "text": "你的浏览器不支持。\n请更新浏览器版本。\n你拥有 2.21e659,183 永恒点数。\n达到 1.00e600\n无限点数\n你拥有 2.10e209,242,562 反物质。\n你拥有 1.00e1300 + 1.78e10i 现实机器。\n购买解锁现实的时间研究以解锁现实\n你拥有 3.88e25 无限点数。\n获得 5.20e3,836,200 无限点数\n你现在在特蕾莎的现实 + 永恒挑战 3 （1/5）。 放弃挑战\n游戏目前以正常速度运行。\n\n自动重试挑战： 关闭 显示所有已知挑战： 关闭 自动完成： 关闭 重试挑战 放弃挑战\n启用自动完成永恒挑战后，将按序号顺序自动完成永恒挑战。完成下一个永恒挑战之前，需要完成所有序号在该永恒挑战之前的永恒挑战。\n下一个自动永恒挑战完成：重新启用自动完成永恒挑战时 全部自动永恒挑战完成：现实时间经过 16 时 20 分 后\n\n再次完成永恒挑战可获得更高奖励，最多可重复 5 次。\n奖励效果永久生效，也无需购买对应的永恒挑战时间研究。\n你已解锁 3 / 12 个永恒挑战。\n永恒挑战1\n时间维度已禁用。\n已完成\n已完成 5 次\n目标：1.00e2600 无限点数\n目标范围：1.00e1800 无限点数 - 1.00e2600 无限点数 奖励： 基于你在本次永恒中消耗的时间获得时间维度的倍率加成。 当前: ×7.81e3\n永恒挑战2\n无限维度已禁用。\n已完成\n已完成 5 次\n目标：1.00e1675 无限点数\n目标范围：1.00e975 无限点数 - 1.00e1675 无限点数 奖励： 获得基于无限之力的第一无限维度的倍数加成。 已达到上限: ×1.00e100\n永恒挑战3\n第五维度至第八维度什么都不会生产。禁用维度献祭。\n进行中\n已完成 0 次\n目标：1.00e600 无限点数\n目标范围：1.00e600 无限点数 - 1.00e900 无限点数 奖励： 增加购买10个反物质维度的加成。 下一级: +0.72\n?\ni\n1.00e1300+1.78e10i\n机器\n维度\nΩ\n反物质维度\n∞\n无限维度\nΔ\n时间维度\n自动化\n自动购买器\n自动机\n挑战\nΩ\n普通挑战\n∞\n无限挑战\nΔ\n永恒挑战\n无限\n无限升级\n∝\n打破无限\nΞ\n复制器\n永恒\n时间研究\n永恒升级\n永恒里程碑\nΨ\n时间膨胀\n现实\n符文\n现实升级\n虚幻升级\n复兴树\n黑洞\n天神\n天神导航\nϞ\n特蕾莎\nϘ\n鹿颈长\n成就\n成就\n隐藏成就\n统计数据\n统计数据\n挑战纪录\n最近重置\n倍率明细\n符文配置统计\n选项\n存档\n视觉效果\n游戏玩法\n距离上次存档：02:43\n离线进度模拟\n游戏正以较低精度运行，以便快速计算你离线期间获得的资源。技术细节请参见“离线进度”的游戏帮助条目。 若你希望更快返回游戏，可点击“加速”按钮，此时系统将以剩余时间间隔数的一半（最低不少于 500 个）快速模拟剩余进度。点击“跳过”按钮则会将全部剩余离线时间压缩至 10 个时间间隔完成计算。\n时间间隔: 14,248/100,000\n剩余：16:23\n加速跳过\n1 / 46\n你可以在选项 -> 其他中，针对你的游玩风格来调教这个游戏！\n?打开 Oreki 中文教程",
+        "poured": "1e+24",
+        "effarig": true
+      },
+      "pageErrors": [],
+      "screenshot": "/home/oreki/.twinny/workspaces/p2p_ou_6125c139521cfaf824fa9b10d5cbd096/r133/web/reports/R134/teresa-pour-scheduler-fix/teresa-effarig-unlocked.png"
+    }
+  ]
+}

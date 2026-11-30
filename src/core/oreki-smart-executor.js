@@ -1031,18 +1031,33 @@ function runCycle(tasks) {
   // [R91] 被提示的任务不得**连续两拍**优先：它上一拍已经动过手就退回原 priority，
   // 让其它任务（典型是 `routine`）拿到这一拍，避免提示变成独占。见 `STATE.lastBeatTask`。
   const hintEligible = task => hint && task.id === hint && STATE.lastBeatTask !== hint;
-  // [R104 P0] 饥饿兜底：连续 STARVATION_ATTEMPTS 拍以上没被尝试到的任务先问。
+  // [R104 P0 / R134] 饥饿兜底：连续未尝试的任务先问。
   // no-op 不消耗节拍，所以「先问」不会减慢前面真正有工作的任务；
   // 只有被前置的任务真的 didAct 时才吃掉这一拍（与正常优先级语义一致）。
   const STARVATION_ATTEMPTS = 2;
+  const SEVERE_STARVATION_ATTEMPTS = 4;
   const starvedOf = task =>
     (STATE.attemptSeq - (STATE.taskLastAttemptSeq[task.id] ?? 0)) >= STARVATION_ATTEMPTS;
+  const severelyStarvedOf = task =>
+    (STATE.attemptSeq - (STATE.taskLastAttemptSeq[task.id] ?? 0)) >= SEVERE_STARVATION_ATTEMPTS;
   const ordered = tasks
     .map(t => ({ id: t[0], priority: Number(t[1]) || 0, fn: t[2], cls: t[3] || "" }))
     .filter(t => typeof t.fn === "function")
     .sort((a, b) => {
-      // 紧迫提示必须先于饥饿轮转。否则 hint 与其它任务同处饥饿组时仍按最早未尝试
-      // 排序，无法越过已经排队的动作；首次永恒驻留结束后的结算会遇到同一问题。
+      // R134 实测：eternity / eternityReset 交替持有 priorityHint 时，两者永远
+      // 不是「同一任务连续两拍」；旧排序把 hint 放在全部饥饿轮转之前，导致
+      // celestial 在特蕾莎解锁后仍长期得不到服务，浇注进度停住。
+      // 严重饥饿任务必须先于 hint 轮转；hint 仍可优先于普通饥饿任务，保留
+      // 首次永恒结算等窗口的及时性，但最多延迟任何任务约两个调度拍。
+      const va = severelyStarvedOf(a) ? 0 : 1;
+      const vb = severelyStarvedOf(b) ? 0 : 1;
+      if (va !== vb) return va - vb;
+      if (va === 0) {
+        const la = STATE.taskLastAttemptSeq[a.id] ?? 0;
+        const lb = STATE.taskLastAttemptSeq[b.id] ?? 0;
+        if (la !== lb) return la - lb;
+      }
+      // 非严重饥饿时，紧迫提示优先；否则固定优先级任务/结算窗口会继续被拖慢。
       const ha = hintEligible(a);
       const hb = hintEligible(b);
       if (ha !== hb) return ha ? -1 : 1;
