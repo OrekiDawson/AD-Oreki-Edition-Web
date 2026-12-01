@@ -29,11 +29,17 @@ run_case() {
 }
 
 run_case "later skip does not erase successful review" 1 \
-  "$(printf '[{"check_runs":[%s,%s]}]' "$(check 1 success)" "$(check 2 skipped)")"
+  "$(printf '[{"check_runs":[%s,%s]}]' "$(check 1 success)" "$(check 2 skipped | jq -c '.output={title:"Code Review Skipped",summary:"No changed files in this pull request."}')")"
 run_case "later failure overrides successful review" 2 \
   "$(printf '[{"check_runs":[%s,%s]}]' "$(check 1 success)" "$(check 2 failure)")"
 run_case "later cancellation overrides successful review" 3 \
   "$(printf '[{"check_runs":[%s,%s,%s]}]' "$(check 1 success)" "$(check 2 skipped)" "$(check 3 cancelled)")"
+run_case "later in-progress review blocks previous success" 2 \
+  "$(printf '[{"check_runs":[%s,%s]}]' "$(check 1 success)" "$(check 2 null in_progress)")"
+run_case "unknown skip does not reuse previous success" 2 \
+  "$(printf '[{"check_runs":[%s,%s]}]' "$(check 1 success)" "$(check 2 skipped)")"
+run_case "confirmed no-change skip retains earlier success" 1 \
+  "$(printf '[{"check_runs":[%s,%s]}]' "$(check 1 success)" "$(check 2 skipped | jq -c '.output={title:"Code Review Skipped",summary:"No changed files in this pull request."}')")"
 run_case "skip-only receipt remains explicit skip" 2 \
   "$(printf '[{"check_runs":[%s]}]' "$(check 2 skipped)")"
 run_case "foreign app and different head are ignored" 1 \
@@ -48,3 +54,16 @@ if printf '%s' "$unexpected" | select_id >/dev/null 2>&1; then
   exit 1
 fi
 echo "PASS: unrelated receipts are rejected"
+
+temp_dir="$(mktemp -d)"
+trap 'rm -rf "$temp_dir"' EXIT
+cp "$root/scripts/check_kody_review.sh" "$temp_dir/check_kody_review.sh"
+if output="$(GITHUB_REPOSITORY=owner/repo bash "$temp_dir/check_kody_review.sh" "$sha" 1 2>&1)"; then
+  echo "FAIL: missing helper must block" >&2
+  exit 1
+fi
+if [[ "$output" != *"缺少 select_kody_review_receipt.jq"* ]]; then
+  echo "FAIL: missing helper must identify the dependency" >&2
+  exit 1
+fi
+echo "PASS: missing helper is reported"
