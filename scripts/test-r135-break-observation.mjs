@@ -9,8 +9,8 @@ const id = { isUnlocked: false, canUnlock: false, antimatterRequirementReached: 
 const challenge = { isUnlocked: false, isRunning: false, isCompleted: false, unlockAM: "1e2000" };
 const p = { break: true, eternities: { gt: () => false }, antimatter: "1e500", infinityPoints: "1e10",
   infinityPower: "1", records: { thisEternity: { maxAM: "1e500" } },
-  challenge: { infinity: { current: 0, completedBits: 0 } } };
-const names = ["GAME_TICK_AFTER", "BIG_CRUNCH_BEFORE", "BIG_CRUNCH_AFTER", "INFINITY_DIMENSION_UNLOCKED",
+  auto: { autobuyersOn: true }, challenge: { infinity: { current: 0, completedBits: 0 } } };
+const names = ["GAME_TICK_BEFORE", "GAME_TICK_AFTER", "BIG_CRUNCH_BEFORE", "BIG_CRUNCH_AFTER", "INFINITY_DIMENSION_UNLOCKED",
   "INFINITY_CHALLENGE_COMPLETED", "BREAK_INFINITY"];
 globalThis.window = {
   player: p, __r124: {}, __r135BreakEvent: event => { events.push(event); return Promise.resolve(); },
@@ -18,7 +18,8 @@ globalThis.window = {
   GAME_EVENT: Object.fromEntries(names.map(name => [name, name])),
   InfinityDimension: () => id, InfinityChallenge: () => challenge,
   InfinityDimensions: { powerConversionRate: 7 }, PlayerProgress: { eternityUnlocked: () => false },
-  Player: { isInAnyChallenge: false }, Replicanti: { areUnlocked: false }, GameSpeed: { factor: 40 },
+  Player: { isInAnyChallenge: false }, Replicanti: { areUnlocked: false }, GameSpeed: { factor: 40, isStageManaged: true },
+  OrekiEarlyAutomation: { active: true },
   OrekiSmartExecutor: { debugState: () => ({ beat: { log: [] }, taskLastAttemptSeq: {}, intervalSec: 10 }) },
 };
 const interval = globalThis.setInterval;
@@ -43,6 +44,7 @@ try {
   p.challenge.infinity.current = 1;
   handlers.get("GAME_TICK_AFTER")();
   assert(events.some(event => event.kind === "ic1Eligible"));
+  assert(events.some(event => event.kind === "ic1EntryReady"));
   assert(events.some(event => event.kind === "ic1Started"));
   challenge.isCompleted = true;
   handlers.get("INFINITY_CHALLENGE_COMPLETED")();
