@@ -1,0 +1,50 @@
+name: R135 authorized App permissions probe
+on:
+  push:
+    branches: [r135/checkpoint-app-permissions-probe]
+permissions: {}
+jobs:
+  web-issues-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.OREKI_AUDIT_APP_ID }}
+          private-key: ${{ secrets.OREKI_AUDIT_APP_PRIVATE_KEY }}
+          owner: OrekiDawson
+          repositories: AD-Oreki-Edition-Web
+          permission-issues: write
+  web-issues-quota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.OREKI_AUDIT_QUOTA_APP_ID }}
+          private-key: ${{ secrets.OREKI_AUDIT_QUOTA_APP_PRIVATE_KEY }}
+          owner: OrekiDawson
+          repositories: AD-Oreki-Edition-Web
+          permission-issues: write
+  private-secrets-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.OREKI_AUDIT_APP_ID }}
+          private-key: ${{ secrets.OREKI_AUDIT_APP_PRIVATE_KEY }}
+          owner: OrekiDawson
+          repositories: AD-Oreki-R135-Cloud-Private
+          permission-secrets: write
+  private-secrets-quota:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349
+        with:
+          app-id: ${{ vars.OREKI_AUDIT_QUOTA_APP_ID }}
+          private-key: ${{ secrets.OREKI_AUDIT_QUOTA_APP_PRIVATE_KEY }}
+          owner: OrekiDawson
+          repositories: AD-Oreki-R135-Cloud-Private
+          permission-secrets: write
