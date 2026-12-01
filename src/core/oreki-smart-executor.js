@@ -1028,6 +1028,17 @@ function runCycle(tasks) {
   // 它只决定「先问谁」，不放宽任何闸门：被拒绝的任务照旧让位给下一个候选，
   // 仍满足「同帧最多一个真动作」与「两次真执行 ≥ 设定间隔」。
   const hint = typeof STATE.priorityHint === "string" ? STATE.priorityHint : "";
+  // ID1 首次合法解锁时给 early 一次先尝试机会，避免刚执行过 early 的上一拍
+  // 与饥饿轮转共同把购买推迟一个节拍。资格消失后才重置，避免长期独占。
+  let id1Ready = false;
+  try {
+    const id1 = InfinityDimension(1);
+    id1Ready = player.break && !PlayerProgress.eternityUnlocked() &&
+      !NormalChallenge.isRunning && !InfinityChallenge.isRunning && !EternityChallenge.isRunning &&
+      !Pelle.isDoomed && InfinityDimensions.canBuy() && !id1.isUnlocked && id1.canUnlock;
+  } catch (e) { /* 无法验证原版状态时沿用原排序 */ }
+  if (!id1Ready) STATE.id1PriorityAttempted = false;
+  const prioritizeId1 = hint === "early" && id1Ready && !STATE.id1PriorityAttempted;
   // [R91] 被提示的任务不得**连续两拍**优先：它上一拍已经动过手就退回原 priority，
   // 让其它任务（典型是 `routine`）拿到这一拍，避免提示变成独占。见 `STATE.lastBeatTask`。
   const hintEligible = task => hint && task.id === hint && STATE.lastBeatTask !== hint;
@@ -1044,6 +1055,7 @@ function runCycle(tasks) {
     .map(t => ({ id: t[0], priority: Number(t[1]) || 0, fn: t[2], cls: t[3] || "" }))
     .filter(t => typeof t.fn === "function")
     .sort((a, b) => {
+      if (prioritizeId1 && (a.id === "early") !== (b.id === "early")) return a.id === "early" ? -1 : 1;
       // R134 实测：eternity / eternityReset 交替持有 priorityHint 时，两者永远
       // 不是「同一任务连续两拍」；旧排序把 hint 放在全部饥饿轮转之前，导致
       // celestial 在特蕾莎解锁后仍长期得不到服务，浇注进度停住。
@@ -1090,6 +1102,7 @@ function runCycle(tasks) {
     // [R104 P0] 记录「本任务已被尝试过」，供饥饿兜底计算。
     STATE.attemptSeq += 1;
     STATE.taskLastAttemptSeq[task.id] = STATE.attemptSeq;
+    if (prioritizeId1 && task.id === "early") STATE.id1PriorityAttempted = true;
 
     let result;
     try {
