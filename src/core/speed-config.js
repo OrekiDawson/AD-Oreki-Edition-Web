@@ -2,7 +2,7 @@
  * AD: Oreki Edition — 全局游戏速度系统
  *
  * 速度只有两种互斥模式：
- * - stage：按真实游戏状态选择 Break 前 500×、Break 后 70×、首次 Reality 后 3000×。
+ * - stage：按真实游戏进度选择阶段倍率。
  *   阶段切换与智能自动操作总开关完全解耦。
  * - manual：固定使用玩家保存的 1×～100000× 倍率。
  *
@@ -24,11 +24,11 @@ const TICKSPEED_SCALE_KEY = "oreki-tickspeed-autobuyer-interval-scale";
 export const SPEED_MODE_STAGE = "stage";
 export const SPEED_MODE_MANUAL = "manual";
 
-export const GAME_SPEED_DEFAULT = 500;
+export const GAME_SPEED_DEFAULT = 48;
 export const GAME_SPEED_POST_INFINITY = 500;
-export const GAME_SPEED_POST_BREAK = 70;
-export const GAME_SPEED_POST_ETERNITY = 70;
-export const GAME_SPEED_POST_REALITY = 3000;
+export const GAME_SPEED_POST_BREAK = 40;
+export const GAME_SPEED_POST_ETERNITY = 7;
+export const GAME_SPEED_POST_REALITY = 6000;
 export const GAME_SPEED_MIN = 1;
 export const GAME_SPEED_MAX = 100000;
 

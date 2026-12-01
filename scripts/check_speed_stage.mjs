@@ -33,27 +33,27 @@ const freshPlayer = {
   infinities: 0,
 };
 const fresh = await loadSpeed(freshStorage, freshPlayer);
-assert.equal(fresh.progressionSpeedForState(false, 0, 0, 0), 500);
+assert.equal(fresh.progressionSpeedForState(false, 0, 0, 0), 48);
 assert.equal(fresh.progressionSpeedForState(false, 0, 0, { gt: () => true }), 500);
-assert.equal(fresh.progressionSpeedForState(true, 0, 0, { gt: () => true }), 70);
-assert.equal(fresh.progressionSpeedForState(true, 0, { gt: () => true }, { gt: () => true }), 70);
-assert.equal(fresh.progressionSpeedForState(true, { gt: () => true }, { gt: () => true }), 3000);
+assert.equal(fresh.progressionSpeedForState(true, 0, 0, { gt: () => true }), 40);
+assert.equal(fresh.progressionSpeedForState(true, 0, { gt: () => true }, { gt: () => true }), 7);
+assert.equal(fresh.progressionSpeedForState(true, { gt: () => true }, { gt: () => true }), 6000);
 assert.equal(fresh.GameSpeed.mode, "stage");
-assert.equal(fresh.GameSpeed.factor, 500);
+assert.equal(fresh.GameSpeed.factor, 48);
 assert.equal(freshStorage.getItem("oreki-game-speed-mode"), "stage");
 fresh.GameSpeed.tickProgressionSpeed();
 freshPlayer.infinities = { gt: () => true };
-assert.equal(fresh.GameSpeed.tickProgressionSpeed(), false);
+assert.equal(fresh.GameSpeed.tickProgressionSpeed(), true);
 assert.equal(fresh.GameSpeed.factor, 500);
 freshPlayer.break = true;
 assert.equal(fresh.GameSpeed.tickProgressionSpeed(), true);
-assert.equal(fresh.GameSpeed.factor, 70);
+assert.equal(fresh.GameSpeed.factor, 40);
 freshPlayer.eternities = { gt: () => true };
-assert.equal(fresh.GameSpeed.tickProgressionSpeed(), false);
-assert.equal(fresh.GameSpeed.factor, 70);
+assert.equal(fresh.GameSpeed.tickProgressionSpeed(), true);
+assert.equal(fresh.GameSpeed.factor, 7);
 freshPlayer.realities = { gt: () => true };
 assert.equal(fresh.GameSpeed.tickProgressionSpeed(), true);
-assert.equal(fresh.GameSpeed.factor, 3000);
+assert.equal(fresh.GameSpeed.factor, 6000);
 
 assert.equal(fresh.GameSpeed.set(2400).ok, true);
 assert.equal(fresh.GameSpeed.mode, "manual");
@@ -66,7 +66,7 @@ freshPlayer.infinities = 0;
 assert.equal(fresh.GameSpeed.tickProgressionSpeed(), false);
 assert.equal(fresh.GameSpeed.factor, 2400, "手动固定倍率不得被真实阶段变化覆盖");
 assert.equal(fresh.GameSpeed.setManualMode().value, 2400);
-assert.equal(fresh.GameSpeed.setStageMode().value, 500);
+assert.equal(fresh.GameSpeed.setStageMode().value, 48);
 assert.equal(fresh.GameSpeed.setManualMode().value, 2400, "切回手动应恢复最近一次手动值");
 
 const legacyManualStorage = new MemoryStorage([
@@ -88,7 +88,7 @@ const legacyStageStorage = new MemoryStorage([
 ]);
 const legacyStage = await loadSpeed(legacyStageStorage, { realities: 1, break: true });
 assert.equal(legacyStage.GameSpeed.mode, "stage");
-assert.equal(legacyStage.GameSpeed.factor, 3000);
+assert.equal(legacyStage.GameSpeed.factor, 6000);
 assert.equal(legacyStageStorage.getItem("oreki-game-speed-dynamic"), null);
 assert.equal(legacyStageStorage.getItem("oreki-game-speed-stage"), null);
 
@@ -106,8 +106,8 @@ const invalidStorage = new MemoryStorage([
 ]);
 const invalid = await loadSpeed(invalidStorage, { realities: 0, break: false });
 assert.equal(invalid.GameSpeed.mode, "manual");
-assert.equal(invalid.GameSpeed.factor, 500);
-assert.equal(invalidStorage.getItem("oreki-game-speed-manual"), "500");
+assert.equal(invalid.GameSpeed.factor, 48);
+assert.equal(invalidStorage.getItem("oreki-game-speed-manual"), "48");
 
 for (const timer of timers) timer.unref?.();
-console.log("PASS Web 速度模式：真实阶段 500→70→3000、手动固定、旧配置迁移");
+console.log("PASS Web 速度模式：真实阶段切换、手动固定、旧配置迁移");
