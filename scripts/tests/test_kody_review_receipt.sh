@@ -39,7 +39,7 @@ run_case "later in-progress review blocks previous success" 2 \
 run_case "unknown skip does not reuse previous success" 2 \
   "$(printf '[{"check_runs":[%s,%s]}]' "$(check 1 success)" "$(check 2 skipped)")"
 run_case "confirmed no-change skips select the highest ID" 3 \
-  "$(printf '%s\n' "$(check 3 skipped)" "$(check 2 skipped)" | \
+  "$(printf '%s\n' "$(check 2 skipped)" "$(check 3 skipped)" "$(check 1 skipped)" | \
     jq -cs '[{check_runs: map(.output={title:"Code Review Skipped",summary:"No changed files in this pull request."})}]')"
 run_case "skip-only receipt remains explicit skip" 2 \
   "$(printf '[{"check_runs":[%s]}]' "$(check 2 skipped)")"
