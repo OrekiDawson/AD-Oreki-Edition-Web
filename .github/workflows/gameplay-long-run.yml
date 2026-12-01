@@ -1,31 +1,26 @@
-name: Web 云端真实新档长跑
+name: R135 隔离只读阶段观测
 
 'on':
-  push:
-    branches: [r133/web-cloud-smoke]
   workflow_dispatch:
     inputs:
       mode:
-        description: 执行观测短测、首阶段节奏专项或 180 分钟新档验收
+        description: 仅验证启动或进行首次无限挑战前的新档观测
         type: choice
         options: [smoke, early, full]
         default: smoke
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
-  group: web-gameplay-long-run
+  group: r135-break-observation-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   gameplay:
-    if: >-
-      github.repository == 'OrekiDawson/AD-Oreki-Edition-Web' &&
-      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/r133/web-cloud-smoke')
+    if: github.repository == 'OrekiDawson/AD-Oreki-Edition-Web' && github.ref == 'refs/heads/r135/web-break-observation'
     runs-on: ubuntu-latest
-    timeout-minutes: 200
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -33,24 +28,30 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
-      - name: 安装锁定 Chromium 与运行中制品客户端
+      - name: 安装依赖
         run: |
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
-          npm install --prefix "$RUNNER_TEMP/web-observer" --ignore-scripts @actions/artifact@6.3.1
-      - name: 执行真实新档并发布脱敏采样
-        uses: actions/github-script@v8
+      - name: 真实新档观察
+        shell: bash
         env:
-          RUN_MODE: ${{ inputs.mode || 'smoke' }}
-        with:
-          script: |
-            const { run } = await import(process.cwd() + '/scripts/web-long-run-observer.mjs')
-            await run({ core, github, context })
-      - name: 归档最后一次公开状态
+          RUN_MODE: ${{ inputs.mode }}
+        run: |
+          set -o pipefail
+          case "$RUN_MODE" in
+            smoke) minutes=2 ;;
+            early) minutes=23 ;;
+            *) echo 'unsupported mode' >&2; exit 1 ;;
+          esac
+          node scripts/run-r124-full-web.mjs --out "$RUNNER_TEMP/r135-observation" --max-min "$minutes" --sample-ms 10000 --shot-ms 60000 --checkpoint-sec 300 --confirm-sec 120 --early-pacing --stop-on-early-fail --r135-observe-ic-grace 2>&1 | tee "$RUNNER_TEMP/r135-observation.log"
+      - name: 上传脱敏观测结果
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: web-final-status-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/web-gameplay/public
+          name: r135-break-observation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/r135-observation/public
+            ${{ runner.temp }}/r135-observation/summary.json
+            ${{ runner.temp }}/r135-observation.log
           if-no-files-found: warn
           retention-days: 7

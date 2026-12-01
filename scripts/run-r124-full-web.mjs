@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import { earlyPacingStartChecks, initEarlyPacingProbe, summarizeEarlyPacing } from "./web-early-pacing.mjs";
+import { initBreakObservation } from "./r135-break-observation.mjs";
 import {
   buildGateSummary,
   MAX_CONTINUITY_GAP_SECONDS,
@@ -39,6 +40,8 @@ const STOP_FILE_ARG = arg("stop-file", null);
 const STOP_FILE = STOP_FILE_ARG ? path.resolve(STOP_FILE_ARG) : null;
 const EARLY_PACING = process.argv.includes("--early-pacing");
 const STOP_ON_EARLY_FAIL = process.argv.includes("--stop-on-early-fail");
+// Observation-only grace: allow a late IC1 completion to be recorded, never change game state.
+const OBSERVE_IC_GRACE = process.argv.includes("--r135-observe-ic-grace");
 const EARLY_ONLY = EARLY_PACING && MAX_WALL_SEC < 180 * 60;
 const SHOTS = path.join(OUT, "截图");
 const CHECKPOINTS = path.join(OUT, "存档快照");
@@ -644,6 +647,12 @@ async function main() {
       if (assessment?.status === "FAIL") earlyFailuresReported.add(event.key);
       emitEarlyEvent({ ...event, ...assessment, status: assessment?.status ?? "OBSERVED" });
     });
+    await context.exposeBinding("__r135BreakEvent", ({ frame }, event) => {
+      if (!observeEarlyEvents || frame !== page.mainFrame()) return;
+      const eventDir = process.env.GITHUB_ACTIONS === "true" ? path.join(OUT, "public") : OUT;
+      fs.mkdirSync(eventDir, { recursive: true });
+      fs.appendFileSync(path.join(eventDir, "break-observation.jsonl"), `${JSON.stringify(event)}\n`);
+    });
   }
   page = await context.newPage();
   page.on("pageerror", error => summary.runtimeErrors.push(`pageerror: ${error.message}`));
@@ -662,6 +671,7 @@ async function main() {
   };
   if (EARLY_PACING) {
     await context.addInitScript(initEarlyPacingProbe, t0);
+    await context.addInitScript(initBreakObservation, t0);
     observeEarlyEvents = true;
   }
   await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120_000 });
@@ -709,7 +719,9 @@ async function main() {
         earlyFailuresReported.add(milestone.key);
         emitEarlyEvent({ ...milestone, detectedAtIso: iso() });
       }
-      if (STOP_ON_EARLY_FAIL && earlyFailuresReported.size > 0) {
+      const onlyIcPending = OBSERVE_IC_GRACE && earlyFailuresReported.size === 1 &&
+        earlyFailuresReported.has("infinityChallenge") && !earlyEvents.has("infinityChallenge") && elapsed < 1380;
+      if (STOP_ON_EARLY_FAIL && earlyFailuresReported.size > 0 && !onlyIcPending) {
         summary.resultReason = "首阶段强制里程碑超出时间窗";
         await persistCheckpoint("首阶段节奏失败");
         break;
