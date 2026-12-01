@@ -24,7 +24,7 @@ const TICKSPEED_SCALE_KEY = "oreki-tickspeed-autobuyer-interval-scale";
 export const SPEED_MODE_STAGE = "stage";
 export const SPEED_MODE_MANUAL = "manual";
 
-export const GAME_SPEED_DEFAULT = 36;
+export const GAME_SPEED_DEFAULT = 32;
 export const GAME_SPEED_POST_INFINITY = 500;
 export const GAME_SPEED_POST_BREAK = 40;
 export const GAME_SPEED_POST_ETERNITY = 7;
