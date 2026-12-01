@@ -29,11 +29,11 @@ const normalChallenges = fs.readFileSync(
   "utf8",
 );
 
-assert.match(speed, /export const GAME_SPEED_DEFAULT = 500;/);
+assert.match(speed, /export const GAME_SPEED_DEFAULT = 40;/);
 assert.match(speed, /export const GAME_SPEED_POST_INFINITY = 500;/);
-assert.match(speed, /export const GAME_SPEED_POST_BREAK = 70;/);
-assert.match(speed, /export const GAME_SPEED_POST_ETERNITY = 70;/);
-assert.match(speed, /export const GAME_SPEED_POST_REALITY = 3000;/);
+assert.match(speed, /export const GAME_SPEED_POST_BREAK = 40;/);
+assert.match(speed, /export const GAME_SPEED_POST_ETERNITY = 7;/);
+assert.match(speed, /export const GAME_SPEED_POST_REALITY = 6000;/);
 assert.match(speed, /export const GAME_SPEED_MAX = 100000;/);
 assert.match(speed, /export const SPEED_MODE_STAGE = "stage";/);
 assert.match(speed, /export const SPEED_MODE_MANUAL = "manual";/);
@@ -45,7 +45,9 @@ assert.match(options, /speedPresets: \[1, 10, 100, 1000, 3000, 10000, 100000\]/)
 assert.match(options, />\s*阶段自动\s*</);
 assert.match(options, />\s*手动固定\s*</);
 assert.doesNotMatch(options, /自动动态速度|dynamicSpeed/);
-assert.match(options, /打破无限前 500×，打破无限后至首次现实前 70×，首次现实后 3000×/);
+for (const factor of ["defaultFactor", "postInfinityFactor", "postBreakFactor", "postEternityFactor", "postRealityFactor"]) {
+  assert.ok(options.includes(`GameSpeed.${factor}`), `设置页缺少 ${factor}`);
+}
 assert.match(
   reality,
   /const simCount = \(multiversalSim \+ 1\) \* \(amplifiedSim \+ 1\) \+ player\.partSimulatedReality - 1;/,

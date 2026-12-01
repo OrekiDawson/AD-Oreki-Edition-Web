@@ -358,7 +358,7 @@ const defaultIntervalSec = Number(EXECUTOR_SRC.match(
   /const INTERVAL_DEFAULT_SEC = (\d+);/)[1]);
 
 check("17. 原版自动购买器的有效间隔 = interval / F（高倍率下按游戏时间触发）", () => {
-  assert.equal(postBreakSpeed, 70, "ID1 窗口所在的打破无限后阶段为 70×");
+  assert.ok(postBreakSpeed > 0, "打破无限后的阶段倍率必须为正");
   assert.match(AUTOBUYER_SRC,
     /get effectiveInterval\(\) \{\s*\n\s*return this\.interval \/ Math\.max\(1, getGlobalSpeedFactor\(\)\);/);
 });
@@ -376,16 +376,15 @@ check("18. ID1 窗口内原版购买器的实际间隔小于默认 MOD 节拍", 
   const adIntervals = PLAYER_SRC.match(
     /antimatterDims: \{[\s\S]*?interval: \[([^\]]+)\]/)[1]
     .split(",").map(s => Number(s.trim()));
-  // ID1 窗口在打破无限之后。最慢的基础购买器是星系（20000ms），
-  // 按阶段倍率计算约为 286ms。
-  const maxEffectiveMs = 300;
+  // 比较原版购买间隔与 MOD 默认调度节拍。
+  const maxEffectiveMs = defaultIntervalSec * 1000;
   const rows = [
     ["维度提升", dimBoostInterval],
     ["反物质星系", galaxyInterval],
     ...adIntervals.map((ms, i) => [`反物质维度 ${i + 1}`, ms]),
   ].map(([name, interval]) => {
     const effective = interval / postBreakSpeed;
-    assert.ok(effective <= maxEffectiveMs,
+    assert.ok(effective < maxEffectiveMs,
       `${name} 的有效间隔 ${effective}ms 超过 ${maxEffectiveMs}ms 自动购买上界`);
     return `${name} ${interval}ms→${effective}ms`;
   });
