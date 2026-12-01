@@ -198,7 +198,7 @@ test("EC automation settles through the original eternity entry after the goal i
   expect(pageErrors, "Unhandled browser errors").toEqual([]);
 });
 
-test("spent eternity currency does not re-enable the first-eternity dwell", async ({ page }) => {
+test("spent eternity currency preserves evidence of a completed Eternity", async ({ page }) => {
   const pageErrors = [];
   page.on("pageerror", error => pageErrors.push(error.message));
 
@@ -211,8 +211,6 @@ test("spent eternity currency does not re-enable the first-eternity dwell", asyn
   const result = await page.evaluate(() => {
     const automation = OrekiEternityAutomation;
     automation._firstEternityEverSeen = false;
-    automation._firstEternityDwellStartedAt = null;
-    automation._firstEternityDwellSaveId = null;
     player.eternities = new Decimal(0);
     player.realities = 0;
     player.records.gameCreatedTime = 987654321;
@@ -224,33 +222,25 @@ test("spent eternity currency does not re-enable the first-eternity dwell", asyn
       { length: 10 },
       () => [Number.MAX_VALUE, Number.MAX_VALUE, new Decimal(0), new Decimal(0), "", new Decimal(0)],
     );
-    const bestRecordIsPast = !automation._neverEternitied();
-    const bestRecordDwell = automation.firstEternityDwellRemainingMs();
+    const bestRecordIsPast = automation._everEternitied();
 
     automation._firstEternityEverSeen = false;
-    automation._firstEternityDwellStartedAt = null;
-    automation._firstEternityDwellSaveId = null;
     player.records.bestEternity = {
       time: Number.MAX_VALUE,
       realTime: Number.MAX_VALUE,
     };
     player.records.recentEternities[9][0] = 12_345;
-    const recentRecordIsPast = !automation._neverEternitied();
-    const recentRecordDwell = automation.firstEternityDwellRemainingMs();
+    const recentRecordIsPast = automation._everEternitied();
 
     return {
       bestRecordIsPast,
-      bestRecordDwell,
       recentRecordIsPast,
-      recentRecordDwell,
     };
   });
 
   expect(result).toEqual({
     bestRecordIsPast: true,
-    bestRecordDwell: 0,
     recentRecordIsPast: true,
-    recentRecordDwell: 0,
   });
   expect(pageErrors, "Unhandled browser errors").toEqual([]);
 });

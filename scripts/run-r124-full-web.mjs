@@ -254,7 +254,6 @@ function initPageProbe() {
               noopReason: automation.noopReason("eternity"),
               firstEternityEverSeen: automation._firstEternityEverSeen === true,
               freshSessionBootstrap: automation._freshSessionBootstrap === true,
-              dwellStartedAt: number(automation._firstEternityDwellStartedAt),
               adopted: automation._eternityAutobuyerAdopted === true,
               userClosed: automation._eternityAutoUserClosed === true,
               lastError: automation._lastError || null,
