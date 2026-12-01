@@ -1996,12 +1996,14 @@
       "headSha": "1f625b2e9ff5eb46224226e00d61ebc273246453",
       "source": "automated_trigger",
       "date": "2026-12-02",
-      "status": "posted",
+      "status": "skipped",
       "commentId": "7322120929",
       "commentUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Android/pull/335#issuecomment-7322120929",
       "reservedAt": "2026-12-01T19:04:29.063Z",
-      "updatedAt": "2026-12-01T19:04:29.063Z",
-      "createdAt": "2026-12-01T19:04:32.000Z"
+      "updatedAt": "2026-12-01T19:04:40.000Z",
+      "createdAt": "2026-12-01T19:04:32.000Z",
+      "skipCheckRunId": "142910156041",
+      "skipCheckUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Android/runs/142910156041"
     }
   ]
 }
