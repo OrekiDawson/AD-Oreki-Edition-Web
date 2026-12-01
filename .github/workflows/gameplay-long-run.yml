@@ -4,7 +4,7 @@ name: R135 隔离只读阶段观测
   workflow_dispatch:
     inputs:
       mode:
-        description: 仅验证启动或进行首次无限挑战前的新档观测
+        description: 调度器单变量复演或首次无限挑战前的新档观测
         type: choice
         options: [smoke, early, full]
         default: smoke
@@ -29,10 +29,19 @@ jobs:
         with:
           node-version: '26'
       - name: 安装依赖
+        if: inputs.mode == 'early'
         run: |
           npm ci --ignore-scripts
           npx playwright install --with-deps chromium
+      - name: 基于实测快照复演调度器
+        if: inputs.mode == 'smoke'
+        shell: bash
+        run: |
+          set -o pipefail
+          node scripts/test-r135-break-observation.mjs
+          node scripts/r135-id1-scheduler-replay.mjs | tee "$RUNNER_TEMP/r135-scheduler-replay.json"
       - name: 真实新档观察
+        if: inputs.mode == 'early'
         shell: bash
         env:
           RUN_MODE: ${{ inputs.mode }}
@@ -53,5 +62,6 @@ jobs:
             ${{ runner.temp }}/r135-observation/public
             ${{ runner.temp }}/r135-observation/summary.json
             ${{ runner.temp }}/r135-observation.log
+            ${{ runner.temp }}/r135-scheduler-replay.json
           if-no-files-found: warn
           retention-days: 7
