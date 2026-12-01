@@ -66,7 +66,7 @@ vm.createContext(sandbox);
 const cjs = code
   .replace(/^import\s.*?;\s*$/gm, "")
   .replace(/export const OrekiSmartExecutor =/, "const OrekiSmartExecutor =")
-  .concat("\nglobalThis.__EXEC__ = OrekiSmartExecutor;\n");
+  .concat("\nglobalThis.__EXEC__ = OrekiSmartExecutor; globalThis.__STATE__ = STATE;\n");
 
 // 给被去掉的 import 提供替身：只要存在、方法可调用即可。
 // OrekiSmartStrategy 在 runCycle 路径上不被调用（它只在 tick/observe 里用），
@@ -313,6 +313,68 @@ EXEC.setIntervalSec(10);
   check("R94-8 game.js 的真实出手顺序与附录 F 文案同源",
         order.every(index => index > 0) && order.every((v, i) => i === 0 || order[i - 1] < v),
         `实际位置：${order.join(",")}`);
+}
+
+// ID1 合格后：上一拍也是 early 时，只提前一次尝试，原有间隔与 no-op 规则不变。
+{
+  const state = sandbox.__STATE__;
+  const id1 = { isUnlocked: false, canUnlock: true };
+  sandbox.player = { break: true };
+  sandbox.PlayerProgress = { eternityUnlocked: () => false };
+  sandbox.InfinityDimension = () => id1;
+  sandbox.InfinityDimensions = { canBuy: () => true };
+  sandbox.NormalChallenge = { isRunning: false };
+  sandbox.InfinityChallenge = { isRunning: false };
+  sandbox.EternityChallenge = { isRunning: false };
+  sandbox.Pelle = { isDoomed: false };
+  const prepare = () => {
+    monoNow += 100000;
+    Object.assign(state, { enabled: true, intervalSec: 10, strictGlobal: false,
+      lastBeatAt: monoNow - 10001, lastBeatTask: "early", priorityHint: "early",
+      id1PriorityAttempted: false, attemptSeq: 12,
+      taskLastAttemptSeq: { breakUpgrades: 9, routine: 10, early: 12 },
+      taskLastAct: { early: monoNow - 10001 }, execLog: [] });
+  };
+  const run = (earlyAct = true) => {
+    const log = [];
+    EXEC.runCycle([["routine", 10, makeTask(log, "routine")],
+      ["early", 20, makeTask(log, "early", earlyAct)],
+      ["breakUpgrades", 5, makeTask(log, "breakUpgrades")]]);
+    return log.map(entry => entry.id);
+  };
+  prepare();
+  state.lastBeatAt = monoNow - 9999;
+  check("ID1 未到节拍不执行", run().length === 0 && !state.id1PriorityAttempted);
+  monoNow += 2;
+  check("ID1 合格且上一拍 early 时优先尝试", run().join() === "early" && state.id1PriorityAttempted);
+  monoNow += 10001;
+  check("ID1 资格持续时不重复抢占", run()[0] !== "early");
+  prepare(); state.lastBeatTask = "routine";
+  check("普通 early 优先不消耗 ID1 例外", run().join() === "early" && !state.id1PriorityAttempted);
+  monoNow += 10001;
+  check("下一拍 R91 让位时仍可使用 ID1 例外", run().join() === "early" && state.id1PriorityAttempted);
+  prepare();
+  check("ID1 优先 no-op 时同拍让位", run(false).join() === "early,breakUpgrades" && state.id1PriorityAttempted);
+  prepare();
+  state.enabled = false;
+  check("ID1 关闭调度器不执行", run().length === 0 && !state.id1PriorityAttempted);
+  for (const [name, change, restore] of [
+    ["资格不足", () => { id1.canUnlock = false; }, () => { id1.canUnlock = true; }],
+    ["已解锁", () => { id1.isUnlocked = true; }, () => { id1.isUnlocked = false; }],
+    ["未 Break", () => { sandbox.player.break = false; }, () => { sandbox.player.break = true; }],
+    ["挑战中", () => { sandbox.InfinityChallenge.isRunning = true; }, () => { sandbox.InfinityChallenge.isRunning = false; }],
+    ["原版不可购买", () => { sandbox.InfinityDimensions.canBuy = () => false; }, () => { sandbox.InfinityDimensions.canBuy = () => true; }],
+    ["状态读取异常", () => { sandbox.InfinityDimension = () => { throw Error("unavailable"); }; }, () => { sandbox.InfinityDimension = () => id1; }],
+  ]) {
+    prepare(); change();
+    check(`ID1 ${name}时保留原顺序`, run()[0] === "breakUpgrades" && !state.id1PriorityAttempted);
+    restore();
+  }
+  prepare(); state.priorityHint = "routine";
+  check("其他阶段提示不被 ID1 覆盖", run()[0] === "routine");
+  prepare(); sandbox.PlayerProgress.eternityUnlocked = () => true;
+  check("已永恒时不启用 ID1 优先", run()[0] === "breakUpgrades");
+  sandbox.PlayerProgress.eternityUnlocked = () => false;
 }
 
 // ------------------------------------------------------------------ 汇总

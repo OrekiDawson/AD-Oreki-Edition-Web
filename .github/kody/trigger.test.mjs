@@ -19,6 +19,7 @@ import {
   findKodyReviewForHead,
   findTriggerReservation,
   hasOfficialKodyReview,
+  hasKodyReviewEvidence,
   millisecondsUntilShanghaiMidnight,
   quotaPostWindowOpen,
   shouldWaitForQuotaMidnight,
@@ -266,18 +267,50 @@ test("同一 Head 由成功、中性或进行中 Check Run 保守去重，不依
   ], identity), null);
 });
 
-test("Kody Review 或初始化评论已覆盖同一 Head 时跳过", () => {
+test("只把当前 HEAD 的审查发现作为 Review 去重证据", () => {
   const head = "c".repeat(40);
-  assert.equal(findKodyReviewForHead(
-    [{ user: { login: "kody-ai[bot]" }, commit_id: head }],
-    [],
-    head,
-  )?.kind, "review");
-  assert.equal(findKodyReviewForHead(
-    [],
-    [{ user: { login: "kody-ai[bot]" }, body: `blob/${head}/file` }],
-    head,
-  )?.kind, "comment");
+  const old = "d".repeat(40);
+  const reviews = [{ id: 7, user: { login: "kody-ai[bot]" }, commit_id: head }];
+  const finding = { pull_request_review_id: 7, commit_id: head, user: { login: "kody-ai[bot]" },
+    body: "<!-- kody-codereview -->" };
+  assert.equal(findKodyReviewForHead(reviews, [], head, [finding])?.kind, "review");
+  assert.equal(findKodyReviewForHead(reviews, [], head, [{ ...finding, commit_id: old }]), null);
+  assert.equal(findKodyReviewForHead(reviews, [], head, [{ ...finding, in_reply_to_id: 9 }]), null);
+  assert.equal(findKodyReviewForHead(reviews, [], head, [{ ...finding,
+    body: "<!-- kody-codereview --><!-- kody-conversation -->" }]), null);
+  assert.equal(findKodyReviewForHead(reviews, [], head, [{ ...finding, pull_request_review_id: 8 }]), null);
+  assert.equal(findKodyReviewForHead(reviews, [{ user: { login: "kody-ai[bot]" },
+    body: `conversation ${head}` }], head), null);
+  assert.equal(findKodyReviewForHead([], [{ user: { login: "kody-ai[bot]" },
+    body: `<!-- kody-codereview --> /blob/${head}/file` }], head)?.kind, "comment");
+});
+
+test("已有主评论先去重；审查分页找到证据后立即停止，API 错误拒绝继续", async () => {
+  const head = "c".repeat(40);
+  const previousFetch = globalThis.fetch;
+  const paths = [];
+  const review = { id: 7, user: { login: "kody-ai[bot]" }, commit_id: head };
+  const finding = { pull_request_review_id: 7, commit_id: head,
+    user: { login: "kody-ai[bot]" }, body: "<!-- kody-codereview -->" };
+  try {
+    globalThis.fetch = async url => {
+      const path = String(url);
+      paths.push(path);
+      if (path.includes("/reviews?")) return { ok: true, headers: { get: () => null },
+        json: async () => [review, { ...review, id: 8 }] };
+      if (path.includes("/reviews/7/comments?")) return { ok: true,
+        headers: { get: () => '<https://api.github.com/next>; rel="next"' }, json: async () => [finding] };
+      throw new Error("unexpected subsequent request");
+    };
+    const comment = { user: { login: "kody-ai[bot]" },
+      body: `<!-- kody-codereview --> /blob/${head}/file` };
+    assert.equal(await hasKodyReviewEvidence("owner/repo", 1, head, [comment], "token"), true);
+    assert.equal(paths.length, 0);
+    assert.equal(await hasKodyReviewEvidence("owner/repo", 1, head, [], "token"), true);
+    assert.equal(paths.length, 2);
+    globalThis.fetch = async () => { throw new Error("API unavailable"); };
+    await assert.rejects(hasKodyReviewEvidence("owner/repo", 1, head, [], "token"), /API unavailable/);
+  } finally { globalThis.fetch = previousFetch; }
 });
 
 test("官方 Check 已覆盖同一 PR 的 HEAD 时不再请求 Kody", () => {

@@ -57,17 +57,26 @@ export function findTriggerReservation(checkRuns, externalId) {
   ) ?? null;
 }
 
-export function findKodyReviewForHead(reviews, comments, headSha) {
+export function findKodyReviewForHead(reviews, comments, headSha, reviewComments = []) {
   const review = reviews.find(item =>
-    item?.user?.login === KODY_LOGIN &&
-    item.commit_id === headSha
+    item?.user?.login === KODY_LOGIN && item.commit_id === headSha &&
+    reviewComments.some(comment =>
+      comment?.user?.login === KODY_LOGIN &&
+      comment.pull_request_review_id === item.id &&
+      comment.commit_id === headSha && comment.in_reply_to_id == null &&
+      typeof comment.body === "string" &&
+      comment.body.includes("<!-- kody-codereview -->") &&
+      !comment.body.includes("<!-- kody-conversation -->")
+    )
   );
   if (review) return { kind: "review", url: review.html_url ?? "" };
 
   const comment = comments.find(item =>
     item?.user?.login === KODY_LOGIN &&
     typeof item.body === "string" &&
-    item.body.includes(headSha)
+    item.body.includes("<!-- kody-codereview -->") &&
+    !item.body.includes("<!-- kody-conversation -->") &&
+    item.body.includes(`/blob/${headSha}/`)
   );
   return comment ? { kind: "comment", url: comment.html_url ?? "" } : null;
 }
@@ -328,18 +337,44 @@ async function requestJson(path, { method = "GET", token, body } = {}) {
   return response;
 }
 
-async function listAllPages(path, token, maxPages = 10) {
+async function listAllPages(path, token, maxPages = 10, stopWhen = () => false) {
   const items = [];
   let next = path;
   for (let page = 0; next && page < maxPages; page += 1) {
     const response = await requestJson(next, { token });
-    items.push(...await response.json());
+    const batch = await response.json();
+    items.push(...batch);
+    if (batch.some(stopWhen)) return items;
     const link = response.headers.get("link") ?? "";
     const match = link.match(/<([^>]+)>;\s*rel="next"/);
     assertPaginationComplete(Boolean(match), page + 1, maxPages);
     next = match ? match[1].replace("https://api.github.com", "") : "";
   }
   return items;
+}
+
+export async function hasKodyReviewEvidence(repository, prNumber, headSha, comments, token) {
+  // A root comment can establish coverage without reading any review pages.
+  if (findKodyReviewForHead([], comments, headSha)) return true;
+  const reviews = await listAllPages(
+    `/repos/${repository}/pulls/${prNumber}/reviews?per_page=100`,
+    token,
+  );
+  for (const review of reviews.filter(item =>
+    item?.user?.login === KODY_LOGIN && item.commit_id === headSha
+  )) {
+    if (!Number.isSafeInteger(review.id) || review.id <= 0) {
+      throw new Error("Kody review id is invalid");
+    }
+    const matches = comment => Boolean(findKodyReviewForHead([review], [], headSha, [comment]));
+    const reviewComments = await listAllPages(
+      `/repos/${repository}/pulls/${prNumber}/reviews/${review.id}/comments?per_page=100`,
+      token, 10, matches,
+    );
+    if (reviewComments.some(matches)) return true;
+  }
+
+  return false;
 }
 
 async function getPullRequest(repository, number, token) {
@@ -478,11 +513,7 @@ export async function main() {
     return;
   }
 
-  const reviews = await listAllPages(
-    `/repos/${repository}/pulls/${prNumber}/reviews?per_page=100`,
-    token,
-  );
-  if (findKodyReviewForHead(reviews, comments, headSha)) {
+  if (await hasKodyReviewEvidence(repository, prNumber, headSha, comments, token)) {
     finishSkip("kody_already_processed_head", pr, headSha);
     return;
   }
