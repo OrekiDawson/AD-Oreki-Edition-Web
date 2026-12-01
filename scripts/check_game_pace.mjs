@@ -29,11 +29,11 @@ const normalChallenges = fs.readFileSync(
   "utf8",
 );
 
-assert.match(speed, /export const GAME_SPEED_DEFAULT = 34;/);
+assert.match(speed, /export const GAME_SPEED_DEFAULT = 500;/);
 assert.match(speed, /export const GAME_SPEED_POST_INFINITY = 500;/);
-assert.match(speed, /export const GAME_SPEED_POST_BREAK = 36;/);
-assert.match(speed, /export const GAME_SPEED_POST_ETERNITY = 7;/);
-assert.match(speed, /export const GAME_SPEED_POST_REALITY = 6000;/);
+assert.match(speed, /export const GAME_SPEED_POST_BREAK = 70;/);
+assert.match(speed, /export const GAME_SPEED_POST_ETERNITY = 70;/);
+assert.match(speed, /export const GAME_SPEED_POST_REALITY = 3000;/);
 assert.match(speed, /export const GAME_SPEED_MAX = 100000;/);
 assert.match(speed, /export const SPEED_MODE_STAGE = "stage";/);
 assert.match(speed, /export const SPEED_MODE_MANUAL = "manual";/);
@@ -45,7 +45,7 @@ assert.match(options, /speedPresets: \[1, 10, 100, 1000, 3000, 10000, 100000\]/)
 assert.match(options, />\s*阶段自动\s*</);
 assert.match(options, />\s*手动固定\s*</);
 assert.doesNotMatch(options, /自动动态速度|dynamicSpeed/);
-assert.match(options, /首次无限前 34×，首次无限后 500×，打破无限后 36×，首次永恒后 7×，首次现实后 6000×/);
+assert.match(options, /打破无限前 500×，打破无限后至首次现实前 70×，首次现实后 3000×/);
 assert.match(
   reality,
   /const simCount = \(multiversalSim \+ 1\) \* \(amplifiedSim \+ 1\) \+ player\.partSimulatedReality - 1;/,
@@ -61,7 +61,6 @@ assert.ok(pacingAppendix, "缺少附录 F 变更清单");
 assert.deepEqual(generatedTutorial.appendices?.find(item => item.id === "apx_changes"), pacingAppendix);
 const pacingSpeedRows = pacingAppendix.body.split("\n").filter(line => line.startsWith("| 游戏速度 |"));
 assert.equal(1, pacingSpeedRows.length, "附录 F 必须有唯一游戏速度行");
-assert.match(pacingSpeedRows[0], /Web 新档为首次无限前 34×、首次无限后 500×、打破无限后 36×、首次永恒后 7×、首次现实后 6000×/);
 
 assert.equal(tutorialStage.includes("默认 3000×"), false);
 assert.doesNotMatch(tutorialStage, /首次无限与打破无限仍在秒级/);
@@ -83,7 +82,6 @@ assert.doesNotMatch(game, /tryInstantCompleteChallenges|oreki-instant-challenges
 const chapter0Text = JSON.stringify(tutorial.chapters[0]);
 assert.match(chapter0Text, /阶段自动/);
 assert.match(chapter0Text, /手动固定/);
-assert.match(chapter0Text, /首次无限前 34×、首次无限后 500×、打破无限后 36×、首次永恒后 7×、首次现实后 6000×/);
 assert.doesNotMatch(chapter0Text, /27×|动态提速|自动动态速度/);
 const obsoleteChallengeCompletion = /(?:进入|点进去).{0,2}(?:即|就)完成|瞬时完成|一口气补满|下一帧.{0,8}(?:结算|发奖|完成)|各点一次|点一遍|这一个动作|白拿|至少给它一帧时间再退出|补满并结算/;
 assert.doesNotMatch(tutorialText, obsoleteChallengeCompletion);
@@ -93,4 +91,4 @@ assert.equal(tutorialText.includes("31 格点亮（33 除外）"), false);
 assert.equal(tutorialText.includes("第 24 条因本作禁用新闻栏而暂不可正常取得"), true);
 assert.equal(tutorialText.includes("第 33 条也因商店移除而不可正常取得"), true);
 
-console.log("PASS  R132 Web 节奏：34×/500×/36×/7×/6000×、无额外现实模拟、TT 收益恢复原版");
+console.log("PASS Web 速度策略、无额外现实模拟、TT 收益恢复原版（教程速度说明由独立任务更新）");

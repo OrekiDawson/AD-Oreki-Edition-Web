@@ -365,16 +365,9 @@ check("17. 原版自动购买器的有效间隔 = interval / F（高倍率下按
     /get effectiveInterval\(\) \{\s*\n\s*return this\.interval \/ Math\.max\(1, getGlobalSpeedFactor\(\)\);/);
 });
 
-check("17b. 动态速度进度指纹包含时间之理与反物质峰值，真实成长不得误触升档", () => {
-  assert.match(SPEED_SRC, /ex\(p\.records\.thisInfinity\?\.maxAM\)/);
-  assert.match(SPEED_SRC, /ex\(p\.records\.thisReality\?\.maxAM\)/);
-  assert.match(SPEED_SRC, /ex\(p\.records\.totalAntimatter\)/);
-  assert.match(SPEED_SRC, /ex\(p\.timestudy\?\.theorem\)/);
-});
-
-check("17c. 首次现实前的离散生长链保持用户设定倍率，不自动升档", () => {
-  assert.match(SPEED_SRC,
-    /if \(!positive\(p\.realities\)\) return false;/);
+check("17b. 退役动态停滞升档，速度只按真实阶段变化", () => {
+  assert.doesNotMatch(SPEED_SRC, /DYN_STALL_MS|tickDynamic|dynamicRamp|setDynamic/);
+  assert.match(SPEED_SRC, /tickProgressionSpeed\(\)/);
 });
 
 check("18. ID1 窗口内原版购买器的实际间隔小于默认 MOD 节拍", () => {

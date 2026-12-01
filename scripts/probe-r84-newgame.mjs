@@ -14,7 +14,7 @@
  * ## 口径（与 FACTS C.35 对齐，别写错）
  *
  * · 时间是 `Date.now()` 真实墙钟差，**不是**游戏内时间，也不经过任何倍率换算。
- * · 只记录「开跑为默认速度」，不宣称全程 10000×（动态升档默认开启）。
+ * · 记录当前速度及模式，阶段自动倍率随真实进度变化。
  * · `localStorage.clear()` 在首次导航到页面之后、reload 之前执行 —— 必须在同源下才有效。
  *
  * ## 用法
@@ -162,7 +162,7 @@ const SAMPLE_EXPR = `(() => {
     smDeg: (() => { try { return g.OrekiSmartStrategy && g.OrekiSmartStrategy.debugState ? g.OrekiSmartStrategy.debugState.degraded : null; } catch { return null; } })(),
     smErr: (() => { try { return g.OrekiSmartStrategy && g.OrekiSmartStrategy.debugState ? g.OrekiSmartStrategy.debugState.lastError : null; } catch { return null; } })(),
     speed: (() => { try { return g.GameSpeed ? g.GameSpeed.current : null; } catch { return null; } })(),
-    spdDyn: (() => { try { return g.OrekiGameSpeed ? g.OrekiGameSpeed.dynamicEnabled : null; } catch { return null; } })(),
+    speedMode: (() => { try { return g.GameSpeed ? g.GameSpeed.mode : null; } catch { return null; } })(),
   };
   try {
     const d = g.OrekiEndgameAutomation && g.OrekiEndgameAutomation.debugState;
