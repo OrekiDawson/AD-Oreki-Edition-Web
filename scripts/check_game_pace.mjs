@@ -39,7 +39,7 @@ assert.match(speed, /export const SPEED_MODE_STAGE = "stage";/);
 assert.match(speed, /export const SPEED_MODE_MANUAL = "manual";/);
 assert.match(speed, /get isStageManaged\(\) \{ return speedMode === SPEED_MODE_STAGE; \}/);
 assert.match(speed, /tickProgressionSpeed\(\)/);
-assert.match(speed, /progressionStageForState\(p\.break === true, p\.realities, p\.eternities, p\.infinities\)/);
+assert.match(speed, /progressionStageForState\(p\.break === true, p\.realities, p\.eternities, p\.infinities,\s*p\.dimensionBoosts, p\.galaxies\)/);
 assert.doesNotMatch(speed, /DYN_STALL_MS|tickDynamic|dynamicRamp|setDynamic/);
 assert.match(options, /speedPresets: \[1, 10, 100, 1000, 3000, 10000, 100000\]/);
 assert.match(options, />\s*阶段自动\s*</);

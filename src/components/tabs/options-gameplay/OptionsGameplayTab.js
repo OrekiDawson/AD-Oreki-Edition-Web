@@ -76,7 +76,7 @@ export default {
       return "独立保存在浏览器本地：重置或导入存档都不会改变倍率";
     },
     speedStageHint() {
-      return `阶段自动：首次无限前 ${GameSpeed.defaultFactor}×，首次无限后 ${GameSpeed.postInfinityFactor}×，打破无限后 ${GameSpeed.postBreakFactor}×，首次永恒后 ${GameSpeed.postEternityFactor}×，首次现实后 ${GameSpeed.postRealityFactor}×；恢复默认会按当前真实状态立即重算`;
+      return `阶段自动：首次维度提升前 ${GameSpeed.defaultFactor}×，首次维度提升后 ${GameSpeed.postFirstBoostFactor}×，首次无限后 ${GameSpeed.postInfinityFactor}×，打破无限后 ${GameSpeed.postBreakFactor}×，首次永恒后 ${GameSpeed.postEternityFactor}×，首次现实后 ${GameSpeed.postRealityFactor}×；恢复默认会按当前真实状态立即重算`;
     },
     sliderPropsOfflineTicks() {
       return {

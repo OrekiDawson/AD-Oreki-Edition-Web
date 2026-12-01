@@ -25,6 +25,7 @@ export const SPEED_MODE_STAGE = "stage";
 export const SPEED_MODE_MANUAL = "manual";
 
 export const GAME_SPEED_DEFAULT = 32;
+export const GAME_SPEED_POST_FIRST_BOOST = 40;
 export const GAME_SPEED_POST_INFINITY = 500;
 export const GAME_SPEED_POST_BREAK = 40;
 export const GAME_SPEED_POST_ETERNITY = 7;
@@ -108,14 +109,16 @@ function readStoredMode() {
   return raw === SPEED_MODE_STAGE || raw === SPEED_MODE_MANUAL ? raw : null;
 }
 
-function progressionStageForState(broken, realities, eternities, infinities) {
+function progressionStageForState(broken, realities, eternities, infinities, boosts, galaxies) {
   if (positive(realities)) return "post-reality";
   if (positive(eternities)) return "post-eternity";
   if (broken === true) return "post-break";
-  return positive(infinities) ? "post-infinity" : "pre-infinity";
+  if (positive(infinities)) return "post-infinity";
+  return positive(boosts) || positive(galaxies) ? "post-first-boost" : "pre-infinity";
 }
 
 function progressionSpeedForStage(stage) {
+  if (stage === "post-first-boost") return GAME_SPEED_POST_FIRST_BOOST;
   if (stage === "post-reality") return GAME_SPEED_POST_REALITY;
   if (stage === "post-eternity") return GAME_SPEED_POST_ETERNITY;
   if (stage === "post-break") return GAME_SPEED_POST_BREAK;
@@ -125,13 +128,14 @@ function progressionSpeedForStage(stage) {
 function progressionStageForPlayer() {
   const p = target_player();
   return p
-    ? progressionStageForState(p.break === true, p.realities, p.eternities, p.infinities)
+    ? progressionStageForState(p.break === true, p.realities, p.eternities, p.infinities,
+      p.dimensionBoosts, p.galaxies)
     : "pre-infinity";
 }
 
-export function progressionSpeedForState(broken, realities, eternities, infinities) {
+export function progressionSpeedForState(broken, realities, eternities, infinities, boosts, galaxies) {
   return progressionSpeedForStage(
-    progressionStageForState(broken, realities, eternities, infinities),
+    progressionStageForState(broken, realities, eternities, infinities, boosts, galaxies),
   );
 }
 
@@ -210,6 +214,7 @@ export const GameSpeed = {
   get min() { return GAME_SPEED_MIN; },
   get max() { return GAME_SPEED_MAX; },
   get defaultFactor() { return GAME_SPEED_DEFAULT; },
+  get postFirstBoostFactor() { return GAME_SPEED_POST_FIRST_BOOST; },
   get postInfinityFactor() { return GAME_SPEED_POST_INFINITY; },
   get postBreakFactor() { return GAME_SPEED_POST_BREAK; },
   get postEternityFactor() { return GAME_SPEED_POST_ETERNITY; },
@@ -266,7 +271,8 @@ export const GameSpeed = {
     if (speedMode !== SPEED_MODE_STAGE || simulationToken !== null) return false;
     const p = target_player();
     if (!p) return false;
-    const stage = progressionStageForState(p.break === true, p.realities, p.eternities, p.infinities);
+    const stage = progressionStageForState(p.break === true, p.realities, p.eternities, p.infinities,
+      p.dimensionBoosts, p.galaxies);
     if (stage === lastProgressionStage) return false;
     lastProgressionStage = stage;
     const next = progressionSpeedForStage(stage);
