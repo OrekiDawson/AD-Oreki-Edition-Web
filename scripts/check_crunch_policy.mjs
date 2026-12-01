@@ -169,7 +169,10 @@ function makeHarness(over = {}) {
   const context = vm.createContext(sandbox);
   vm.runInContext(policyClassSource(), context, { filename: POLICY_PATH });
   const policy = context.__OrekiCrunchPolicy;
-  return { cfg, clock, logs, policy, decide: () => policy.decide() };
+  return {
+    cfg, clock, logs, policy, decide: () => policy.decide(),
+    replacePlayer: () => { sandbox.player = Object.defineProperties({}, Object.getOwnPropertyDescriptors(sandbox.player)); },
+  };
 }
 
 // ---------------------------------------------------------------- willInfinity 接入
@@ -218,6 +221,24 @@ function runWillInfinity(instance, env) {
 
 // ---------------------------------------------------------------- 断言集合
 export function runCrunchPolicyChecks(check) {
+  {
+    const h = makeHarness({ eternityPointsExponent: 1, gainedExponent: 5, ipExponent: 5 });
+    h.decide();
+    h.clock.t = 60000;
+    const firstCycle = h.decide();
+    h.clock.t = 60001;
+    const sameSave = h.decide();
+    h.replacePlayer();
+    const switched = h.decide();
+    h.clock.t = 120000;
+    const before = h.decide();
+    h.clock.t = 120001;
+    const nextCycle = h.decide();
+    check("换档：重置自适应窗口和周期，未换档时保留窗口",
+      firstCycle.reason === "eternity-cycle" && sameSave.reason === "eternity-grow" &&
+      switched.reason === "eternity-grow" && before.reason === "eternity-grow" &&
+      nextCycle.reason === "eternity-cycle", JSON.stringify([firstCycle, sameSave, switched, before, nextCycle]));
+  }
   const d = decision => `${decision.allow}:${decision.reason}`;
 
   // ============================================================ 一、静态：规则与数值口径
@@ -248,7 +269,7 @@ export function runCrunchPolicyChecks(check) {
       POLICY_SRC.indexOf("PlayerProgress.infinityUnlocked()") &&
     POLICY_SRC.indexOf("PlayerProgress.infinityUnlocked()") < POLICY_SRC.indexOf("player.break") &&
     POLICY_SRC.indexOf("player.break") < POLICY_SRC.indexOf("this.isInEternityLayer()") &&
-    POLICY_SRC.indexOf("this.isInEternityLayer()") < POLICY_SRC.indexOf("Player.canEternity"));
+    POLICY_SRC.indexOf("this.isInEternityLayer()") < POLICY_SRC.indexOf("if (Player.canEternity) return"));
 
   check("静态：永恒层不再无条件放行（post-eternity 移除，改为 eternity-ip-jump / eternity-grow）",
     !POLICY_SRC.includes('"post-eternity"') &&
@@ -258,8 +279,9 @@ export function runCrunchPolicyChecks(check) {
     /ETERNITY_GROW_WAIT_LIMIT_MS\s*=\s*600000/.test(POLICY_SRC) &&
     POLICY_SRC.includes('this.waitWithin("eternity-grow", ETERNITY_GROW_WAIT_LIMIT_MS)'));
 
-  check("静态：永恒层有 30 秒周期结算（ETERNITY_CYCLE_MS = 30000，reason eternity-cycle，排在 ip-jump 之后、grow 等待之前）",
-    /ETERNITY_CYCLE_MS\s*=\s*30000/.test(POLICY_SRC) &&
+  check("静态：永恒层周期从 60 秒自适应增长，周期结算排在 ip-jump 之后、grow 等待之前",
+    /ETERNITY_GROW_START_MS\s*=\s*60000/.test(POLICY_SRC) &&
+    /ETERNITY_GROW_MAX_MS\s*=\s*1800000/.test(POLICY_SRC) &&
     POLICY_SRC.includes('return { allow: true, reason: "eternity-cycle" }') &&
     POLICY_SRC.indexOf('reason: "eternity-ip-jump"') <
       POLICY_SRC.indexOf('reason: "eternity-cycle"') &&
@@ -356,23 +378,23 @@ export function runCrunchPolicyChecks(check) {
     // 放行后重新计时、下一个窗口再次放行。
     const h = makeHarness({ eternityPointsExponent: 1, gainedExponent: 5, ipExponent: 5 });
     const first = h.decide();          // t=0：初始化周期计时，未满 30s → eternity-grow
-    h.clock.t = 29999;
+    h.clock.t = 59999;
     const beforeCycle = h.decide();
-    h.clock.t = 30000;
+    h.clock.t = 60000;
     const atCycle = h.decide();
     const afterCycle = h.decide();
-    h.clock.t = 59999;
+    h.clock.t = 179999;
     const secondBefore = h.decide();
-    h.clock.t = 60000;
+    h.clock.t = 180000;
     const secondAt = h.decide();
-    check("周期：永恒层未满 30 秒 → 不放行（eternity-grow）",
+    check("周期：永恒层未满 60 秒 → 不放行（eternity-grow）",
       first.allow === false && first.reason === "eternity-grow" &&
       beforeCycle.allow === false && beforeCycle.reason === "eternity-grow", d(beforeCycle));
-    check("周期：满 30000 ms → 放行 eternity-cycle",
+    check("周期：满 60000 ms → 放行 eternity-cycle",
       atCycle.allow === true && atCycle.reason === "eternity-cycle", d(atCycle));
     check("周期：放行后重新计时（不会连续放行）",
       afterCycle.allow === false && afterCycle.reason === "eternity-grow", d(afterCycle));
-    check("周期：下一个 30 秒窗口再次放行（59999 阻止 / 60000 放行）",
+    check("周期：收益未翻倍后增长至 120 秒窗口",
       secondBefore.allow === false && secondAt.allow === true &&
       secondAt.reason === "eternity-cycle", `${d(secondBefore)} / ${d(secondAt)}`);
   }
@@ -394,11 +416,11 @@ export function runCrunchPolicyChecks(check) {
     h.cfg.gainedExponent = 6;
     const jump = h.decide();           // t=20000 ip-jump → 周期重置到 20000
     h.cfg.gainedExponent = 5;
-    h.clock.t = 49999;
+    h.clock.t = 79999;
     const before = h.decide();         // 距 20000 为 29999 < 30000 → 仍 eternity-grow
-    h.clock.t = 50000;
+    h.clock.t = 80000;
     const at = h.decide();             // 距 20000 满 30 秒 → eternity-cycle
-    check("周期：ip-jump 会重置周期计时（20 s 处结算后重新等 30 s）",
+    check("周期：ip-jump 会重置周期计时（20 s 处结算后重新等 60 s）",
       jump.reason === "eternity-ip-jump" &&
       before.allow === false && before.reason === "eternity-grow" &&
       at.allow === true && at.reason === "eternity-cycle",

@@ -140,6 +140,24 @@ const RELEASE_HOLD_MS = 15000;
  */
 let epHighGrowStartedAt = null;
 let epHighGrowBaseMaxAMLog10 = null;
+let policyPlayer = null;
+
+function resetForPlayer(currentPlayer) {
+  if (currentPlayer === policyPlayer) return;
+  policyPlayer = currentPlayer;
+  eternityGrowMs = ETERNITY_GROW_START_MS;
+  lastCycleIpLog10 = null;
+  lastEternityCycleAt = null;
+  waitStartedAt = null;
+  epHighGrowStartedAt = null;
+  epHighGrowBaseMaxAMLog10 = null;
+  lastKey = null;
+  pendingRelease = null;
+  frameDecision = null;
+  frameDecisionAt = 0;
+  frameDecisionSaveId = null;
+  frameDecisionMarker = null;
+}
 
 /** 进入「EP 高位压坍缩」窗口的最低 EP 指数（e3000）。 */
 const EP_HIGH_GROW_MIN_EXPONENT = 3000;
@@ -241,6 +259,7 @@ export class OrekiCrunchPolicy {
   }
 
   static decide() {
+    resetForPlayer(typeof player === "undefined" ? null : player);
     const now = monotonicNowMs();
     const saveId = readSaveId();
     const currentMarker = readCrunchMarker();
