@@ -12,7 +12,7 @@ async function expectedCurrentStage(page) {
   if (state.realities) return 6000;
   if (state.eternities) return 7;
   if (state.broken) return 40;
-  if (state.infinities) return 400;
+  if (state.infinities) return 420;
   return state.boosts || state.galaxies ? 40 : 32;
 }
 
@@ -95,7 +95,7 @@ test("stage speed follows real progression and manual mode stays fixed", async (
   expect(stageInputs).toEqual({
     fresh: 32,
     postBoost: 40,
-    postInfinity: 400,
+    postInfinity: 420,
     postBreak: 40,
     postEternity: 7,
     postReality: 6000,
