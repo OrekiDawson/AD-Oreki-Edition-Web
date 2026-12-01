@@ -1,16 +1,24 @@
-name: 申请已批准的 Web Pages 部署
+name: Web 正式交付
+run-name: Web CD ${{ github.event.workflow_run.head_sha || inputs.approved_sha }}
 
 'on':
+  workflow_run:
+    workflows: [Web 持续集成]
+    branches: [main]
+    types: [completed]
   workflow_dispatch:
     inputs:
       approved_sha:
-        description: Exact immutable main commit SHA approved for production
+        description: 已验收的当前 Web main SHA
         required: true
         type: string
 
 permissions:
   contents: read
   actions: read
+  checks: read
+  issues: read
+  pull-requests: read
 
 concurrency:
   group: oreki-web-production-request
@@ -18,89 +26,145 @@ concurrency:
 
 jobs:
   gate:
-    name: 复用精确源码 commit 的成功 Web CI
-    if: github.ref == 'refs/heads/main'
+    name: 验证精确的主干 CI 与发布资格
+    if: >-
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
+      sha: ${{ steps.ci.outputs.sha }}
       ci_run_id: ${{ steps.ci.outputs.ci_run_id }}
+      version: ${{ steps.acceptance.outputs.version }}
+      ready: ${{ steps.acceptance.outputs.ready }}
     steps:
-      - name: 验证选定的 main SHA 与实际检出内容
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          ref: ${{ inputs.approved_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || inputs.approved_sha }}
+          fetch-depth: 0
           persist-credentials: false
-      - name: 对照源码检查已批准 SHA
+      - name: 验证本次精确 CI Run 和当前主干
+        id: ci
         env:
-          APPROVED_SHA: ${{ inputs.approved_sha }}
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha || inputs.approved_sha }}
+          TRIGGER_RUN: ${{ github.event.workflow_run.id }}
         run: |
           set -euo pipefail
-          [[ "$APPROVED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-          actual="$(git rev-parse HEAD)"
-          [[ "$actual" == "$APPROVED_SHA" && "$actual" == "$GITHUB_SHA" ]] || {
-            echo "::error::FAIL：选定源码版本与当前 main SHA 不一致"
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
+          [[ "$(git rev-parse HEAD)" == "$SHA" ]]
+          [[ "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)" == "$SHA" ]] || {
+            echo '::error::BLOCKED：候选已被更新的主干提交取代'
             exit 1
           }
-      - name: 要求 Node.js 与移动端 Chromium CI 均成功
-        id: ci
+          if [[ -z "$TRIGGER_RUN" ]]; then
+            TRIGGER_RUN="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&event=push&branch=main" \
+              --jq '[.workflow_runs[] | select(.conclusion == "success")][0].id // empty')"
+          fi
+          [[ "$TRIGGER_RUN" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TRIGGER_RUN" | jq -e --arg sha "$SHA" --arg repo "$GITHUB_REPOSITORY" '
+            .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and
+            .event == "push" and .path == ".github/workflows/ci.yml" and .conclusion == "success"
+          ' >/dev/null
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TRIGGER_RUN/jobs?per_page=100" | jq -e '
+            [.jobs[] | select(.conclusion == "success") | .name] |
+            index("Node checks") != null and index("Mobile Chromium smoke") != null
+          ' >/dev/null
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "ci_run_id=$TRIGGER_RUN" >> "$GITHUB_OUTPUT"
+      - name: 验证五项游戏验收与受测代码一致
+        id: acceptance
+        run: bash scripts/check_web_release_acceptance.sh
+      - name: 核验实际合并内容对应的 Kody 审查
+        if: steps.acceptance.outputs.ready == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          runs="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&event=push&per_page=100")"
-          ci_run="$(echo "$runs" | jq -r --arg sha "$GITHUB_SHA" \
-            '[.workflow_runs[] | select(.head_sha == $sha and .head_branch == "main" and .status == "completed" and .conclusion == "success")] | first | .id // empty')"
-          [[ "$ci_run" =~ ^[0-9]+$ ]] || { echo "::error::FAIL：找不到精确 SHA 对应的成功 Push CI"; exit 1; }
-          jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$ci_run/jobs?per_page=100")"
-          echo "$jobs" | jq -e '[.jobs[] | select(.name=="Node checks" and .conclusion=="success")] | length == 1' >/dev/null
-          echo "$jobs" | jq -e '[.jobs[] | select(.name=="Mobile Chromium smoke" and .conclusion=="success")] | length == 1' >/dev/null
-          echo "ci_run_id=$ci_run" >> "$GITHUB_OUTPUT"
-          echo "::notice::Reusing CI $ci_run for Web $GITHUB_SHA; no duplicate Playwright run"
-          {
-            echo '### Web Pages 部署请求门禁'
-            echo ''
-            echo "- 源码 SHA: \`$GITHUB_SHA\`"
-            echo "- 复用的成功 Web CI Run: \`$ci_run\`"
-            echo '- 下一步: dispatch 至 Pages 的 deploy-approved-web.yml；线上验收需在 Pages 工作流完成后核对 deployment.json 与移动端行为（NOT RUN，尚未完成）'
-          } >> "$GITHUB_STEP_SUMMARY"
-
-  dispatch:
-    name: 将不可变 Web 源码发送至官方 Pages Artifact 工作流
-    needs: gate
-    runs-on: ubuntu-latest
-    environment: web-production
-    timeout-minutes: 10
-    steps:
-      - name: 检查 Pages Actions 权限范围
-        env:
-          PAGES_DEPLOY_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN }}
-        run: |
-          test -n "$PAGES_DEPLOY_TOKEN" || {
-            echo "::error::BLOCKED：请在 web-production 环境设置 Pages Actions:write 凭据"
+          merge="$(git rev-parse HEAD)"
+          pulls="$(gh api "repos/$GITHUB_REPOSITORY/commits/$merge/pulls?per_page=100")"
+          pr="$(jq -cer --arg merge "$merge" '
+            [.[] | select(.base.ref == "main" and .merged_at != null and .merge_commit_sha == $merge)] |
+            select(length == 1) | .[0] | {number, head: .head.sha}
+          ' <<< "$pulls")"
+          reviewed="$(jq -r .head <<< "$pr")"
+          number="$(jq -r .number <<< "$pr")"
+          [[ "$reviewed" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags origin "$reviewed"
+          [[ "$(git rev-parse "$reviewed^{tree}")" == "$(git rev-parse 'HEAD^{tree}')" ]] || {
+            echo '::error::BLOCKED：实际合并树与已审查 HEAD 不同，需复核审查适用性'
             exit 1
           }
-      - name: 触发已验证 Web commit，不使用浮动分支
+          gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$reviewed/check-runs?check_name=Kody%20Review%20Gate&filter=all&per_page=100" |
+            jq -e --arg sha "$reviewed" '
+              [.[].check_runs[] | select(.app.id == 15368 and .name == "Kody Review Gate" and .head_sha == $sha)] |
+              max_by(.id) | .status == "completed" and .conclusion == "success"
+            ' >/dev/null || {
+              echo '::error::BLOCKED：受审 HEAD 缺少成功的独立 Kody Review Gate'
+              exit 1
+            }
+          bash scripts/check_kody_review.sh "$reviewed" "$number"
+
+  dispatch:
+    name: 发起并等待本次 Pages 交付
+    needs: gate
+    if: needs.gate.outputs.ready == 'true'
+    runs-on: ubuntu-latest
+    environment: web-production
+    timeout-minutes: 40
+    steps:
+      - name: 生成 Pages 短期凭据
+        id: pages_token
+        if: vars.WEB_PAGES_CD_APP_ID != ''
+        uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2
+        with:
+          app-id: ${{ vars.WEB_PAGES_CD_APP_ID }}
+          private-key: ${{ secrets.WEB_PAGES_CD_APP_PRIVATE_KEY }}
+          owner: OrekiDawson
+          repositories: OrekiDawson.github.io
+          permission-actions: read
+          permission-contents: write
+      - name: 发送授权事件并跟踪精确 Pages Run
         env:
-          GH_TOKEN: ${{ secrets.PAGES_DEPLOY_TOKEN }}
-          APPROVED_SHA: ${{ inputs.approved_sha }}
+          GH_TOKEN: ${{ steps.pages_token.outputs.token }}
+          SHA: ${{ needs.gate.outputs.sha }}
           CI_RUN: ${{ needs.gate.outputs.ci_run_id }}
+          VERSION: ${{ needs.gate.outputs.version }}
+          PAGES_REPO: OrekiDawson/OrekiDawson.github.io
         run: |
           set -euo pipefail
-          [[ "$APPROVED_SHA" == "$GITHUB_SHA" ]] || exit 1
-          gh api -X POST "repos/OrekiDawson/OrekiDawson.github.io/actions/workflows/deploy-approved-web.yml/dispatches" \
-            -f ref=main \
-            -f "inputs[approved_sha]=$APPROVED_SHA" \
-            -f "inputs[web_ci_run_id]=$CI_RUN"
-          echo "::notice::PASS：已为 Web SHA $APPROVED_SHA / CI $CI_RUN 请求 Pages 部署"
-          echo "::notice::NOT RUN：本工作流仅发起请求，官方 Pages 工作流仍需独立通过"
-          {
-            echo '### Pages 部署请求已发送'
-            echo ''
-            echo "- Web SHA: \`$APPROVED_SHA\`"
-            echo "- Web CI Run: \`$CI_RUN\`"
-            echo '- Pages 工作流: deploy-approved-web.yml（ref=main）'
-            echo '- 线上验收: 待 Pages 工作流完成后核对 deployment.json 与 Android Chrome 实际行为（NOT RUN）'
-          } >> "$GITHUB_STEP_SUMMARY"
-          # 尽力查询刚触发的 Pages Run，仅作可观测性；查询失败不影响已发送的部署请求。
-          pages_run_url="$(gh api "repos/OrekiDawson/OrekiDawson.github.io/actions/workflows/deploy-approved-web.yml/runs?per_page=1" --jq '.workflow_runs[0].html_url // empty' 2>/dev/null || true)"
-          if [[ -n "$pages_run_url" ]]; then echo "- Pages Run: $pages_run_url" >> "$GITHUB_STEP_SUMMARY"; fi
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo '::error::BLOCKED：web-production 未配置有 Pages 分发权限的发布 App'
+            exit 1
+          fi
+          request="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          title="Web release $request"
+          jq -n --arg sha "$SHA" --arg ci "$CI_RUN" --arg version "$VERSION" --arg request "$request" \
+            '{event_type:"approved-web-deployment",client_payload:{approved_sha:$sha,web_ci_run_id:$ci,mod_version:$version,request_id:$request}}' |
+            gh api -X POST "repos/$PAGES_REPO/dispatches" --input -
+          printf '### CI PASS · Pages 请求已发送\n\n- Web %s · CI %s\n- 请求 %s\n' "$SHA" "$CI_RUN" "$request" >> "$GITHUB_STEP_SUMMARY"
+          pages_run=''
+          for attempt in $(seq 1 60); do
+            if response="$(gh api "repos/$PAGES_REPO/actions/workflows/deploy-approved-web.yml/runs?branch=main&event=repository_dispatch&per_page=50")"; then
+              pages_run="$(jq -er --arg title "$title" '[.workflow_runs[] | select(.display_title == $title)] | select(length == 1) | .[0].id' <<< "$response")" && break
+            fi
+            sleep 5
+          done
+          [[ "$pages_run" =~ ^[0-9]+$ ]] || { echo '::error::BLOCKED：未能关联本次 Pages Run'; exit 1; }
+          echo "- [Pages Run $pages_run](https://github.com/$PAGES_REPO/actions/runs/$pages_run)" >> "$GITHUB_STEP_SUMMARY"
+          gh run watch "$pages_run" --repo "$PAGES_REPO" --interval 15
+          pages_attempt="$(gh api "repos/$PAGES_REPO/actions/runs/$pages_run" --jq .run_attempt)"
+          [[ "$pages_attempt" =~ ^[0-9]+$ ]]
+          gh run download "$pages_run" --repo "$PAGES_REPO" --name "pages-delivery-receipt-$pages_attempt" --dir "$RUNNER_TEMP/pages-receipt"
+          receipt="$RUNNER_TEMP/pages-receipt/pages-delivery-receipt.json"
+          jq -e --arg request "$request" --arg sha "$SHA" --arg ci "$CI_RUN" --arg version "$VERSION" --arg run "$pages_run" --arg attempt "$pages_attempt" '
+            .request_id == $request and .web_sha == $sha and .web_ci_run_id == $ci and
+            .version == $version and .pages_run_id == $run and .pages_run_attempt == $attempt and .ci_status == "PASS"
+          ' "$receipt" >/dev/null
+          if ! jq -e '.cd_status == "PASS"' "$receipt" >/dev/null; then
+            status="$(jq -r '.cd_status' "$receipt")"
+            printf '%s\n' "- CD $status · 详见本次 Pages 交付回执" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
+          echo '- CD PASS · 已核对本次 Pages 线上验收回执' >> "$GITHUB_STEP_SUMMARY"

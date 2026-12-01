@@ -1232,6 +1232,12 @@ try {
   };
 
   setup({ canEternity: false });
+  player.records.bestEternity = { time: Number.MAX_VALUE, realTime: Number.MAX_VALUE };
+  player.records.recentEternities = Array.from(
+    { length: 10 },
+    () => [Number.MAX_VALUE, Number.MAX_VALUE, 0, 0, "", 0],
+  );
+  check("原版空白永恒记录不算历史", A._everEternitied() === false);
   check("未达到原版资格时首次永恒不结算",
     A.tickEternity() === false && env.eternityCalls.length === 0);
   env.canEternity = true;

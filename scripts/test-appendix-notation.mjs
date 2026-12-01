@@ -29,7 +29,7 @@ function check(name, ok, detail = "") {
 check("附录 C 给出 `1.23e1.00e9` 两层指数示例", body.includes("1.23e1.00e9"));
 check("附录 C 给出对数记数法的 `e1.00e9` 形态", body.includes("e1.00e9"));
 check("附录 C 不再给出 `ee15.955` 旧错误示例", !body.includes("ee15.955"));
-check("附录 C 不把 `ee` 前缀当成本作写法", !/没有.*以 `ee` 开头/.test(body) ? false : true);
+check("附录 C 不把 `ee` 前缀当成本作写法", !/`ee[\d.]+`/.test(body));
 
 // 2) 工程记数法示例必须数值相等
 const eng = /`12\.3e45`/.test(body) && /`1\.23e46`/.test(body);

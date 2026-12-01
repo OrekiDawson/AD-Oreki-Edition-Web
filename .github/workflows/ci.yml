@@ -98,8 +98,11 @@ jobs:
           node scripts/tests/test_review_context.mjs
           node scripts/tests/test_audit_quota.mjs
           node scripts/tests/test_publish_review.mjs
+          bash scripts/tests/test_kody_review_receipt.sh
       - name: 保护 Web 生产部署精确源码
-        run: node scripts/check_deploy_workflow.mjs
+        run: |
+          node scripts/check_deploy_workflow.mjs
+          bash -n scripts/check_web_release_acceptance.sh
       # Source JSON, generated tutorial, and player-visible terminology are
       # release-critical. The latest real CI already passed all 2189 checks.
       - name: 检查教程源、生成模块和术语契约
