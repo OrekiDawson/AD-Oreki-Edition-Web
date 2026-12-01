@@ -2013,11 +2013,12 @@
       "headSha": "9ef94124909f02a9770370f082d8428b2b7958db",
       "source": "automated_trigger",
       "date": "2026-12-02",
-      "status": "reserved",
-      "commentId": "",
-      "commentUrl": "",
+      "status": "posted",
+      "commentId": "7326564847",
+      "commentUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/pull/164#issuecomment-7326564847",
       "reservedAt": "2026-12-01T21:38:21.863Z",
-      "updatedAt": "2026-12-01T21:38:21.863Z"
+      "updatedAt": "2026-12-01T21:38:21.863Z",
+      "createdAt": "2026-12-01T21:38:27.000Z"
     }
   ]
 }
