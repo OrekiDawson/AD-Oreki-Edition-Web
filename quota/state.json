@@ -2030,12 +2030,14 @@
       "headSha": "23e22eae8c087f102986a68e2305f2e951b82590",
       "source": "automated_trigger",
       "date": "2026-12-02",
-      "status": "posted",
+      "status": "skipped",
       "commentId": "7327060655",
       "commentUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/pull/163#issuecomment-7327060655",
       "reservedAt": "2026-12-01T21:57:04.242Z",
-      "updatedAt": "2026-12-01T21:57:04.242Z",
-      "createdAt": "2026-12-01T21:57:21.000Z"
+      "updatedAt": "2026-12-01T21:57:27.000Z",
+      "createdAt": "2026-12-01T21:57:21.000Z",
+      "skipCheckRunId": "143026456788",
+      "skipCheckUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/runs/143026456788"
     }
   ]
 }
