@@ -1,5 +1,22 @@
 import { test, expect } from "@playwright/test";
 
+async function expectedCurrentStage(page) {
+  const state = await page.evaluate(() => ({
+    broken: player.break === true,
+    realities: player.realities > 0,
+    eternities: player.eternities.gt(0),
+    infinities: player.infinities.gt(0),
+    boosts: player.dimensionBoosts > 0,
+    galaxies: player.galaxies > 0,
+  }));
+  if (state.realities) return 6000;
+  if (state.eternities) return 7;
+  if (state.broken) return 40;
+  if (state.infinities) return 400;
+  return state.boosts || state.galaxies ? 40 : 32;
+}
+
+
 // This is a genuine mobile Chromium boot test, NOT a full stage/save/completion test.
 // Stage, autobuyer and persistence changes still require scoped Playwright acceptance.
 test("fresh mobile session boots the real game without JS exceptions", async ({ page }) => {
@@ -52,22 +69,23 @@ test("stage speed follows real progression and manual mode stays fixed", async (
     manualKey: localStorage.getItem("oreki-game-speed-manual"),
   }));
   await expect.poll(speed).toEqual({
-    factor: 48,
+    factor: 32,
     mode: "stage",
     managed: true,
     dynamicApi: "undefined",
     modeKey: "stage",
-    manualKey: "48",
+    manualKey: "32",
   });
   await expect(page.getByRole("button", { name: "阶段自动", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "手动固定", exact: true })).toBeVisible();
-  await expect(page.locator(".c-oreki-speed__hint").filter({ hasText: "首次无限前 48×" }))
+  await expect(page.locator(".c-oreki-speed__hint").filter({ hasText: "首次维度提升前 32×" }))
     .toBeVisible();
 
   const stageInputs = await page.evaluate(async () => {
     const module = await import("/src/core/speed-config.js");
     return {
       fresh: module.progressionSpeedForState(false, 0, 0, 0),
+      postBoost: module.progressionSpeedForState(false, 0, 0, 0, 1, 0),
       postInfinity: module.progressionSpeedForState(false, 0, 0, { gt: () => true }),
       postBreak: module.progressionSpeedForState(true, 0, 0, { gt: () => true }),
       postEternity: module.progressionSpeedForState(true, 0, { gt: () => true }, { gt: () => true }),
@@ -75,8 +93,9 @@ test("stage speed follows real progression and manual mode stays fixed", async (
     };
   });
   expect(stageInputs).toEqual({
-    fresh: 48,
-    postInfinity: 500,
+    fresh: 32,
+    postBoost: 40,
+    postInfinity: 400,
     postBreak: 40,
     postEternity: 7,
     postReality: 6000,
@@ -109,7 +128,7 @@ test("stage speed follows real progression and manual mode stays fixed", async (
   await expect.poll(() => page.evaluate(() => ({
     factor: GameSpeed.factor,
     mode: GameSpeed.mode,
-  }))).toEqual({ factor: 48, mode: "stage" });
+  }))).toEqual({ factor: await expectedCurrentStage(page), mode: "stage" });
 
   await page.getByRole("button", { name: "手动固定", exact: true }).click();
   await expect.poll(() => page.evaluate(() => ({
@@ -155,7 +174,7 @@ test("legacy speed configuration migrates and save import does not overwrite spe
     mode: GameSpeed.mode,
     factor: GameSpeed.factor,
     manual: localStorage.getItem("oreki-game-speed-manual"),
-  }))).toEqual({ mode: "stage", factor: 48, manual: "2400" });
+  }))).toEqual({ mode: "stage", factor: await expectedCurrentStage(page), manual: "2400" });
 
   await page.evaluate(() => GameSpeed.set(1));
   await expect.poll(() => page.evaluate(() => GameSpeed.factor)).toBe(1);
