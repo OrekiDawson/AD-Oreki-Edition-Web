@@ -2130,11 +2130,12 @@
       "headSha": "be6f1e6324fdbd220ed8d28bd877fd6d0c6dd7b2",
       "source": "automated_trigger",
       "date": "2026-12-02",
-      "status": "reserved",
-      "commentId": "",
-      "commentUrl": "",
+      "status": "posted",
+      "commentId": "7331993397",
+      "commentUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/pull/165#issuecomment-7331993397",
       "reservedAt": "2026-12-02T01:41:28.285Z",
-      "updatedAt": "2026-12-02T01:41:28.285Z"
+      "updatedAt": "2026-12-02T01:41:28.285Z",
+      "createdAt": "2026-12-02T01:41:31.000Z"
     }
   ]
 }
