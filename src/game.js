@@ -851,6 +851,7 @@ export function realTimeMechanics(realDiff) {
 export function gameLoop(passDiff, options = {}) {
   PerformanceStats.start("Frame Time");
   PerformanceStats.start("Game Update");
+  OrekiEternityAutomation.beginCrunchFrame();
 
   // [PR #57 review] 每帧重置大坍缩决策缓存：原生自动器与本文件的托管层在同一帧
   // 各自调用 decide()，必须共享同一份决策（一次性 release 不能被第二次调用覆盖）。

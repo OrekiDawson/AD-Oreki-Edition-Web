@@ -1378,6 +1378,27 @@ try {
   reset();
 }
 
+// 帧间坍缩不应被误判为当前帧的坍缩；真实同帧仍受保护。
+{
+  env.infinities = 100;
+  A._crunchSkipStreak = 0;
+  A._crunchSkipFrames = 0;
+  A.beginCrunchFrame();
+  env.infinities = 101;
+  check("本帧坍缩后永恒跳过", A._justCrunchedFrame() === true);
+  env.infinities = 140;
+  A.beginCrunchFrame();
+  check("此前帧坍缩不挡本帧永恒", A._justCrunchedFrame() === false);
+  for (let i = 0; i < 2; i++) {
+    A.beginCrunchFrame();
+    env.infinities++;
+    check("连续真实同帧坍缩仍保护", A._justCrunchedFrame() === true);
+  }
+  A.beginCrunchFrame();
+  env.infinities++;
+  check("连续三次真实同帧坍缩保留防饥饿兜底", A._justCrunchedFrame() === false);
+}
+
 // ---------------- 汇总 ----------------
 {
   reset();

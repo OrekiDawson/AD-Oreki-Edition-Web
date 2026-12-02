@@ -920,23 +920,28 @@ export const OrekiEternityAutomation = {
   },
 
   /**
-   * [R97 P0 对齐 Android] 同帧大坍缩观测：用 `Currency.infinities` 的整数令牌变化
-   * 识别「刚刚发生过一次大坍缩」，并只跳过该帧一次。Android 侧对应
-   * `detectResetGenerations()` + `crunchSkipFrames`；Web 长期缺失此保护，
-   * 会出现「大坍缩后同帧立刻永恒」。
+   * 每个游戏帧开始时记录无限次数，仅当本帧内发生坍缩才应用保护。
+   * 永恒任务可能隔多个调度拍才运行，因此不能与上次任务调用的值比较。
    */
+  beginCrunchFrame() {
+    try {
+      const token = Currency.infinities.value.toNumber();
+      this._crunchFrameToken = Number.isFinite(token) ? token : null;
+    } catch (e) {
+      this._crunchFrameToken = null;
+    }
+  },
+
   _justCrunchedFrame() {
     try {
       const now = Currency.infinities.value.toNumber();
       if (!Number.isFinite(now)) return false;
-      const prev = this._lastInfinitiesToken;
-      this._lastInfinitiesToken = now;
+      const prev = this._crunchFrameToken;
       if (prev === undefined || prev === null) return false;
       // [R104 P0] 连续坍缩下逐帧武装会**永久**挡死永恒：R104-02 真实新档实测
       // canEternity=true 持续 400+ 秒、tickEternity 每拍都在这里返回 false
       // （反物质自动坍缩器在高倍率下几乎每帧都触发大坍缩）。
-      // 只容忍连续 2 帧；超过就放行——此时「同帧无坍缩」在物理上不可满足，
-      // 继续挡只会让新档永远不结算。正常偶发坍缩仍按原语义跳 1 帧。
+      // 连续两次实际同帧坍缩时跳过，第三次放行，保留原有防饥饿兜底。
       const crunched = now > prev;
       this._crunchSkipStreak = crunched ? (this._crunchSkipStreak ?? 0) + 1 : 0;
       if (this._crunchSkipStreak > 2) {
@@ -1457,8 +1462,7 @@ export const OrekiEternityAutomation = {
       // Android 的 `GameApi.isBroken()`（同源于原版真实存档字段）。此前误写
       // 不存在的 `PlayerProgress.breakInfinityUnlocked()` 会永久阻断永恒，已修正。
       if (player.break !== true) return false;
-      // [R97 P0 对齐 Android] 同帧大坍缩保护：原版自动购买器在同一 tick 内于本函数
-      // **之后**执行大坍缩，因此「刚观测到坍缩」的这一帧必须先跳过，下一帧再判定。
+      // 同帧大坍缩保护：当前游戏帧的原版自动器先运行，仅阻挡本帧发生的坍缩。
       if (this._justCrunchedFrame()) return false;
       if (!Player.canEternity) return false;
       // [Oreki R26] 现实升级 10「生存延续」的解锁条件是
