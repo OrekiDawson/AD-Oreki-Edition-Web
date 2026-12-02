@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   gameplay:
-    if: github.repository == 'OrekiDawson/AD-Oreki-Edition-Web' && github.ref == 'refs/heads/r135/web-420-id1-observe'
+    if: github.repository == 'OrekiDawson/AD-Oreki-Edition-Web' && github.ref == 'refs/heads/r135/web-id1-investment-experiment'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
