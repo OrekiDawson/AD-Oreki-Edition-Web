@@ -2151,6 +2151,20 @@
       "reservedAt": "2026-12-02T01:52:13.997Z",
       "updatedAt": "2026-12-02T01:52:13.997Z",
       "createdAt": "2026-12-02T01:52:25.000Z"
+    },
+    {
+      "kind": "kody_start_review",
+      "identity": "kody-force:OrekiDawson/AD-Oreki-Edition-Web#165@ec647131ca9f704eac4983a32ae9ba8796cf08cb:storage-config-full",
+      "repository": "OrekiDawson/AD-Oreki-Edition-Web",
+      "pr": 165,
+      "headSha": "ec647131ca9f704eac4983a32ae9ba8796cf08cb",
+      "source": "automated_trigger",
+      "date": "2026-12-02",
+      "status": "reserved",
+      "commentId": "",
+      "commentUrl": "",
+      "reservedAt": "2026-12-02T02:10:22.730271Z",
+      "updatedAt": "2026-12-02T02:10:22.730271Z"
     }
   ]
 }
