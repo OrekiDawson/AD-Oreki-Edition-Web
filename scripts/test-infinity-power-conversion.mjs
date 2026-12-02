@@ -10,10 +10,12 @@ assert.ok(start >= 0 && end > start, "production multiplier anchors missing");
 const prefix = source.slice(start, end).replace("export function", "function") + "  return multiplier;\n}\n";
 const state = {};
 let exponent;
-const converted = { max: () => converted };
-const one = { times: factor => factor === converted ? converted : one };
+function number(value) {
+  return { value, times: factor => number(value * (typeof factor === "number" ? factor : factor.value)),
+    max: floor => number(Math.max(value, floor)) };
+}
 const sandbox = {
-  DC: { D1: one }, Achievements: { power: 1 },
+  DC: { D1: number(1) }, Achievements: { power: 2 },
   ShopPurchase: { dimPurchases: { currentMult: 1 }, allDimPurchases: { currentMult: 1 } },
   EternityChallenge: id => ({ isRunning: id === 9 && state.ec9 }),
   InfinityDimensions: { get powerConversionRate() { return state.rate; } },
@@ -24,17 +26,18 @@ const sandbox = {
   InfinityDimension: () => ({ baseAmount: state.id1 }),
   InfinityChallenge: () => ({ isCompleted: state.completed, isUnlocked: state.unlocked }),
   Replicanti: { get areUnlocked() { return state.replicanti; } },
-  Currency: { infinityPower: { value: { pow: value => { exponent = value; return converted; } } } },
+  Currency: { infinityPower: { value: { pow: value => { exponent = value; return number(state.power ** value); } } } },
 };
 vm.createContext(sandbox);
 vm.runInContext(prefix + "globalThis.run = antimatterDimensionCommonMultiplier;", sandbox);
 function check(label, overrides, expected) {
   Object.assign(state, { managed: true, broken: true, eternity: false, challenge: false, id1: 10,
-    completed: false, unlocked: false, replicanti: false, ec9: false, rate: 7 }, overrides);
+    completed: false, unlocked: false, replicanti: false, ec9: false, rate: 7, power: 3 }, overrides);
   exponent = undefined;
   const multiplier = sandbox.run();
   assert.equal(exponent, expected, label);
-  assert.equal(multiplier, expected === undefined ? one : converted, `${label}: conversion multiplier`);
+  assert.equal(multiplier.value, expected === undefined ? 2 : 2 * Math.max(1, state.power ** expected),
+    `${label}: conversion multiplier`);
   console.log(`PASS ${label}`);
 }
 check("ID1 purchased before IC1 unlock", {}, 7);
@@ -42,5 +45,6 @@ check("IC1 unlocked", { unlocked: true }, 7);
 check("IC1 complete before Replicanti", { completed: true, unlocked: true }, 7);
 check("IC1 complete after Replicanti", { completed: true, unlocked: true, replicanti: true }, 7);
 check("non-default conversion rate", { completed: true, replicanti: true, rate: 9 }, 9);
+check("zero Infinity Power keeps the multiplier floor", { power: 0 }, 7);
 check("manual speed", { managed: false, completed: true }, 7);
 check("EC9 suppresses normal conversion", { ec9: true }, undefined);
