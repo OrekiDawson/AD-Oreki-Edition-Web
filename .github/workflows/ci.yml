@@ -82,6 +82,7 @@ jobs:
           node scripts/test-r100-newgame-autobuyers.mjs
           node scripts/test-scheduler-beat.mjs
           node scripts/test-ic1-ready-scheduler.mjs
+          node scripts/test-infinity-power-conversion.mjs
           # R104 real fresh-save failures: scheduler starvation, clock throttling,
           # breakthrough/reset priority and ID1 reserve. Keep these in fast CI.
           node scripts/test-r91-early-beat-share.mjs
