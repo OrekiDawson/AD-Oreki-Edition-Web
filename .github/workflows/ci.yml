@@ -112,7 +112,7 @@ jobs:
           git show d15b52d427197c921b6807073ed4423c875d2870:scripts/validate_tutorial.mjs > scripts/validate_tutorial.mjs
           sed -e 's/assert.equal(result.status, 1,/assert.equal(result.status, 0,/' -e '/assert.match(result.stdout/d' scripts/tests/test_tutorial_endgame_formula.mjs > /tmp/r135-formula-before.test.mjs
           node --test /tmp/r135-formula-before.test.mjs
-          git show 3631ecac2099160deb2c05f1f62ccd47432bce91:scripts/validate_tutorial.mjs > scripts/validate_tutorial.mjs
+          git show HEAD:scripts/validate_tutorial.mjs > scripts/validate_tutorial.mjs
           node scripts/validate_tutorial.mjs
           node --test scripts/tests/test_tutorial_endgame_formula.mjs
 
