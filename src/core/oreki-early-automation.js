@@ -317,8 +317,9 @@ export const OrekiEarlyAutomation = {
   // 首次永恒前的复制器解锁使用原版余额和实际扣费接口。
   canUnlockReplicanti() {
     try {
-      return player.break && !PlayerProgress.eternityUnlocked() &&
-        globalThis.Replicanti?.areUnlocked === false && Currency.infinityPoints.gte(Replicanti.unlockCost);
+      if (!player.break || PlayerProgress.eternityUnlocked() || globalThis.Replicanti?.areUnlocked !== false) return false;
+      const cost = Replicanti.unlockCost;
+      return Currency.infinityPoints.gte(cost) && (!this.shouldReserveIpForId1() || this.leavesId1Reserve(cost));
     } catch (e) {
       return false;
     }

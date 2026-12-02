@@ -21,12 +21,14 @@ const s = {
     challenge: { infinity: { completedBits: 2 } }, replicanti: { unl: false, timer: 7, amount: new Decimal(0) } },
   NormalChallenge: { isRunning: false }, InfinityChallenge: { isRunning: false },
   EternityChallenge: { isRunning: false }, Pelle: { isDoomed: false },
+  InfinityDimension: () => s.id1,
   InfinityDimensions: { canBuy: () => false, all: [] }, InfinityUpgrade: { all: [] },
   OrekiIu15Sprint: { tick() {} }, OrekiSmartExecutor: { enabled: true },
   DC: { D1: new Decimal(1), E140: { dividedByEffectOf: () => new Decimal(s.unlockCost) } },
   PelleRifts: { vacuum: { milestones: [null, {}] } },
 };
 s.unlockCost = "1e140";
+s.id1 = { isUnlocked: true, ipRequirement: new Decimal(100) };
 s.globalThis = s;
 s.Currency = { infinityPoints: { value: new Decimal("1e140"),
   gte(cost) { return this.value.gte(cost); }, subtract(cost) { this.value = this.value.minus(cost); } } };
@@ -68,4 +70,16 @@ s.Currency.infinityPoints.value = new Decimal("2e139");
 assert.equal(s.early.canUnlockReplicanti(), true, "uses the current discounted cost");
 assert.equal(s.early.tick().replicanti, true);
 assert.ok(s.Currency.infinityPoints.value.eq("1e139"), "original unlock deducts the same discounted cost");
+s.player.replicanti.unl = false;
+s.id1.isUnlocked = false;
+s.unlockCost = "1000";
+s.Currency.infinityPoints.value = new Decimal(1000);
+assert.equal(s.early.canUnlockReplicanti(), false, "unlock cannot spend the reserved ID1 funds");
+assert.equal(s.early.shouldRequestBeat(), false, "reserved funds do not request an empty beat");
+assert.equal(s.early.tick().replicanti, undefined);
+assert.ok(s.Currency.infinityPoints.value.eq(1000));
+s.Currency.infinityPoints.value = new Decimal(1100);
+assert.equal(s.early.canUnlockReplicanti(), true, "unlock is allowed when ID1 reserve remains");
+assert.equal(s.early.tick().replicanti, true);
+assert.ok(s.Currency.infinityPoints.value.eq(100));
 console.log("Replicanti auto-unlock: original cost, scheduler and boundaries passed");
