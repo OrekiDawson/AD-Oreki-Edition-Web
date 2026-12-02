@@ -3,9 +3,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
-import { execFileSync } from "node:child_process";
+import { GameSaveSerializer } from "../src/core/storage/serializer.js";
+import { deepmergeAll } from "../src/utility/deepmerge.js";
+import Decimal from "../modules/break_infinity.js";
+globalThis.Decimal = Decimal;
 const root = new URL("../", import.meta.url);
-const read = path => process.env.REPLAY_BASE ? execFileSync("git", ["show", `${process.env.REPLAY_BASE}:${path}`], { cwd: root, encoding: "utf8" }) : fs.readFileSync(new URL(path, root), "utf8");
+const read = path => fs.readFileSync(new URL(path, root), "utf8");
 const early = read("src/core/oreki-early-automation.js").replace(/^import\s.*?;\s*$/gm, "").replace(/^export\s+/gm, "");
 const scheduler = read("src/core/oreki-smart-executor.js").replace(/^import\s.*?;\s*$/gm, "").replace("export const OrekiSmartExecutor =", "const OrekiSmartExecutor =").concat("\nglobalThis.__exec = OrekiSmartExecutor; globalThis.__state = STATE;\n");
 const challengeFile = read("src/core/infinity-challenges.js");
@@ -13,8 +16,8 @@ const challengeSource = challengeFile.slice(0, challengeFile.indexOf("export con
   .replace(/^import\s.*?;\s*$/gm, "").replace(/^export\s+/gm, "").concat("\nglobalThis.__Challenge = InfinityChallengeState;\n");
 const seq = { breakUpgrades: 21181, breakGate: 21182, routine: 21183, early: 21184, eternity: 21175, eternityReset: 21176, reality: 21177, celestial: 21178, perk: 21179, endgame: 21180 };
 const specs = [["routine",10],["early",20],["breakUpgrades",5],["breakGate",6],["eternity",30],["eternityReset",31],["reality",40],["celestial",50],["perk",60],["endgame",70]];
-function fixture(fail = false) {
-  let now = 1332855, starts = 0;
+function fixture(fail = false, competitorsAct = true) {
+  let now = 1332855, starts = 0, earlyCalls = 0;
   let unlocked = true;
   let challenge;
   const ic = () => challenge; Object.defineProperty(ic, "isRunning", { get: () => challenge.isRunning });
@@ -35,25 +38,34 @@ function fixture(fail = false) {
   vm.runInContext(early,s); vm.runInContext(scheduler,s);
   const state = s.__state;
   Object.assign(state, { enabled: true, intervalSec: 10, strictGlobal: false, lastBeatAt: 1332822, lastBeatTask: "early", priorityHint: "early", attemptSeq: 21184, taskLastAttemptSeq: { ...seq }, taskLastAct: { early: 1332822, routine: 1322789.5, breakUpgrades: 1312759.8 }, execLog: [] });
-  const tasks = specs.map(([id, priority]) => [id, priority, () => id === "early" ? s.OrekiEarlyAutomation.tick() : id === "breakUpgrades" || id === "routine"]);
-  return { s, challenge, id1, state, lock: () => { unlocked = false; }, starts: () => starts, tick(at) { now = at; state.priorityHint = s.OrekiEarlyAutomation.shouldRequestBeat() ? "early" : ""; s.__exec.runCycle(tasks); } };
-}
-if (process.env.REPLAY_BASE) {
-  const base = fixture();
-  for (const at of [1342856.1, 1352885.7, 1362918.3]) base.tick(at);
-  assert.deepEqual(Array.from(base.state.execLog, x => x.task), ["breakUpgrades", "routine", "early"]);
-  assert.equal(base.starts(), 1);
-  console.log("Observed baseline order reproduced: breakUpgrades, routine, early; IC1 start 1362918.3 monotonic ms");
-  process.exit(0);
+  const tasks = specs.map(([id, priority]) => [id, priority, () => {
+    if (id === "early") { earlyCalls++; return s.OrekiEarlyAutomation.tick(); }
+    return competitorsAct && (id === "breakUpgrades" || id === "routine");
+  }]);
+  return { s, challenge, id1, state, lock: () => { unlocked = false; }, starts: () => starts, earlyCalls: () => earlyCalls, tick(at) { now = at; state.priorityHint = s.OrekiEarlyAutomation.shouldRequestBeat() ? "early" : ""; s.__exec.runCycle(tasks); } };
 }
 const f = fixture(); assert.equal(f.s.OrekiEarlyAutomation.shouldRequestBeat(), true);
 f.tick(1342821.9); assert.equal(f.starts(), 0); f.tick(1342856.1); assert.equal(f.starts(), 1);
 assert.equal(f.state.execLog.at(-1).task, "early"); assert(f.state.execLog.at(-1).gapMs >= 10000);
 f.tick(1352885.7); assert.equal(f.starts(), 1); assert.equal(f.state.execLog.at(-1).task, "breakUpgrades");
-for (const mutate of [x => x.lock(), x => { x.s.player.break = false; }, x => { x.s.player.challenge.infinity.completedBits = 2; }, x => { x.id1.baseAmount = 0; }, x => { x.s.player.auto.autobuyersOn = false; }, x => { x.s.NormalChallenge.isRunning = true; }, x => { x.s.Pelle.isDoomed = true; }, x => { x.s.PlayerProgress.eternityUnlocked = () => true; }, x => { x.s.OrekiEarlyAutomation._infinityChallengeAttempt = x.s.player; }]) {
-  const x = fixture(); mutate(x); assert.equal(x.s.OrekiEarlyAutomation.shouldRequestBeat(), false); x.tick(1342856.1); assert.equal(x.starts(), 0);
+// Actual serializer round trip and a replacement player object model save/reload after manual exit.
+assert.equal(f.challenge.isRunning, true);
+f.challenge.exit();
+assert.equal(f.s.player.challenge.infinity.current, 0);
+assert.equal(f.s.player.auto.orekiFirstIC1Attempted, true);
+const savedAuto = GameSaveSerializer.deserialize(GameSaveSerializer.serialize(f.s.player.auto));
+assert.equal(savedAuto.orekiFirstIC1Attempted, true);
+assert.match(read("src/core/player.js"), /orekiFirstIC1Attempted:\s*false/);
+const defaults = { auto: { autobuyersOn: true, orekiFirstIC1Attempted: false } };
+assert.equal(deepmergeAll([defaults, { auto: { autobuyersOn: true } }]).auto.orekiFirstIC1Attempted, false);
+const reloaded = fixture(false, false); reloaded.s.player.auto = deepmergeAll([defaults, { auto: savedAuto }]).auto;
+assert.equal(reloaded.s.OrekiEarlyAutomation.shouldRequestBeat(), false);
+reloaded.tick(1342856.1); assert.equal(reloaded.earlyCalls(), 1); assert.equal(reloaded.starts(), 0);
+for (const mutate of [x => x.lock(), x => { x.s.player.break = false; }, x => { x.s.player.challenge.infinity.completedBits = 2; }, x => { x.id1.baseAmount = 0; }, x => { x.s.player.auto.autobuyersOn = false; }, x => { x.s.NormalChallenge.isRunning = true; }, x => { x.s.Pelle.isDoomed = true; }, x => { x.s.PlayerProgress.eternityUnlocked = () => true; }, x => { x.s.player.auto.orekiFirstIC1Attempted = true; }]) {
+  const x = fixture(false, false); mutate(x); assert.equal(x.s.OrekiEarlyAutomation.shouldRequestBeat(), false); x.tick(1342856.1); assert.equal(x.earlyCalls(), 1); assert.equal(x.starts(), 0);
 }
 const disabled = fixture(); disabled.state.enabled = false; disabled.tick(1342856.1); assert.equal(disabled.starts(), 0);
 const failed = fixture(true); failed.tick(1342856.1); assert.equal(failed.starts(), 1); assert.equal(failed.state.execLog.at(-1).task, "breakUpgrades");
+assert.notEqual(failed.s.player.auto.orekiFirstIC1Attempted, true, "failed start must not persist an attempt");
 failed.tick(1352885.7); assert.equal(failed.state.execLog.at(-1).task, "routine");
 console.log("IC1 scheduler: production fixture, gate, priority, failed start and eligibility boundaries passed");

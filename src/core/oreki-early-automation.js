@@ -352,7 +352,7 @@ export const OrekiEarlyAutomation = {
   },
 
   canStartFirstInfinityChallenge() {
-    if (!player.break || PlayerProgress.eternityUnlocked() || this._infinityChallengeAttempt === player ||
+    if (!player.break || PlayerProgress.eternityUnlocked() || player.auto.orekiFirstIC1Attempted ||
         player.challenge?.infinity?.completedBits !== 0 || !(InfinityDimension(1).baseAmount > 0)) return false;
     return InfinityChallenge(1).isUnlocked;
   },
@@ -362,7 +362,7 @@ export const OrekiEarlyAutomation = {
     const challenge = InfinityChallenge(1);
     challenge.start();
     if (!challenge.isRunning) return false;
-    this._infinityChallengeAttempt = player;
+    player.auto.orekiFirstIC1Attempted = true;
     return true;
   },
 

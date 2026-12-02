@@ -61,6 +61,7 @@ window.player = {
   },
   auto: {
     autobuyersOn: true,
+    orekiFirstIC1Attempted: false,
     disableContinuum: false,
     reality: {
       mode: 0,
