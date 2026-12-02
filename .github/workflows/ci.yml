@@ -107,7 +107,9 @@ jobs:
       # Source JSON, generated tutorial, and player-visible terminology are
       # release-critical. The latest real CI already passed all 2189 checks.
       - name: 检查教程源、生成模块和术语契约
-        run: node scripts/validate_tutorial.mjs
+        run: |
+          node scripts/validate_tutorial.mjs
+          node scripts/tests/r135_tutorial_negative_temp.mjs
 
       - name: 测试增量仓库策略
         run: python3 -m unittest discover -s scripts/tests -p 'test_repository_policy.py' -v
