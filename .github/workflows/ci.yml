@@ -108,6 +108,7 @@ jobs:
       # release-critical. The latest real CI already passed all 2189 checks.
       - name: 检查教程源、生成模块和术语契约
         run: |
+          git fetch --no-tags --depth=1 origin d15b52d427197c921b6807073ed4423c875d2870
           git show d15b52d427197c921b6807073ed4423c875d2870:scripts/validate_tutorial.mjs > scripts/validate_tutorial.mjs
           sed -e 's/assert.equal(result.status, 1,/assert.equal(result.status, 0,/' -e '/assert.match(result.stdout/d' scripts/tests/test_tutorial_endgame_formula.mjs > /tmp/r135-formula-before.test.mjs
           node --test /tmp/r135-formula-before.test.mjs
