@@ -37,6 +37,8 @@ export const NG = {
     if (completedOriginalEnd) {
       player.records.fullGameCompletions++;
       GlyphAppearanceHandler.unlockSet();
+    } else {
+      GlyphAppearanceHandler.chosenFromModal = null;
     }
     this.restartWithCarryover();
 

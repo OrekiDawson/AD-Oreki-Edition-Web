@@ -103,7 +103,7 @@ test("旧档片尾不补发剧终成就或通关结算，真实达标仍正常�
   globalThis.NG = NG;
   const achievement = normalAchievements.find(item => item.id === 188);
   let unlocks = 0;
-  globalThis.GlyphAppearanceHandler = { unlockSet() { unlocks++; } };
+  globalThis.GlyphAppearanceHandler = { lockedSets: [{}], chosenFromModal: null, unlockSet() { unlocks++; } };
   globalThis.GameStorage = { save() {} };
   t.mock.method(globalThis, "setTimeout", () => 0);
   t.mock.method(NG, "restartWithCarryover", () => {});
@@ -117,10 +117,15 @@ test("旧档片尾不补发剧终成就或通关结算，真实达标仍正常�
     };
     GameEnd.removeAdditionalEnd = false;
     GameEnd._additionalEnd = 13;
+    GlyphAppearanceHandler.chosenFromModal = { name: "待选皮肤" };
+    const view = NewGame.data();
+    NewGame.methods.update.call(view);
+    assert.equal(view.completedOriginalEnd, eligible);
     assert.equal(achievement.checkRequirement(), eligible);
     NewGame.methods.startNewGame();
     assert.equal(player.records.fullGameCompletions, eligible ? 3 : 2);
     assert.equal(Object.keys(player.speedrun.previousRuns).length, eligible ? 1 : 0);
     assert.equal(unlocks, eligible ? 1 : 0);
+    if (!eligible) assert.equal(GlyphAppearanceHandler.chosenFromModal, null);
   }
 });
