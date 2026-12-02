@@ -283,7 +283,7 @@ export const OrekiEarlyAutomation = {
       if (PlayerProgress.eternityUnlocked()) return false;
       if (NormalChallenge.isRunning || InfinityChallenge.isRunning || EternityChallenge.isRunning) return false;
       if (Pelle.isDoomed) return false;
-      return this.hasRealWork();
+      return this.active && (this.canStartFirstInfinityChallenge() || this.hasRealWork());
     } catch (e) {
       return false;
     }
@@ -351,11 +351,15 @@ export const OrekiEarlyAutomation = {
     return true;
   },
 
-  tryStartFirstInfinityChallenge() {
+  canStartFirstInfinityChallenge() {
     if (!player.break || PlayerProgress.eternityUnlocked() || this._infinityChallengeAttempt === player ||
         player.challenge?.infinity?.completedBits !== 0 || !(InfinityDimension(1).baseAmount > 0)) return false;
+    return InfinityChallenge(1).isUnlocked;
+  },
+
+  tryStartFirstInfinityChallenge() {
+    if (!this.canStartFirstInfinityChallenge()) return false;
     const challenge = InfinityChallenge(1);
-    if (!challenge.isUnlocked) return false;
     challenge.start();
     if (!challenge.isRunning) return false;
     this._infinityChallengeAttempt = player;
