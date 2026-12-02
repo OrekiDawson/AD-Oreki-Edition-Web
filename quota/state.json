@@ -2064,12 +2064,14 @@
       "headSha": "bb0efb9f4fe22c2eee4652074d1ad167451ee785",
       "source": "automated_trigger",
       "date": "2026-12-02",
-      "status": "posted",
+      "status": "skipped",
       "commentId": "7330956692",
       "commentUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/pull/164#issuecomment-7330956692",
       "reservedAt": "2026-12-02T00:47:01.393Z",
-      "updatedAt": "2026-12-02T00:47:01.393Z",
-      "createdAt": "2026-12-02T00:47:13.000Z"
+      "updatedAt": "2026-12-02T00:47:17.000Z",
+      "createdAt": "2026-12-02T00:47:13.000Z",
+      "skipCheckRunId": "143121749579",
+      "skipCheckUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/runs/143121749579"
     }
   ]
 }
