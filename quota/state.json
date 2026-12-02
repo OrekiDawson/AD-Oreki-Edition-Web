@@ -2194,6 +2194,20 @@
       "reservedAt": "2026-12-02T03:34:55.783Z",
       "updatedAt": "2026-12-02T03:34:55.783Z",
       "createdAt": "2026-12-02T03:35:00.000Z"
+    },
+    {
+      "kind": "kody_start_review",
+      "identity": "kody-trigger:OrekiDawson/AD-Oreki-Edition-Android#335@7f482e2bbe8832a5c1cb50af843606dd68957168",
+      "repository": "OrekiDawson/AD-Oreki-Edition-Android",
+      "pr": 335,
+      "headSha": "7f482e2bbe8832a5c1cb50af843606dd68957168",
+      "source": "automated_trigger",
+      "date": "2026-12-02",
+      "status": "reserved",
+      "commentId": "",
+      "commentUrl": "",
+      "reservedAt": "2026-12-02T04:32:19.708Z",
+      "updatedAt": "2026-12-02T04:32:19.708Z"
     }
   ]
 }
