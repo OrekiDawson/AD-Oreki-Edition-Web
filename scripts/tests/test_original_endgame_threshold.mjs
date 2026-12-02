@@ -90,3 +90,37 @@ test("佩勒终局判据、存档失败恢复和旧通关标记", t => {
   assert.ok(GameEnd.endState > 1);
   assert.equal(localStorage.values[GameStorage.localStorageKey], undefined);
 });
+
+test("旧档片尾不补发剧终成就或通关结算，真实达标仍正常结算", async t => {
+  globalThis.Decimal = Decimal;
+  globalThis.window = globalThis;
+  globalThis.GAME_EVENT = new Proxy({}, { get: (_, name) => name });
+  globalThis.GameEnd = GameEnd;
+  globalThis.END_STATE_MARKERS = END_STATE_MARKERS;
+  const { normalAchievements } = await import("../../src/core/secret-formula/achievements/normal-achievements.js");
+  const { NG } = await import("../../src/core/new-game.js");
+  const { default: NewGame } = await import("../../src/components/tabs/celestial-pelle/NewGame.js");
+  globalThis.NG = NG;
+  const achievement = normalAchievements.find(item => item.id === 188);
+  let unlocks = 0;
+  globalThis.GlyphAppearanceHandler = { unlockSet() { unlocks++; } };
+  globalThis.GameStorage = { save() {} };
+  t.mock.method(globalThis, "setTimeout", () => 0);
+  t.mock.method(NG, "restartWithCarryover", () => {});
+
+  for (const [exponent, eligible] of [[1000, false], [9e15, true]]) {
+    globalThis.player = {
+      isGameEnd: true,
+      celestials: { pelle: { doomed: true, records: { totalAntimatter: Decimal.pow10(exponent) } } },
+      records: { fullGameCompletions: 2 },
+      speedrun: { isActive: true, previousRuns: {}, records: [], achievementTimes: {} }
+    };
+    GameEnd.removeAdditionalEnd = false;
+    GameEnd._additionalEnd = 13;
+    assert.equal(achievement.checkRequirement(), eligible);
+    NewGame.methods.startNewGame();
+    assert.equal(player.records.fullGameCompletions, eligible ? 3 : 2);
+    assert.equal(Object.keys(player.speedrun.previousRuns).length, eligible ? 1 : 0);
+    assert.equal(unlocks, eligible ? 1 : 0);
+  }
+});

@@ -16,15 +16,19 @@ export const END_STATE_MARKERS = {
 
 // 终局进度沿用冻结上游的判据，避免将早期反物质增长误记为原版通关。
 export const GameEnd = {
+  get originalEndProgress() {
+    return Math.max((Math.log10(player.celestials.pelle.records.totalAntimatter.plus(1).log10() + 1) -
+        8.7) / (Math.log10(9e15) - 8.7), 0);
+  },
+  get hasReachedOriginalEnd() {
+    return this.originalEndProgress >= END_STATE_MARKERS.GAME_END;
+  },
   get endState() {
     if (this.removeAdditionalEnd) return this.additionalEnd;
     // 旧存档可能已进入片尾；保留既有标记并允许其继续，不修改完成次数。
     if (player.isGameEnd) return END_STATE_MARKERS.GAME_END + this.additionalEnd;
-    const progress = Math.max((Math.log10(player.celestials.pelle.records.totalAntimatter.plus(1).log10() + 1) -
-        8.7) /
-      (Math.log10(9e15) - 8.7), 0);
     // 游戏进度过线后，交互禁用和片尾只能由动画推进，不能被单拍产量跳过。
-    return Math.min(progress, END_STATE_MARKERS.GAME_END) + this.additionalEnd;
+    return Math.min(this.originalEndProgress, END_STATE_MARKERS.GAME_END) + this.additionalEnd;
   },
 
   _additionalEnd: 0,

@@ -1356,7 +1356,8 @@ export const normalAchievements = [
     id: 188,
     name: "剧终",
     description: "通关游戏。",
-    checkRequirement: () => GameEnd.endState > END_STATE_MARKERS.GAME_END && !GameEnd.removeAdditionalEnd,
+    checkRequirement: () => GameEnd.hasReachedOriginalEnd &&
+      GameEnd.endState > END_STATE_MARKERS.GAME_END && !GameEnd.removeAdditionalEnd,
     checkEvent: GAME_EVENT.GAME_TICK_AFTER
   },
 ];

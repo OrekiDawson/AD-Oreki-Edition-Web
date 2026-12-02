@@ -2,6 +2,7 @@ import { ADNotations } from "../../modules/notations.js";
 
 export const NG = {
   startNewGame() {
+    const completedOriginalEnd = GameEnd.hasReachedOriginalEnd;
     GameEnd.creditsClosed = false;
     GameEnd.creditsEverClosed = false;
     player.isGameEnd = false;
@@ -12,7 +13,7 @@ export const NG = {
     // This is where we "confirm" a speedrun as completed and store all its information into the previous run prop
     // before resetting everything.
     const speedrun = player.speedrun;
-    if (speedrun.isActive) {
+    if (completedOriginalEnd && speedrun.isActive) {
       player.speedrun.previousRuns[player.records.fullGameCompletions + 1] = {
         isSegmented: speedrun.isSegmented,
         usedSTD: speedrun.usedSTD,
@@ -33,8 +34,10 @@ export const NG = {
     }
 
     // Modify beaten-game quantities before doing a carryover reset
-    player.records.fullGameCompletions++;
-    GlyphAppearanceHandler.unlockSet();
+    if (completedOriginalEnd) {
+      player.records.fullGameCompletions++;
+      GlyphAppearanceHandler.unlockSet();
+    }
     this.restartWithCarryover();
 
     // The ending animation ends at 12.5, although the value continues to increase after that. We set it to a bit above
