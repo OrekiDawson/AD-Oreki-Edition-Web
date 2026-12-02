@@ -18,9 +18,11 @@ export const END_STATE_MARKERS = {
 export const GameEnd = {
   get endState() {
     if (this.removeAdditionalEnd) return this.additionalEnd;
-    return Math.max((Math.log10(player.celestials.pelle.records.totalAntimatter.plus(1).log10() + 1) -
+    const progress = Math.max((Math.log10(player.celestials.pelle.records.totalAntimatter.plus(1).log10() + 1) -
         8.7) /
-      (Math.log10(9e15) - 8.7) + this.additionalEnd, 0);
+      (Math.log10(9e15) - 8.7), 0);
+    // 游戏进度过线后，交互禁用和片尾只能由动画推进，不能被单拍产量跳过。
+    return Math.min(progress, END_STATE_MARKERS.GAME_END) + this.additionalEnd;
   },
 
   _additionalEnd: 0,
