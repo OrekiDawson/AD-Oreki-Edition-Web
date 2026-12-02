@@ -2226,6 +2226,20 @@
       "createdAt": "2026-12-02T04:50:29.000Z",
       "skipCheckRunId": "143226808706",
       "skipCheckUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Android/runs/143226808706"
+    },
+    {
+      "kind": "kody_start_review",
+      "identity": "kody-trigger:OrekiDawson/AD-Oreki-Edition-Android#335@e926992486d7d4f03ca0792ea70e8849c3ab7c36",
+      "repository": "OrekiDawson/AD-Oreki-Edition-Android",
+      "pr": 335,
+      "headSha": "e926992486d7d4f03ca0792ea70e8849c3ab7c36",
+      "source": "automated_trigger",
+      "date": "2026-12-02",
+      "status": "reserved",
+      "commentId": "",
+      "commentUrl": "",
+      "reservedAt": "2026-12-02T04:51:46.627Z",
+      "updatedAt": "2026-12-02T04:51:46.627Z"
     }
   ]
 }
