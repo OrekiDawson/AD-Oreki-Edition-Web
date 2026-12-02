@@ -129,3 +129,78 @@ test("旧档片尾不补发剧终成就或通关结算，真实达标仍正常�
     if (!eligible) assert.equal(GlyphAppearanceHandler.chosenFromModal, null);
   }
 });
+
+test("携带重置只写完整存档，中断或写入失败保留原档并可重试", async t => {
+  const { NG } = await import("../../src/core/new-game.js");
+  const priorPlayer = () => ({
+    options: { confirmations: {}, news: { enabled: false }, notation: "test", notationDigits: { comma: 3, notation: 6 } },
+    secretUnlocks: {}, secretAchievementBits: [3],
+    reality: { automator: { constants: { k: 1 }, constantSortOrder: [], scripts: { a: "carry" } },
+      glyphs: { cosmetics: { unlockedFromNG: ["old"] } } },
+    records: { fullGameCompletions: 2, previousRunRealTime: 10, realTimePlayed: 20 },
+    speedrun: { previousRuns: { 1: { name: "run" } }, isUnlocked: true },
+    timestudy: { presets: [{ name: "preset" }] }
+  });
+  const freshPlayer = () => ({
+    options: { confirmations: {}, news: {} }, secretUnlocks: {}, secretAchievementBits: [],
+    reality: { automator: {}, glyphs: {} }, records: { fullGameCompletions: 0 }, speedrun: {}, timestudy: {}
+  });
+  let disk, failWrite = false, failBeforeWrite = false, notices = 0, writes = 0;
+  Object.assign(globalThis, {
+    DEV: false, GameStorage, GameSaveSerializer, Player: { defaultStart: {} },
+    Modal: { hideAll() {} }, Quote: { clearAll() {} }, Glyphs: { allGlyphs: [] },
+    Tab: { dimensions: { antimatter: { show() {} } } }, Cloud: { resetTempState() {} },
+    ui: { view: {}, $viewModel: { modal: {} } },
+    Themes: { find: () => ({ set() { if (failBeforeWrite) throw new Error("interrupted"); } }) },
+    Theme: { currentName: () => "test" }, Notations: { all: [{ name: "test", setAsCurrent() {} }] },
+    GameIntervals: { save: { restart() {} } }, GlyphSelection: { active: false },
+    GameEnd: { endState: 0, removeAdditionalEnd: false }, END_STATE_MARKERS,
+    GameUI: { notify: { error() { notices++; } } },
+    localStorage: { setItem(key, value) { writes++; if (failWrite) throw new Error("storage unavailable"); disk = value; } }
+  });
+  t.mock.method(GameStorage, "loadPlayerObject", () => {
+    globalThis.player = freshPlayer();
+    GameStorage.saves[0] = player;
+  });
+  const resetScenario = () => {
+    globalThis.player = priorPlayer();
+    GameStorage.currentSlot = 0;
+    GameStorage.saves = { 0: player };
+    disk = GameSaveSerializer.serialize({ current: 0, saves: GameStorage.saves });
+    writes = 0;
+  };
+  resetScenario();
+  const before = disk;
+  failBeforeWrite = true;
+  assert.throws(() => NG.restartWithCarryover(), /interrupted/);
+  assert.equal(writes, 0);
+  assert.equal(disk, before);
+  failBeforeWrite = false;
+
+  resetScenario();
+  const beforeFailure = disk;
+  failWrite = true;
+  assert.doesNotThrow(() => NG.restartWithCarryover());
+  assert.equal(disk, beforeFailure);
+  assert.equal(notices, 1);
+  assert.equal(player.records.fullGameCompletions, 2);
+  failWrite = false;
+  GameStorage.save(true);
+  const restored = GameSaveSerializer.deserialize(disk).saves[0];
+  assert.equal(restored.records.fullGameCompletions, 2);
+  assert.equal(restored.reality.automator.scripts.a, "carry");
+  assert.equal(restored.timestudy.presets[0].name, "preset");
+  assert.deepEqual(restored.reality.glyphs.cosmetics.unlockedFromNG, ["old"]);
+
+  resetScenario();
+  NG.restartWithCarryover();
+  assert.equal(writes, 1);
+  const complete = GameSaveSerializer.deserialize(disk).saves[0];
+  assert.equal(complete.records.fullGameCompletions, 2);
+  assert.equal(complete.reality.automator.scripts.a, "carry");
+
+  resetScenario();
+  GameStorage.hardReset();
+  assert.equal(writes, 1);
+  assert.equal(GameSaveSerializer.deserialize(disk).saves[0].records.fullGameCompletions, 0);
+});

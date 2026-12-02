@@ -72,7 +72,8 @@ export const NG = {
     const companions = JSON.stringify(Glyphs.allGlyphs.filter(g => g.type === "companion"));
     Modal.hideAll();
     Quote.clearAll();
-    GameStorage.hardReset();
+    // 不要在携带数据恢复前覆盖原存档。
+    GameStorage.hardReset(false);
     player.options = JSON.parse(backUpOptions);
     // We need to force this one to be true because otherwise the player will be unable to select their glyphs
     // until they can auto-reality
@@ -98,5 +99,11 @@ export const NG = {
     ADNotations.Settings.exponentCommas.min = 10 ** player.options.notationDigits.comma;
     ADNotations.Settings.exponentCommas.max = 10 ** player.options.notationDigits.notation;
     player.lastUpdate = Date.now();
+    try {
+      if (!GameStorage.canSave()) throw new Error("save unavailable");
+      GameStorage.save(true);
+    } catch {
+      GameUI.notify.error("新游戏存档失败，原存档仍在；请检查存储空间后重试保存。", 10000);
+    }
   }
 };

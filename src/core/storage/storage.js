@@ -414,9 +414,9 @@ export const GameStorage = {
     return save;
   },
 
-  hardReset() {
+  hardReset(saveImmediately = true) {
     this.loadPlayerObject(Player.defaultStart);
-    this.save(true);
+    if (saveImmediately) this.save(true);
     Tab.dimensions.antimatter.show();
     Cloud.resetTempState();
   },
