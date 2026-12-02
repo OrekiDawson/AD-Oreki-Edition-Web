@@ -18,6 +18,8 @@ export const END_STATE_MARKERS = {
 export const GameEnd = {
   get endState() {
     if (this.removeAdditionalEnd) return this.additionalEnd;
+    // 旧存档可能已进入片尾；保留既有标记并允许其继续，不修改完成次数。
+    if (player.isGameEnd) return END_STATE_MARKERS.GAME_END + this.additionalEnd;
     const progress = Math.max((Math.log10(player.celestials.pelle.records.totalAntimatter.plus(1).log10() + 1) -
         8.7) /
       (Math.log10(9e15) - 8.7), 0);
@@ -37,6 +39,8 @@ export const GameEnd = {
 
   creditsClosed: false,
   creditsEverClosed: false,
+  _failedSavePlayer: null,
+  _retrySaveAt: 0,
 
   gameLoop(diff) {
     if (this.removeAdditionalEnd) {
@@ -51,13 +55,19 @@ export const GameEnd = {
       if (!player.isGameEnd) {
         // 选择符文或其他存档门禁解除后再结算，避免置位后静默丢失存档且不再重试。
         if (!GameStorage.canSave()) return;
+        if (this._failedSavePlayer === player && Date.now() < this._retrySaveAt) return;
         player.isGameEnd = true;
         // 保存已通关状态，再进入逐步禁用交互及保存的结束动画。
         try {
           GameStorage.save(true);
-        } catch (error) {
+          this._failedSavePlayer = null;
+          this._retrySaveAt = 0;
+        } catch {
           player.isGameEnd = false;
-          throw error;
+          this._failedSavePlayer = player;
+          this._retrySaveAt = Date.now() + 30000;
+          GameUI.notify.error("终局存档失败，请检查浏览器存储空间；游戏会稍后重试。", 10000);
+          return;
         }
       }
       this.additionalEnd += Math.min(diff / 1000 / 20, 0.1);
