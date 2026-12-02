@@ -527,10 +527,10 @@
     },
     {
       "id": "reach-end-state",
-      "title": "达成终局（反物质 1e1000，endState 过 1）",
+      "title": "达成原版终局（反物质指数约 9e15）",
       "done": { "leaf": "game.endState", "op": "gte", "value": 1 },
       "strategy": "pelleEndgame",
-      "note": "判据唯一来源 src/core/celestials/pelle/game-end.js:60，目标 E = 1000（即 1e1000）。R44 之前这里是一句中文说明字符串，解释器只能返回 done=null（面板永远显示「无法判定」）；现在改成对 game.endState 的可求值比较。注意 game.endState 不是单调进度值：isGameEnd 之后 additionalEnd 会继续涨（game-end.js:88-91），所以它只能回答「过没过线」。"
+      "note": "终局以 game-end.js 的原版反物质记录判据为准，指数约为 9e15；过线后还需完成终局流程。"
     }
   ],
   "strategies": [
