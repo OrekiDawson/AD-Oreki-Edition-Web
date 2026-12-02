@@ -49,6 +49,10 @@ f.tick(1342821.9); assert.equal(f.starts(), 0); f.tick(1342856.1); assert.equal(
 assert.equal(f.state.execLog.at(-1).task, "early"); assert(f.state.execLog.at(-1).gapMs >= 10000);
 f.tick(1352885.7); assert.equal(f.starts(), 1); assert.equal(f.state.execLog.at(-1).task, "breakUpgrades");
 // Actual serializer round trip and a replacement player object model save/reload after manual exit.
+assert.equal(f.challenge.isRunning, true);
+f.challenge.exit();
+assert.equal(f.s.player.challenge.infinity.current, 0);
+assert.equal(f.s.player.auto.orekiFirstIC1Attempted, true);
 const savedAuto = GameSaveSerializer.deserialize(GameSaveSerializer.serialize(f.s.player.auto));
 assert.equal(savedAuto.orekiFirstIC1Attempted, true);
 assert.match(read("src/core/player.js"), /orekiFirstIC1Attempted:\s*false/);
