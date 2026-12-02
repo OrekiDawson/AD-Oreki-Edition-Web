@@ -1039,6 +1039,15 @@ function runCycle(tasks) {
   if (!id1Ready) STATE.id1PriorityAttempted = false;
   const prioritizeId1 = hint === "early" && STATE.lastBeatTask === "early" &&
     id1Ready && !STATE.id1PriorityAttempted;
+  // IC1 刚解锁可能发生在 early 的上一拍之后；仅给真实入口一次机会。
+  let ic1Ready = false;
+  try {
+    const early = globalThis.OrekiEarlyAutomation;
+    ic1Ready = !!early?.active && !!early.canStartFirstInfinityChallenge();
+  } catch (e) { /* 无法核实资格时沿用原排序 */ }
+  if (!ic1Ready) STATE.ic1PriorityAttempted = false;
+  const prioritizeIc1 = hint === "early" && STATE.lastBeatTask === "early" &&
+    ic1Ready && !STATE.ic1PriorityAttempted;
   // [R91] 被提示的任务不得**连续两拍**优先：它上一拍已经动过手就退回原 priority，
   // 让其它任务（典型是 `routine`）拿到这一拍，避免提示变成独占。见 `STATE.lastBeatTask`。
   const hintEligible = task => hint && task.id === hint && STATE.lastBeatTask !== hint;
@@ -1052,7 +1061,7 @@ function runCycle(tasks) {
     .map(t => ({ id: t[0], priority: Number(t[1]) || 0, fn: t[2], cls: t[3] || "" }))
     .filter(t => typeof t.fn === "function")
     .sort((a, b) => {
-      if (prioritizeId1 && (a.id === "early") !== (b.id === "early")) return a.id === "early" ? -1 : 1;
+      if ((prioritizeId1 || prioritizeIc1) && (a.id === "early") !== (b.id === "early")) return a.id === "early" ? -1 : 1;
       // 紧迫提示必须先于饥饿轮转。否则 hint 与其它任务同处饥饿组时仍按最早未尝试
       // 排序，无法越过已经排队的动作；首次永恒驻留结束后的结算会遇到同一问题。
       const ha = hintEligible(a);
@@ -1088,6 +1097,7 @@ function runCycle(tasks) {
     STATE.attemptSeq += 1;
     STATE.taskLastAttemptSeq[task.id] = STATE.attemptSeq;
     if (prioritizeId1 && task.id === "early") STATE.id1PriorityAttempted = true;
+    if (prioritizeIc1 && task.id === "early") STATE.ic1PriorityAttempted = true;
 
     let result;
     try {

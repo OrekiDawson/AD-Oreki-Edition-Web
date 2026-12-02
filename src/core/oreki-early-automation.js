@@ -263,7 +263,7 @@ export const OrekiEarlyAutomation = {
       if (PlayerProgress.eternityUnlocked()) return false;
       if (NormalChallenge.isRunning || InfinityChallenge.isRunning || EternityChallenge.isRunning) return false;
       if (Pelle.isDoomed) return false;
-      return this.hasRealWork();
+      return this.active && (this.canStartFirstInfinityChallenge() || this.hasRealWork());
     } catch (e) {
       return false;
     }
@@ -312,9 +312,25 @@ export const OrekiEarlyAutomation = {
     }
   },
 
+  // 只对首次无限挑战请求一次；真正进入仍走原版 start 和重置。
+  canStartFirstInfinityChallenge() {
+    if (!player.break || PlayerProgress.eternityUnlocked() || this._infinityChallengeAttempt === player ||
+        player.challenge?.infinity?.completedBits !== 0 || !(InfinityDimension(1).baseAmount > 0)) return false;
+    return InfinityChallenge(1).isUnlocked;
+  },
+
+  tryStartFirstInfinityChallenge() {
+    if (!this.canStartFirstInfinityChallenge()) return false;
+    const challenge = InfinityChallenge(1);
+    challenge.start();
+    if (!challenge.isRunning) return false;
+    this._infinityChallengeAttempt = player;
+    return true;
+  },
+
   /**
    * 主循环入口。
-   * @returns {{ids: number, upgrades: boolean}} 本次动作摘要
+   * @returns {{ids: number, upgrades: boolean, infinityChallenge?: boolean}} 本次动作摘要
    */
   tick() {
     // [R83 关键修复] IU15 状态机必须在 `active` 判定**之前**推进。
@@ -331,6 +347,7 @@ export const OrekiEarlyAutomation = {
     } catch (e) { /* 状态机异常不影响其它自动化 */ }
 
     if (!this.active) return { ids: 0, upgrades: false };
+    if (this.tryStartFirstInfinityChallenge()) return { ids: 0, upgrades: false, infinityChallenge: true };
     // 【R38-A】把 R36/R37 的旧「冲刺判定」降级为只读委托：
     // 真正的封锁/冻结/购买全部由 OrekiIu15Sprint 负责，这里只决定「还要不要买 ID」。
     const sprint = this.isIu15SprintActive();
