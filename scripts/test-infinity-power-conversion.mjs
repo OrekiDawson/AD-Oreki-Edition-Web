@@ -10,11 +10,12 @@ assert.ok(start >= 0 && end > start, "production multiplier anchors missing");
 const prefix = source.slice(start, end).replace("export function", "function") + "  return multiplier;\n}\n";
 const state = {};
 let exponent;
-const one = { times: () => one, max: () => one };
+const converted = { max: () => converted };
+const one = { times: factor => factor === converted ? converted : one };
 const sandbox = {
   DC: { D1: one }, Achievements: { power: 1 },
   ShopPurchase: { dimPurchases: { currentMult: 1 }, allDimPurchases: { currentMult: 1 } },
-  EternityChallenge: () => ({ isRunning: state.ec9 }),
+  EternityChallenge: id => ({ isRunning: id === 9 && state.ec9 }),
   InfinityDimensions: { get powerConversionRate() { return state.rate; } },
   GameSpeed: { get isStageManaged() { return state.managed; } },
   player: { get break() { return state.broken; } },
@@ -23,7 +24,7 @@ const sandbox = {
   InfinityDimension: () => ({ baseAmount: state.id1 }),
   InfinityChallenge: () => ({ isCompleted: state.completed, isUnlocked: state.unlocked }),
   Replicanti: { get areUnlocked() { return state.replicanti; } },
-  Currency: { infinityPower: { value: { pow: value => { exponent = value; return one; } } } },
+  Currency: { infinityPower: { value: { pow: value => { exponent = value; return converted; } } } },
 };
 vm.createContext(sandbox);
 vm.runInContext(prefix + "globalThis.run = antimatterDimensionCommonMultiplier;", sandbox);
@@ -31,8 +32,9 @@ function check(label, overrides, expected) {
   Object.assign(state, { managed: true, broken: true, eternity: false, challenge: false, id1: 10,
     completed: false, unlocked: false, replicanti: false, ec9: false, rate: 7 }, overrides);
   exponent = undefined;
-  sandbox.run();
+  const multiplier = sandbox.run();
   assert.equal(exponent, expected, label);
+  assert.equal(multiplier, expected === undefined ? one : converted, `${label}: conversion multiplier`);
   console.log(`PASS ${label}`);
 }
 check("ID1 purchased before IC1 unlock", {}, 7);
