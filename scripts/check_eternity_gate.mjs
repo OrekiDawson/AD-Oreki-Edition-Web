@@ -1380,6 +1380,7 @@ try {
 
 // 帧间坍缩不应被误判为当前帧的坍缩；真实同帧仍受保护。
 {
+  reset();
   env.infinities = 100;
   A._crunchSkipStreak = 0;
   A._crunchSkipFrames = 0;
@@ -1397,6 +1398,39 @@ try {
   A.beginCrunchFrame();
   env.infinities++;
   check("连续三次真实同帧坍缩保留防饥饿兜底", A._justCrunchedFrame() === false);
+}
+
+// 走真实永恒入口，确认保护只跳过实际同帧坍缩，下一帧可结算且仍尊重开关。
+{
+  reset();
+  arm();
+  player.break = true;
+  env.canEternity = true;
+  env.ep = 0;
+  env.gained = 1;
+  env.infinities = 200;
+  A._crunchSkipStreak = 0;
+  A._crunchSkipFrames = 0;
+  A.beginCrunchFrame();
+  env.infinities++;
+  check("真实入口：同帧坍缩时不结算",
+    A.tickEternity() === false && env.eternityCalls.length === 0);
+  env.infinities += 10;
+  A.beginCrunchFrame();
+  check("真实入口：帧间坍缩后调用一次原版结算",
+    A.tickEternity() === true && env.eternityCalls.length === 1 &&
+      env.eternityCalls[0][0] === false && env.eternityCalls[0][1] === true);
+
+  reset();
+  arm({ autoEternity: false });
+  A._freshSessionBootstrap = false;
+  env.canEternity = true;
+  env.gained = 1;
+  env.infinities++;
+  A.beginCrunchFrame();
+  check("真实入口：玩家关闭自动永恒时帧间坍缩也不结算",
+    A.tickEternity() === false && env.eternityCalls.length === 0);
+  reset();
 }
 
 // ---------------- 汇总 ----------------
