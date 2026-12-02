@@ -147,6 +147,7 @@ export const OrekiEarlyAutomation = {
       const isRepeatable = upgrade => upgrade.id === "ipMult";
       // ID1 资金预留：只在「首次永恒前 + ID1 未解锁 + IP 已达到门槛」时生效。
       const reserveId1Ip = this.shouldReserveIpForId1();
+      const deferIpMult = this.shouldDeferIpMultForId1(reserveId1Ip);
       let bought = 0;
       // 第一轮：一次性升级（每帧最多 UPGRADES_PER_TICK 个）
       for (const upgrade of InfinityUpgrade.all) {
@@ -165,6 +166,7 @@ export const OrekiEarlyAutomation = {
       for (const upgrade of InfinityUpgrade.all) {
         if (rebought >= UPGRADES_PER_TICK) break;
         if (!isRepeatable(upgrade)) continue;
+        if (deferIpMult) continue;
         if (upgrade.isAvailableForPurchase === false) continue;
         if (!upgrade.canBeBought) continue;
         if (reserveId1Ip && !this.leavesId1Reserve(upgrade.cost)) continue;
@@ -194,6 +196,15 @@ export const OrekiEarlyAutomation = {
       const requirement = id1.ipRequirement;
       if (!requirement) return false;
       return Currency.infinityPoints.value.gte(requirement);
+    } catch (e) {
+      return false;
+    }
+  },
+
+  /** IP 已够解锁 ID1、仍缺反物质峰值时，让重复 IP 投资让位于真实成长。 */
+  shouldDeferIpMultForId1(reserve = this.shouldReserveIpForId1()) {
+    try {
+      return player.break && reserve && InfinityDimension(1).antimatterRequirementReached === false;
     } catch (e) {
       return false;
     }
@@ -229,6 +240,7 @@ export const OrekiEarlyAutomation = {
       if (this.canUnlockReplicanti()) return true;
       if (!InfinityDimensions.canBuy()) return false;
       const reserve = this.shouldReserveIpForId1();
+      const deferIpMult = this.shouldDeferIpMultForId1(reserve);
       for (const dimension of InfinityDimensions.all) {
         try {
           if (dimension.isUnlocked) {
@@ -240,6 +252,7 @@ export const OrekiEarlyAutomation = {
       }
       for (const upgrade of InfinityUpgrade.all) {
         try {
+          if (deferIpMult && upgrade.id === "ipMult") continue;
           if (upgrade.isAvailableForPurchase === false) continue;
           if (!upgrade.canBeBought) continue;
           if (reserve && !this.leavesId1Reserve(upgrade.cost)) continue;

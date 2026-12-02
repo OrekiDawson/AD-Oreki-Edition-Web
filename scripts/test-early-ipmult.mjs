@@ -185,6 +185,43 @@ function check(name, ok, detail = "") {
 
 // ------------------------------------------------------------------ 结果
 
+// 真实游戏状态窗口：保留 ID1 资金时，等待 AM 峰值不消费重复 IP 投资的调度拍。
+{
+  let amReady = false;
+  let unlocked = false;
+  let balance = 1e9;
+  sandbox.player.break = true;
+  sandbox.PlayerProgress = { eternityUnlocked: () => false };
+  sandbox.InfinityDimension = () => ({
+    get isUnlocked() { return unlocked; },
+    get antimatterRequirementReached() { return amReady; },
+    ipRequirement: 1e8,
+  });
+  sandbox.Currency.infinityPoints = { value: {
+    gte: n => balance >= n,
+    minus: n => ({ gte: m => balance - n >= m }),
+  } };
+  sandbox.InfinityDimensions.canBuy = () => true;
+  const ipMult = makeIpMult();
+  ipMult.cost = 1e6;
+  sandbox.InfinityUpgrade.all = [ipMult];
+  check("ID1 等峰值时重复 IP 投资不占拍", EARLY.buyInfinityUpgrades() === false && ipMult.purchases === 0);
+  check("等待时真实工作判定也忽略重复 IP 投资", EARLY.hasRealWork() === false);
+  const useful = makeOneShot("useful");
+  useful.cost = 1e6;
+  sandbox.InfinityUpgrade.all = [useful, ipMult];
+  check("等待时仍允许真实一次性升级", EARLY.buyInfinityUpgrades() === true && useful.purchases === 1);
+  sandbox.InfinityUpgrade.all = [ipMult];
+  amReady = true;
+  check("AM 达标后恢复重复 IP 投资", EARLY.buyInfinityUpgrades() === true && ipMult.purchases === 1);
+  amReady = false;
+  unlocked = true;
+  check("ID1 解锁后恢复重复 IP 投资", EARLY.buyInfinityUpgrades() === true && ipMult.purchases === 2);
+  unlocked = false;
+  balance = 1e7;
+  check("IP 尚未达标时继续投资", EARLY.buyInfinityUpgrades() === true && ipMult.purchases === 3);
+}
+
 if (fails.length === 0) {
   console.log(`PASS  ${checks}/${checks}  R80 早期自动化 IP 倍率修复`);
   process.exit(0);
