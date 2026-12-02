@@ -499,6 +499,9 @@ export const Replicanti = {
   get areUnlocked() {
     return player.replicanti.unl;
   },
+  get unlockCost() {
+    return DC.E140.dividedByEffectOf(PelleRifts.vacuum.milestones[1]);
+  },
   reset(force = false) {
     const unlocked = force ? false : EternityMilestone.unlockReplicanti.isReached;
     player.replicanti = {
@@ -515,7 +518,7 @@ export const Replicanti = {
     };
   },
   unlock(freeUnlock = false) {
-    const cost = DC.E140.dividedByEffectOf(PelleRifts.vacuum.milestones[1]);
+    const cost = this.unlockCost;
     if (player.replicanti.unl) return;
     if (freeUnlock || Currency.infinityPoints.gte(cost)) {
       if (!freeUnlock) Currency.infinityPoints.subtract(cost);

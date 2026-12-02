@@ -213,6 +213,7 @@ export const OrekiEarlyAutomation = {
    * 所以插队的前置条件必须是「真的有可买项」，而不是「处于某个阶段」。
    *
    * 判据全部来自原版真实状态，不写任何字段：
+   *   · 复制器未解锁且有足够 IP 支付原版成本；
    *   · 任一已解锁无限维度 `isAvailableForPurchase`（含 canBuy/可负担/未封顶）；
    *   · 任一未解锁无限维度 `canUnlock`（反物质门槛 + IP 门槛都满足）；
    *   · 任一无限升级 `canBeBought` 且花掉后仍保住 ID1 预留（与购买路径同一判据）。
@@ -220,6 +221,7 @@ export const OrekiEarlyAutomation = {
    */
   hasRealWork() {
     try {
+      if (this.canUnlockReplicanti()) return true;
       if (!InfinityDimensions.canBuy()) return false;
       const reserve = this.shouldReserveIpForId1();
       for (const dimension of InfinityDimensions.all) {
@@ -312,6 +314,16 @@ export const OrekiEarlyAutomation = {
     }
   },
 
+  // 首次永恒前的复制器解锁使用原版余额和实际扣费接口。
+  canUnlockReplicanti() {
+    try {
+      return player.break && !PlayerProgress.eternityUnlocked() &&
+        globalThis.Replicanti?.areUnlocked === false && Currency.infinityPoints.gte(Replicanti.unlockCost);
+    } catch (e) {
+      return false;
+    }
+  },
+
   // 只对首次无限挑战请求一次；真正进入仍走原版 start 和重置。
   canStartFirstInfinityChallenge() {
     if (!player.break || PlayerProgress.eternityUnlocked() || player.auto.orekiFirstIC1Attempted ||
@@ -348,6 +360,10 @@ export const OrekiEarlyAutomation = {
 
     if (!this.active) return { ids: 0, upgrades: false };
     if (this.tryStartFirstInfinityChallenge()) return { ids: 0, upgrades: false, infinityChallenge: true };
+    if (this.canUnlockReplicanti()) {
+      Replicanti.unlock();
+      if (Replicanti.areUnlocked) return { ids: 0, upgrades: false, replicanti: true };
+    }
     // 【R38-A】把 R36/R37 的旧「冲刺判定」降级为只读委托：
     // 真正的封锁/冻结/购买全部由 OrekiIu15Sprint 负责，这里只决定「还要不要买 ID」。
     const sprint = this.isIu15SprintActive();
