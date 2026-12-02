@@ -8,6 +8,11 @@ const start = source.indexOf("export function antimatterDimensionCommonMultiplie
 const end = source.indexOf("  multiplier = multiplier.timesEffectsOf(", start);
 assert.ok(start >= 0 && end > start, "production multiplier anchors missing");
 const prefix = source.slice(start, end).replace("export function", "function") + "  return multiplier;\n}\n";
+const infinitySource = readFileSync(new URL("../src/core/dimensions/infinity-dimension.js", import.meta.url), "utf8");
+const getterStart = infinitySource.indexOf("  get powerConversionRate() {");
+const getterEnd = infinitySource.indexOf("\n  }", getterStart);
+assert.ok(getterStart >= 0 && getterEnd > getterStart, "production conversion getter missing");
+const getter = infinitySource.slice(getterStart, getterEnd + 4);
 const state = {};
 let exponent;
 function number(value) {
@@ -18,7 +23,10 @@ const sandbox = {
   DC: { D1: number(1) }, Achievements: { power: 2 },
   ShopPurchase: { dimPurchases: { currentMult: 1 }, allDimPurchases: { currentMult: 1 } },
   EternityChallenge: id => ({ isRunning: id === 9 && state.ec9 }),
-  InfinityDimensions: { get powerConversionRate() { return state.rate; } },
+  InfinityDimensions: {},
+  PelleRifts: { paradox: { milestones: [null, null, { effectOrDefault: x => x }] } },
+  PelleUpgrade: { infConversion: { effectOrDefault: x => x } },
+  getAdjustedGlyphEffect: () => 0,
   GameSpeed: { get isStageManaged() { return state.managed; } },
   player: { get break() { return state.broken; } },
   PlayerProgress: { eternityUnlocked: () => state.eternity },
@@ -29,10 +37,13 @@ const sandbox = {
   Currency: { infinityPower: { value: { pow: value => { exponent = value; return number(state.power ** value); } } } },
 };
 vm.createContext(sandbox);
-vm.runInContext(prefix + "globalThis.run = antimatterDimensionCommonMultiplier;", sandbox);
+vm.runInContext(`globalThis.productionRate = { ${getter} };\n${prefix}\nglobalThis.run = antimatterDimensionCommonMultiplier;`, sandbox);
+Object.defineProperty(sandbox.InfinityDimensions, "powerConversionRate", {
+  get: () => state.rate ?? sandbox.productionRate.powerConversionRate,
+});
 function check(label, overrides, expected) {
   Object.assign(state, { managed: true, broken: true, eternity: false, challenge: false, id1: 10,
-    completed: false, unlocked: false, replicanti: false, ec9: false, rate: 7, power: 3 }, overrides);
+    completed: false, unlocked: false, replicanti: false, ec9: false, rate: undefined, power: 3 }, overrides);
   exponent = undefined;
   const multiplier = sandbox.run();
   assert.equal(exponent, expected, label);
