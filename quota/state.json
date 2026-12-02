@@ -2072,6 +2072,20 @@
       "createdAt": "2026-12-02T00:47:13.000Z",
       "skipCheckRunId": "143121749579",
       "skipCheckUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/runs/143121749579"
+    },
+    {
+      "kind": "kody_start_review",
+      "identity": "kody-force:OrekiDawson/AD-Oreki-Edition-Web#164@bb0efb9f4fe22c2eee4652074d1ad167451ee785:config-47433a489e2058ba32abb996a9306d4c3bac599865e9d63abfbb1084963a0a60",
+      "repository": "OrekiDawson/AD-Oreki-Edition-Web",
+      "pr": 164,
+      "headSha": "bb0efb9f4fe22c2eee4652074d1ad167451ee785",
+      "source": "automated_trigger",
+      "date": "2026-12-02",
+      "status": "reserved",
+      "commentId": "",
+      "commentUrl": "",
+      "reservedAt": "2026-12-02T00:52:25.035Z",
+      "updatedAt": "2026-12-02T00:52:25.035Z"
     }
   ]
 }
