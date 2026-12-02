@@ -2166,6 +2166,33 @@
       "reservedAt": "2026-12-02T02:10:22.730271Z",
       "updatedAt": "2026-12-02T02:10:33.564857Z",
       "createdAt": "2026-12-02T02:10:29Z"
+    },
+    {
+      "kind": "kody_start_review",
+      "identity": "kody-comment:OrekiDawson/AD-Oreki-Edition-Web#7333997695",
+      "repository": "OrekiDawson/AD-Oreki-Edition-Web",
+      "pr": 167,
+      "commentId": "7333997695",
+      "commentUrl": "https://github.com/OrekiDawson/AD-Oreki-Edition-Web/pull/167#issuecomment-7333997695",
+      "source": "observed_comment",
+      "date": "2026-12-02",
+      "status": "posted",
+      "createdAt": "2026-12-02T03:33:08.000Z",
+      "updatedAt": "2026-12-02T03:34:55.783Z"
+    },
+    {
+      "kind": "kody_start_review",
+      "identity": "kody-trigger:OrekiDawson/AD-Oreki-Edition-Web#165@a548f8b3bb7f990591e581a379ec02274f62bec4",
+      "repository": "OrekiDawson/AD-Oreki-Edition-Web",
+      "pr": 165,
+      "headSha": "a548f8b3bb7f990591e581a379ec02274f62bec4",
+      "source": "automated_trigger",
+      "date": "2026-12-02",
+      "status": "reserved",
+      "commentId": "",
+      "commentUrl": "",
+      "reservedAt": "2026-12-02T03:34:55.783Z",
+      "updatedAt": "2026-12-02T03:34:55.783Z"
     }
   ]
 }
