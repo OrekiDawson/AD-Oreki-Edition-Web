@@ -88,8 +88,8 @@ jobs:
           # breakthrough/reset priority and ID1 reserve. Keep these in fast CI.
           node scripts/test-r91-early-beat-share.mjs
           node scripts/test-executor-clock.mjs
-          node scripts/test-r90-early-routine-beat.mjs
-          node scripts/test-r87-break-id1-reserve.mjs
+          node scripts/test-early-routine-scheduling-fairness.mjs
+          node scripts/test-break-infinity-id1-reserve.mjs
           # R120-01 exact 1–60 second scheduler period.
           node scripts/test-scheduler-period.mjs
           # R116-02 scheduler hosting: managed autobuyers on the scheduler tick,

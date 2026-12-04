@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * R87 Web 首次无限 → 首次永恒提速：Break 升级是否绕过 ID1 资金预留
+ * Web 首次无限 → 首次永恒提速：Break 升级是否绕过 ID1 资金预留
  *
  * 目的：直接加载**生产代码**做行为夹具，而不是查字符串。参与求值的真实文件：
  *   · src/core/oreki-autobuy-break-infinity.js      —— 被测的自动购买入口
@@ -20,7 +20,7 @@
  *      其预算判据是「单笔 ≤ 当前 IP 的一半」——这条判据只能保证不腰斩，
  *      **不能保证余额仍在 1e8 之上**。IP 刚好在门槛附近时，一笔 1e4 的升级就能把余额压到门槛以下。
  *
- * 用法：node scripts/test-r87-break-id1-reserve.mjs
+ * 用法：node scripts/test-break-infinity-id1-reserve.mjs
  * 退出码 0 = 全部通过。
  */
 import assert from "node:assert/strict";

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * R90 Web 首次无限 → 首次永恒：早期例程是否饿死 early 阶段模块
+ * Web 首次无限 → 首次永恒：早期例程是否饿死 early 阶段模块
  *
  * 目的：直接加载**生产代码**做行为夹具：
  *   · `src/game.js` 的 `tryOrekiEarlyRoutine()`（原样抽取，不复制逻辑）
@@ -13,7 +13,7 @@
  *   排在 routine 之后，永远轮不到。首次无限之后 ID1 与无限升级都靠 early，
  *   这条饿死链会把「首次无限 → 首次永恒」直接卡死。
  *
- * 用法：node scripts/test-r90-early-routine-beat.mjs
+ * 用法：node scripts/test-early-routine-scheduling-fairness.mjs
  * 退出码 0 = 全部通过。
  */
 import assert from "node:assert/strict";
