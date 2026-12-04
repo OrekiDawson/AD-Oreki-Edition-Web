@@ -1,6 +1,7 @@
 import { GameMechanicState } from "../game-mechanics/index.js";
 
 import { SteamRuntime } from "../../steam/index.js";
+import { waitForSteamAchievements } from "./Steam成就同步.js";
 
 class AchievementState extends GameMechanicState {
   constructor(config) {
@@ -178,10 +179,15 @@ export const Achievements = {
     return Achievements._power.value;
   },
 
-  updateSteamStatus() {
-    for (const achievement of Achievements.all.filter(x => x.isUnlocked)) {
-      SteamRuntime.activateAchievement(achievement.id);
-    }
+  updateSteamStatus({ awaitResult = false, completed = undefined } = {}) {
+    const requests = Achievements.all.filter(x => x.isUnlocked && !completed?.has(x.id))
+      .map(achievement => Promise.resolve()
+        .then(() => SteamRuntime.activateAchievement(achievement.id, { awaitResult: true }))
+        .then(() => { if (completed) completed.add(achievement.id); }));
+    const result = waitForSteamAchievements(requests);
+    // 普通载入无需等待；延迟导入同步必须将失败传回调用方以便重试。
+    if (!awaitResult) result.catch(() => {});
+    return result;
   }
 };
 

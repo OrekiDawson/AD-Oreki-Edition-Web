@@ -75,7 +75,7 @@ export default {
           line-height: 1.45; text-align: center; color: var(--color-pelle--base);"
         data-v-pelle-tab
       >
-        终局目标：反物质最大值达到 1×10<sup>1000</sup>
+        终局目标：佩勒累计反物质的指数达到约 9×10<sup>15</sup>
       </div>
       <div
         class="button-container"

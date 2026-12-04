@@ -5,6 +5,7 @@ export default {
       opacity: 0,
       visible: false,
       hasMoreCosmetics: false,
+      completedOriginalEnd: false,
       selectedSetName: "",
     };
   },
@@ -21,6 +22,7 @@ export default {
       this.visible = GameEnd.endState > END_STATE_MARKERS.SHOW_NEW_GAME && !GameEnd.removeAdditionalEnd;
       this.opacity = (GameEnd.endState - END_STATE_MARKERS.SHOW_NEW_GAME) * 2;
       this.hasMoreCosmetics = GlyphAppearanceHandler.lockedSets.length > 0;
+      this.completedOriginalEnd = GameEnd.hasReachedOriginalEnd;
       this.selectedSetName = GlyphAppearanceHandler.chosenFromModal?.name ?? "未选定（随机选择）";
     },
     startNewGame() {
@@ -53,7 +55,7 @@ export default {
       </button>
     </div>
     <br>
-    <h3 v-if="hasMoreCosmetics">
+    <h3 v-if="completedOriginalEnd && hasMoreCosmetics">
       通关游戏之后，你可以选择一组符文皮肤。当你再次进行现实之后，你可以用已解锁的符文皮肤，自由地改变符文的外观。符文皮肤不会为游戏提供加成。
       <br>
       <button
@@ -67,7 +69,7 @@ export default {
       <br>
       选中的皮肤：{{ selectedSetName }}
     </h3>
-    <h3 v-else>
+    <h3 v-else-if="completedOriginalEnd">
       你已解锁所有符文皮肤！
     </h3>
     <br>

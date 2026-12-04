@@ -80,6 +80,8 @@ jobs:
           node scripts/check_speed_stage.mjs
           node scripts/check_eternity_gate.mjs
           node --test scripts/tests/test_web_full_run_policy.mjs
+          node --test scripts/tests/原版终局门槛测试.mjs
+          node --test scripts/tests/test_hard_reset_recovery.mjs
           node scripts/test-r100-newgame-autobuyers.mjs
           node scripts/test-scheduler-beat.mjs
           node scripts/test-ic1-ready-scheduler.mjs
@@ -109,7 +111,9 @@ jobs:
       # Source JSON, generated tutorial, and player-visible terminology are
       # release-critical. The latest real CI already passed all 2189 checks.
       - name: 检查教程源、生成模块和术语契约
-        run: node scripts/validate_tutorial.mjs
+        run: |
+          node scripts/validate_tutorial.mjs
+          node --test scripts/tests/教程终局公式测试.mjs
 
       - name: 测试增量仓库策略
         run: python3 -m unittest discover -s scripts/tests -p 'test_repository_policy.py' -v

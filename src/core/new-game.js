@@ -2,40 +2,47 @@ import { ADNotations } from "../../modules/notations.js";
 
 export const NG = {
   startNewGame() {
-    GameEnd.creditsClosed = false;
-    GameEnd.creditsEverClosed = false;
-    player.isGameEnd = false;
-    // We set this ASAP so that the AD tab is immediately recreated without END formatting, and any lag which could
-    // happen is instead hidden by the overlay from the credits rollback
-    player.celestials.pelle.doomed = false;
+    if (!GameStorage.commitCarryoverReset(() => {
+      const completedOriginalEnd = GameEnd.hasReachedOriginalEnd;
+      GameEnd.creditsClosed = false;
+      GameEnd.creditsEverClosed = false;
+      player.isGameEnd = false;
+      // We set this ASAP so that the AD tab is immediately recreated without END formatting, and any lag which could
+      // happen is instead hidden by the overlay from the credits rollback
+      player.celestials.pelle.doomed = false;
 
-    // This is where we "confirm" a speedrun as completed and store all its information into the previous run prop
-    // before resetting everything.
-    const speedrun = player.speedrun;
-    if (speedrun.isActive) {
-      player.speedrun.previousRuns[player.records.fullGameCompletions + 1] = {
-        isSegmented: speedrun.isSegmented,
-        usedSTD: speedrun.usedSTD,
-        startDate: speedrun.startDate,
-        name: speedrun.name,
-        offlineTimeUsed: speedrun.offlineTimeUsed,
-        records: [...speedrun.records],
-        achievementTimes: JSON.parse(JSON.stringify(speedrun.achievementTimes)),
-        seedSelection: speedrun.seedSelection,
-        initialSeed: speedrun.initialSeed,
-      };
+      // This is where we "confirm" a speedrun as completed and store all its information into the previous run prop
+      // before resetting everything.
+      const speedrun = player.speedrun;
+      if (completedOriginalEnd && speedrun.isActive) {
+        player.speedrun.previousRuns[player.records.fullGameCompletions + 1] = {
+          isSegmented: speedrun.isSegmented,
+          usedSTD: speedrun.usedSTD,
+          startDate: speedrun.startDate,
+          name: speedrun.name,
+          offlineTimeUsed: speedrun.offlineTimeUsed,
+          records: [...speedrun.records],
+          achievementTimes: JSON.parse(JSON.stringify(speedrun.achievementTimes)),
+          seedSelection: speedrun.seedSelection,
+          initialSeed: speedrun.initialSeed,
+        };
 
-      // For the sake of keeping a bounded savefile size, we only keep a queue of the last 100 full runs. The earliest
-      // this will feasibly become an issue from nonstop speedruns is around 2030; I guess we can revisit it at that
-      // point if we really need to, but I suspect this limit should be high enough
-      const prevRunIndices = Object.keys(speedrun.previousRuns).map(k => Number(k));
-      if (prevRunIndices.length > 100) player.speedrun.previousRuns[prevRunIndices.min()] = undefined;
-    }
+        // For the sake of keeping a bounded savefile size, we only keep a queue of the last 100 full runs. The earliest
+        // this will feasibly become an issue from nonstop speedruns is around 2030; I guess we can revisit it at that
+        // point if we really need to, but I suspect this limit should be high enough
+        const prevRunIndices = Object.keys(speedrun.previousRuns).map(k => Number(k));
+        if (prevRunIndices.length > 100) player.speedrun.previousRuns[prevRunIndices.min()] = undefined;
+      }
 
-    // Modify beaten-game quantities before doing a carryover reset
-    player.records.fullGameCompletions++;
-    GlyphAppearanceHandler.unlockSet();
-    this.restartWithCarryover();
+      // Modify beaten-game quantities before doing a carryover reset
+      if (completedOriginalEnd) {
+        player.records.fullGameCompletions++;
+        GlyphAppearanceHandler.unlockSet();
+      } else {
+        GlyphAppearanceHandler.chosenFromModal = null;
+      }
+      this.restartWithCarryover();
+    })) return;
 
     // The ending animation ends at 12.5, although the value continues to increase after that. We set it to a bit above
     // 12.5 when we start the rollback animation to hide some of the unavoidable lag from all the reset functions
@@ -67,7 +74,8 @@ export const NG = {
     const companions = JSON.stringify(Glyphs.allGlyphs.filter(g => g.type === "companion"));
     Modal.hideAll();
     Quote.clearAll();
-    GameStorage.hardReset();
+    // 不要在携带数据恢复前覆盖原存档。
+    GameStorage.hardReset(false);
     player.options = JSON.parse(backUpOptions);
     // We need to force this one to be true because otherwise the player will be unable to select their glyphs
     // until they can auto-reality

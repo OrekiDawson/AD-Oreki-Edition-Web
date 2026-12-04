@@ -69,6 +69,7 @@ export default {
         this.setStatus(r.message, "bad");
         GameUI.notify.error(r.message);
       }
+      this.refresh();
     },
     doExportClipboard() {
       copyToClipboard(OrekiSaveTool.exportText());
@@ -96,16 +97,23 @@ export default {
         GameUI.notify.success(r.message);
         this.importText = "";
         this.importAcknowledged = false;
-        this.refresh();
       } else {
         GameUI.notify.error(r.message);
       }
+      this.refresh();
     },
     armReset() {
       if (this.resetArmed) {
         this.resetArmed = false;
         clearTimeout(this.resetTimer);
-        OrekiSaveTool.resetWithBackup();
+        const result = OrekiSaveTool.resetWithBackup();
+        if (!result.ok) {
+          this.setStatus(result.message, "bad");
+          GameUI.notify.error(result.message);
+          this.refresh();
+          return;
+        }
+        this.setStatus("存档已重置（重置前状态已自动备份）", "ok");
         GameUI.notify.info("存档已重置（重置前状态已自动备份）");
         this.refresh();
         return;

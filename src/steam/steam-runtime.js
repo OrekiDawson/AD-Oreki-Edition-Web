@@ -53,7 +53,7 @@ export const SteamRuntime = {
     return Greenworks.getSteamId()?.screenName ?? "Steam user";
   },
 
-  activateAchievement(id) {
+  activateAchievement(id, { awaitResult = false } = {}) {
     if (!this.isActive) {
       return;
     }
@@ -63,7 +63,10 @@ export const SteamRuntime = {
       return;
     }
 
-    Greenworks.activateAchievement(name);
+    const result = Greenworks.activateAchievement(name);
+    // 常规解锁是尽力同步；需要确认结果的调用方自行处理失败。
+    if (!awaitResult) result.catch(() => {});
+    return result;
   }
 };
 

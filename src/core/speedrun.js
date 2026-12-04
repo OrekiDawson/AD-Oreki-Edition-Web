@@ -60,30 +60,31 @@ export const Speedrun = {
   },
   // Hard-resets the current save and puts it in a state ready to be "unpaused" once resources start being generated
   prepareSave(name) {
-    // Carry all relevant post-completion variables over too
-    NG.restartWithCarryover();
+    GameStorage.commitCarryoverReset(() => {
+      // Carry all relevant post-completion variables over too
+      NG.restartWithCarryover();
 
-    player.speedrun.isUnlocked = true;
-    player.speedrun.isActive = true;
-    this.modifySeed(SPEEDRUN_SEED_STATE.FIXED);
-    player.speedrun.name = name;
+      player.speedrun.isUnlocked = true;
+      player.speedrun.isActive = true;
+      this.modifySeed(SPEEDRUN_SEED_STATE.FIXED);
+      player.speedrun.name = name;
 
-    // We make a few assumptions on settings which are likely to be changed for all speedrunners
-    for (const key of Object.keys(player.options.confirmations)) player.options.confirmations[key] = false;
-    player.options.confirmations.glyphSelection = true;
-    for (const key of Object.keys(player.options.animations)) {
-      if (typeof player.options.animations[key] === "boolean") player.options.animations[key] = false;
-    }
+      // We make a few assumptions on settings which are likely to be changed for all speedrunners
+      for (const key of Object.keys(player.options.confirmations)) player.options.confirmations[key] = false;
+      player.options.confirmations.glyphSelection = true;
+      for (const key of Object.keys(player.options.animations)) {
+        if (typeof player.options.animations[key] === "boolean") player.options.animations[key] = false;
+      }
 
-    // A few achievements are given for free to mitigate weird strategies at the beginning of runs or unavoidable
-    // timewalls for particularly fast/optimized runs
-    Achievement(22).unlock();
-    Achievement(35).unlock();
-    Achievement(76).unlock();
+      // A few achievements are given for free to mitigate weird strategies at the beginning of runs or unavoidable
+      // timewalls for particularly fast/optimized runs
+      Achievement(22).unlock();
+      Achievement(35).unlock();
+      Achievement(76).unlock();
 
-    // Some time elapses after the reset and before the UI is actually ready, which ends up getting "counted" as offline
-    player.speedrun.offlineTimeUsed = 0;
-    GameStorage.save();
+      // Some time elapses after the reset and before the UI is actually ready, which ends up getting "counted" as offline
+      player.speedrun.offlineTimeUsed = 0;
+    });
   },
   // Speedruns are initially paused until startTimer is called, which happens as soon as the player purchases a AD or
   // uses the Konami code. Until then, they're free to do whatever they want with the UI
