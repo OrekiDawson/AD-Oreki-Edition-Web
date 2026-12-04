@@ -87,7 +87,7 @@ jobs:
           # R104 real fresh-save failures: scheduler starvation, clock throttling,
           # breakthrough/reset priority and ID1 reserve. Keep these in fast CI.
           node scripts/test-r91-early-beat-share.mjs
-          node scripts/test-r88-executor-clock.mjs
+          node scripts/test-executor-clock.mjs
           node scripts/test-r90-early-routine-beat.mjs
           node scripts/test-r87-break-id1-reserve.mjs
           # R120-01 exact 1–60 second scheduler period.

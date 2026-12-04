@@ -34,8 +34,8 @@ function createHarness(executorResult) {
   const decision = {
     ok: true,
     stage: { id: "infinity" },
-    goal: { id: "r88-clock", title: "R88 时钟回归", done: false },
-    strategy: { id: "r88-clock", priority: ["buyInfinityUpgrade"] },
+    goal: { id: "executor-clock", title: "执行器时钟回归", done: false },
+    strategy: { id: "executor-clock", priority: ["buyInfinityUpgrade"] },
     blockers: [],
   };
   const sandbox = {
@@ -150,7 +150,7 @@ check("4. executor no-op 不占拍，breakGate 同帧仍可运行", () => {
   assert.equal(after.log[0].task, "breakGate");
 });
 
-console.log(`\nR88 executor 时钟回归：PASS ${passed} / FAIL ${failures.length}`);
+console.log(`\nexecutor 时钟回归：PASS ${passed} / FAIL ${failures.length}`);
 if (failures.length) {
   console.error(failures.map(item => `  - ${item}`).join("\n"));
   process.exit(1);

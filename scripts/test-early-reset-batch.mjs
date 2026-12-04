@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * R92 Web 前期「维度提升 / 反物质星系」购买器漏买自测（Node 直跑，无需浏览器）。
+ * Web 前期「维度提升 / 反物质星系」购买器漏买自测（Node 直跑，无需浏览器）。
  *
  * 目的：直接加载**生产代码**（`src/game.js` 原样抽取，不复制逻辑），证明：
  *
@@ -13,7 +13,7 @@
  *   3. 要求不满足时原版函数原地返回，循环必须能**退出**（不允许死循环）。
  *   4. 顺序仍是「先重置类动作、再买反物质维度」（AD16），总开关关闭时一个都不买。
  *
- * 用法：node scripts/test-r92-early-reset-batch.mjs
+ * 用法：node scripts/test-early-reset-batch.mjs
  * 退出码 0 = 全部通过。
  */
 import assert from "node:assert/strict";
@@ -326,7 +326,7 @@ function createRoutineWorld(opt = {}) {
   });
 }
 
-console.log(`\nR92 定向测试：${passed}/${passed + failures.length} 通过`);
+console.log(`\n前期批量重置回归：${passed}/${passed + failures.length} 通过`);
 if (failures.length) {
   console.log("失败项：");
   for (const line of failures) console.log(`  - ${line}`);
