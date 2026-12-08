@@ -121,6 +121,13 @@ check("MOD 总开关关闭后不恢复原版总开关", globalControl.sandbox.pl
 globalControl.EXEC.setEnabled(true);
 globalControl.EXEC.hostingTick(21000);
 check("重开 MOD 后下一个有效 tick 恢复原版总开关", globalControl.sandbox.player.auto.autobuyersOn === true);
+const loadedOff = loadExecutor();
+loadedOff.sandbox.player.auto = { autobuyersOn: false };
+loadedOff.EXEC.hostingTick(1000);
+check("加载关闭原版总开关的存档时首个托管 tick 恢复", loadedOff.sandbox.player.auto.autobuyersOn === true);
+const loadingSave = loadExecutor();
+loadingSave.EXEC.hostingTick(1000);
+check("存档字段尚未就绪时不创建自动购买器配置", loadingSave.sandbox.player.auto === undefined);
 for (const seconds of [1, 60]) {
   const control = loadExecutor();
   control.sandbox.player.auto = { autobuyersOn: true };
