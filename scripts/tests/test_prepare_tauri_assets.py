@@ -1,0 +1,61 @@
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+
+SCRIPT = Path(__file__).resolve().parents[1] / "prepare_tauri_assets.py"
+spec = importlib.util.spec_from_file_location("prepare_tauri_assets", SCRIPT)
+assets = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(assets)
+
+
+class PrepareTauriAssetsTest(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name)
+        self.output = self.root / ".tauri-assets"
+        self.root_patch = patch.object(assets, "ROOT", self.root)
+        self.output_patch = patch.object(assets, "DESTINATION", self.output)
+        self.root_patch.start()
+        self.output_patch.start()
+        self.addCleanup(self.root_patch.stop)
+        self.addCleanup(self.output_patch.stop)
+        for name in assets.ASSETS:
+            path = self.root / name
+            if name in ("src", "modules", "public"):
+                path.mkdir()
+                (path / "asset.txt").write_text(name, encoding="utf-8")
+            else:
+                path.write_text(name, encoding="utf-8")
+
+    def test_replaces_only_generated_directory_and_excludes_other_files(self):
+        (self.root / "private.txt").write_text("private", encoding="utf-8")
+        assets.prepare()
+        (self.output / "stale.txt").write_text("old", encoding="utf-8")
+        assets.prepare()
+        self.assertFalse((self.output / "stale.txt").exists())
+        self.assertFalse((self.output / "private.txt").exists())
+        self.assertEqual((self.output / "src" / "asset.txt").read_text(encoding="utf-8"), "src")
+        self.assertEqual((self.output / "LICENSE").read_text(encoding="utf-8"), "LICENSE")
+
+    def test_refuses_to_replace_unmarked_directory(self):
+        self.output.mkdir()
+        sentinel = self.output / "keep.txt"
+        sentinel.write_text("keep", encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            assets.prepare()
+        self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
+
+    def test_missing_input_leaves_previous_bundle_intact(self):
+        assets.prepare()
+        (self.root / "index.html").unlink()
+        with self.assertRaises(FileNotFoundError):
+            assets.prepare()
+        self.assertEqual((self.output / "index.html").read_text(encoding="utf-8"), "index.html")
+
+
+if __name__ == "__main__":
+    unittest.main()
