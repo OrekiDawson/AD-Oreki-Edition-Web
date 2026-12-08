@@ -70,6 +70,25 @@ try {
       `步骤 ${index}: 原版总开关`);
     previousSequence = actualSequence;
   }
+  // 固定种子覆盖更多真实时钟和配置变化，确保结果可复现。
+  let seed = 0x4f72656b;
+  let now = 1_000_000;
+  for (let index = 0; index < 1_000; index += 1) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    now += seed % 80_001;
+    enabled = (seed & 7) !== 0;
+    interval = (seed % 60) + 1;
+    executor.setEnabled(enabled);
+    executor.setIntervalSec(interval);
+    const actualSequence = executor.hostingTick(now);
+    const wasmSequence = wasm.oreki_hosting_clock_advance(clock, Number(enabled), now, interval);
+    assert.equal(wasmSequence, actualSequence, `随机步骤 ${index}: 序号`);
+    assert.equal(wasm.oreki_hosting_clock_anchor(clock), executor.debugState().hosting.anchorAt,
+      `随机步骤 ${index}: 锚点`);
+    assert.equal(wasm.oreki_hosting_clock_advanced(clock) === 1, actualSequence !== previousSequence,
+      `随机步骤 ${index}: 有效节拍`);
+    previousSequence = actualSequence;
+  }
   assert.equal(wasm.oreki_hosting_clock_advance(otherClock, 1, 42, 10), 1,
     "独立实例不共享另一个时钟的序号");
   assert.equal(wasm.oreki_hosting_clock_anchor(otherClock), 42, "独立实例锚点");
@@ -77,7 +96,7 @@ try {
   assert.ok(Number.isNaN(wasm.oreki_hosting_clock_anchor(0)), "空句柄没有锚点");
   assert.equal(wasm.oreki_hosting_clock_advanced(0), 0, "空句柄没有有效节拍");
   wasm.oreki_hosting_clock_free(0);
-  console.log(`WASM 与生产 JavaScript 托管时钟差分：${steps.length} 步及独立实例通过`);
+  console.log(`WASM 与生产 JavaScript 托管时钟差分：${steps.length} 个边界、1000 个固定种子步骤及独立实例通过`);
 } finally {
   wasm.oreki_hosting_clock_free(clock);
   wasm.oreki_hosting_clock_free(otherClock);
