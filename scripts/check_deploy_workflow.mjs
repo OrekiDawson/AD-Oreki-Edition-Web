@@ -88,6 +88,25 @@ try {
   assert.notEqual(failedGate.status, 0);
   assert.match(failedGate.stdout, /五项游戏验收证据不完整/);
   assert.equal(existsSync(output), false);
+
+  // 共享核心或其构建验证工作流变更后，旧游戏验收不能覆盖新 WASM。
+  writeReceipt(tested);
+  for (const changedPath of ["crates/oreki-core/src/lib.rs", ".github/workflows/oreki-core-ci.yml"]) {
+    const file = join(workspace, changedPath);
+    mkdirSync(join(file, ".."), { recursive: true });
+    writeFileSync(file, "changed\n");
+    git("add", changedPath);
+    git("commit", "-qm", "Change shared core input");
+    const changedCore = checkReceipt();
+    assert.notEqual(changedCore.status, 0, `${changedPath} must invalidate the receipt`);
+    assert.match(changedCore.stdout, /候选部署内容与五项验收所测版本不同/);
+    assert.equal(existsSync(output), false);
+    git("rm", "-q", changedPath);
+    git("commit", "-qm", "Restore shared core input");
+    const restored = checkReceipt();
+    assert.equal(restored.status, 0, restored.stdout + restored.stderr);
+    assert.equal(readFileSync(output, "utf8"), "version=1.2.3\nready=true\n");
+  }
 } finally {
   rmSync(workspace, { recursive: true });
 }

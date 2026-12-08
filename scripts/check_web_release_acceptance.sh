@@ -21,7 +21,8 @@ fi
 
 tested_sha="$(jq -r .tested_sha "$receipt")"
 git merge-base --is-ancestor "$tested_sha" HEAD
-if ! git diff --quiet "$tested_sha" HEAD -- index.html src modules public .nojekyll LICENSE MOD-LICENSE NOTICE.md; then
+if ! git diff --quiet "$tested_sha" HEAD -- index.html src modules public .nojekyll LICENSE MOD-LICENSE NOTICE.md \
+  crates/oreki-core .github/workflows/oreki-core-ci.yml; then
   echo '::error::BLOCKED：候选部署内容与五项验收所测版本不同'
   exit 1
 fi
