@@ -884,6 +884,13 @@ function effectiveBeatMs() {
 let hostingTickSeq = 0;
 let hostingTickAnchorAt = 0;
 
+/** 托管开启时，原版总开关的玩家改动保留到下一次有效托管 tick。 */
+function restoreVanillaAutobuyerGlobal() {
+  if (typeof player !== "undefined" && player?.auto?.autobuyersOn === false) {
+    player.auto.autobuyersOn = true;
+  }
+}
+
 /**
  * 推进/读取托管 Tick 序号（每帧由 game.js 调用一次）。
  *
@@ -892,9 +899,10 @@ let hostingTickAnchorAt = 0;
  */
 function hostingTick(now = nowMs()) {
   if (!STATE.enabled) return hostingTickSeq;
-  if (!hostingTickAnchorAt) {
+  if (hostingTickSeq === 0) {
     hostingTickAnchorAt = now;
     hostingTickSeq = 1;
+    restoreVanillaAutobuyerGlobal();
     return hostingTickSeq;
   }
   // 不累计补跑：长时间未调用（后台标签页/暂停）恢复后只前进一拍，
@@ -902,6 +910,7 @@ function hostingTick(now = nowMs()) {
   if (now - hostingTickAnchorAt >= effectiveBeatMs()) {
     hostingTickAnchorAt = now;
     hostingTickSeq += 1;
+    restoreVanillaAutobuyerGlobal();
   }
   return hostingTickSeq;
 }
