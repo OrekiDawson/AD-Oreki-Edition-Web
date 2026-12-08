@@ -47,6 +47,38 @@ test("原版总开关在下一托管节拍恢复", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test("原版总开关恢复后自动购买器真实扣费购买", async ({ page }) => {
+  test.setTimeout(75_000);
+  await openAutobuyers(page);
+  const pause = page.getByRole("button", { name: "暂停自动购买器", exact: true });
+  await waitForNextHostingTick(page);
+  await pause.click({ timeout: 8_000 });
+  await expect.poll(() => page.evaluate(() => player.auto.autobuyersOn), { timeout: 2_000 }).toBe(false);
+  await expect.poll(() => page.evaluate(() => player.auto.autobuyersOn), { timeout: 12_000 }).toBe(true);
+
+  // 仅观察并转发真实购买函数；不修改余额、价格、购买数量或返回值。
+  await page.evaluate(() => {
+    const originalBuyMax = window.buyMaxDimension;
+    window.__orekiObservedPurchase = null;
+    window.buyMaxDimension = function observeRealPurchase(tier, ...args) {
+      const fromAutobuyer = (new Error().stack || "").includes("/autobuyers/antimatter-dimension-autobuyer.js");
+      const before = player.antimatter.toString();
+      const boughtBefore = player.dimensions.antimatter[tier - 1].bought;
+      const result = Reflect.apply(originalBuyMax, this, [tier, ...args]);
+      const boughtAfter = player.dimensions.antimatter[tier - 1].bought;
+      if (fromAutobuyer && boughtAfter > boughtBefore && player.antimatter.lt(before)) {
+        window.__orekiObservedPurchase = { tier, boughtBefore, boughtAfter, before,
+          after: player.antimatter.toString() };
+      }
+      return result;
+    };
+  });
+  await page.waitForFunction(() => window.__orekiObservedPurchase !== null, null, { timeout: 10_000 });
+  const purchase = await page.evaluate(() => window.__orekiObservedPurchase);
+  expect(purchase.boughtAfter).toBeGreaterThan(purchase.boughtBefore);
+  expect(purchase.before).not.toBe(purchase.after);
+});
+
 test("批量启停在下一托管节拍恢复", async ({ page }) => {
   test.setTimeout(75_000);
   await openAutobuyers(page);
