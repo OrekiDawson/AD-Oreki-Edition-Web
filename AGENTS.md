@@ -18,15 +18,15 @@
 - Coreutils 优先（全局长期强制）：能以标准 Shell、Coreutils、find/grep/sed/awk/jq 可靠完成的不使用 Node.js；仅真实 JS 运行时/生态或可靠性、兼容性必要时例外。PATH 内直接调用命令名，Windows 使用 pwsh，不用 powershell.exe 或绝对可执行路径，除非 PATH 解析或版本冲突。
 - 本机项目数据上限 80 GiB，遵循统一回收及资源锁；禁止删除唯一成果、凭据、有效回滚点或他人 WIP。fetch 不等于工作树已同步；仅干净主工作树可安全快进。
 
-### 1.4 任务编号与 Goal
-- R 编号由 ChatGPT 分配；不改历史编号、不添加子编号，活跃 Goal 不重复 /goal 或重置计时。按事实证据验收。
+### 1.4 常驻任务书与 Goal
+- AD MOD 不再创建 R 编号或分轮任务书；保留历史编号，活跃 Goal 不重复 /goal 或重置计时。以唯一常驻任务书管理任务，按事实证据验收。
 
 ## 2. 统一核心与玩法
 
 [Web 游戏与技术细则](docs/Agent规则/02-Web技术与玩法.md)
 ### 2.1 Web 技术与游戏约束
 - 上游冻结于 2026-07-17 的 5409e320；未经授权不整体升级。使用现有 JS/Node 与 Playwright 手机 Chromium 真实新档，证据绑定源码、部署、运行 ID。
-- Web 游戏核心、GUI、中文教程和策略为各平台唯一业务事实源；真实合法新档 ≤180 分钟，禁止伪造资源、进度、解锁、挑战、成就、存档和终局。五阶段 0–30、30–75、75–130、130–165、165–180 分钟，首 Reality 早于 70 分钟触发 PACING FAIL 审查，不按时钟强制解锁。节奏明显失败保存证据、停止无效长跑并修复。
+- 跨平台唯一游戏核心、Web GUI、中文教程和策略保持一致；真实合法新档 ≤180 分钟，禁止伪造资源、进度、解锁、挑战、成就、存档和终局。五阶段 0–30、30–75、75–130、130–165、165–180 分钟，首 Reality 早于 70 分钟触发 PACING FAIL 审查，不按时钟强制解锁。节奏明显失败保存证据、停止无效长跑并修复。
 - 调度器独占自动购买器与全局控制；开启托管时玩家修改下一有效 tick 按合法状态重算恢复；间隔 1–60 秒默认 10 秒，独立总开关关闭即停止且不擅自重开。不越级、误重置、重复调度或伪结算。
 - STD/IAP 商店及商店/广告倍率退役（乘法 ×1、加法 0），保护历史购买字段；原版→MOD→原版真实往返，Android/Web 跨平台不推定可直接互读。GAMEPLAY LEGALITY、PACING、ENDGAME、POST-ENDGAME STABILITY、SAVE COMPATIBILITY 五项独立验收。
 - oreki.net 由验证后的 Web 源码部署，Pages 不直接开发业务；详见 [DELIVERY_RULES](docs/DELIVERY_RULES.md)、[FACTS](docs/FACTS.md)。
@@ -35,7 +35,7 @@
 
 ## 3. 多平台架构与兼容
 
-- Web 游戏核心是唯一业务实现；浏览器可独立运行，Tauri 2 和 Rust 只承担必要原生能力，优先 Web、Android、Windows。
+- 以现有 JavaScript 游戏核心为迁移基线，逐模块迁至共享 Rust 核心；浏览器通过 WASM 调用，Tauri 2 客户端复用同一核心和 Web GUI。每个模块经等价验证后原子切换并清理被替代的生产实现；旧代码只作临时对照和可控回滚。浏览器保留静态部署，优先 Web、Android、Windows。
 - Android 不再维护独立游戏引擎，取消独立业务 Kotlin 化、DEX 迁移和反编译源码化目标；保留旧 APK，保护原包名、签名、用户数据及覆盖安装能力，逐项实际验证旧存档迁移和生命周期。
 - 正式 Android 包名 `net.oreki.antimatterdimensions`，Debug 后缀 `.debug`；保留 V3.0、V3.2、V4 签名目标、minSdk 32 和 arm64-v8a/x86_64 支持要求，真实覆盖安装及签名谱系以验证结果为准。
 - Web、Android、Windows 分别运行验收，公共代码或某个平台的结果不能代替其他平台的验证。历史 Android 规则中与本节冲突的独立引擎要求不再适用。
