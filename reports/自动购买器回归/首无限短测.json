@@ -1,0 +1,17 @@
+{
+  "source_commit": "24db97aa2af5cdbeeefff00efdfcc676b64959c9",
+  "environment": "Windows，隔离 Playwright Chromium Pixel 7 视口，新建浏览器上下文",
+  "method": "本地 HTTP 服务，首次导航起使用进程单调时钟；只读取生产 player 状态，不导入存档、不修改资源或时钟",
+  "observation": {
+    "elapsed_wall_seconds": 21.6566256,
+    "infinities": "1",
+    "infinity_points": "10",
+    "game_reported_real_time_ms": 20309,
+    "game_speed_factor": 500,
+    "mod_scheduler_enabled": true,
+    "scheduler_interval_seconds": 10,
+    "page_errors": []
+  },
+  "interpretation": "单次真实新档首次无限早于任务书 3–5 分钟调优目标；不代表完整 PACING、ENDGAME、存档或发布验收。",
+  "full_pacing": "NOT RUN"
+}
