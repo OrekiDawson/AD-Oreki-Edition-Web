@@ -1,6 +1,7 @@
 node_modules/
 .tauri-assets/
 .tauri-stage-*/
+crates/oreki-core/target/
 __pycache__/
 *.pyc
 playwright-report/
