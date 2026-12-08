@@ -14,7 +14,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "node ../serve.mjs 8080",
+    command: "node ../serve.mjs 8080 --no-open",
     url: "http://127.0.0.1:8080/",
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,

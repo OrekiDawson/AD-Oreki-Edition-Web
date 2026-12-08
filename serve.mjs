@@ -77,5 +77,5 @@ server.listen(PORT, "127.0.0.1", () => {
   // 尽量自动打开浏览器；失败也不影响服务
   const cmd = process.platform === "win32" ? `start "" "${url}"`
     : process.platform === "darwin" ? `open "${url}"` : `xdg-open "${url}"`;
-  exec(cmd, () => {});
+  if (!process.argv.includes("--no-open")) exec(cmd, () => {});
 });
