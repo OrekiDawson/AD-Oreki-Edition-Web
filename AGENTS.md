@@ -1,6 +1,6 @@
-# Web MOD · Agent 长期规则
+# AD Oreki Edition · Agent 长期规则
 
-> 共性规则以 [Workspace AGENTS.md](https://github.com/OrekiDawson/AD-Oreki-Edition-Workspace/blob/main/AGENTS.md) 为权威；本仓专题细则仍具约束力。开始任务先读 §1 与当前任务/远端状态；修改、审查、发布前按涉及范围读取对应细则，不能以未自动加载为由跳过。最新用户授权、实际平台保护及安全门禁优先。根规则目标 ≤100 行、≤8 KiB；按主题替换旧规则，事实、流程、当前任务分别进入 FACTS、Skill/专项文档、Issue/任务书。
+> 共性规则以本仓 [Workspace 规则](workspace/AGENTS.md) 为依据；与统一架构冲突的旧独立引擎要求由 §3 取代。其他专题细则仍具约束力。开始任务先读 §1 与当前任务/远端状态；修改、审查、发布前按涉及范围读取对应细则，不能以未自动加载为由跳过。最新用户授权、实际平台保护及安全门禁优先。根规则目标 ≤100 行、≤8 KiB；按主题替换旧规则，事实、流程、当前任务分别进入 FACTS、Skill/专项文档、Issue/任务书。
 
 ## 1. 总则与授权
 
@@ -21,22 +21,24 @@
 ### 1.4 任务编号与 Goal
 - R 编号由 ChatGPT 分配；不改历史编号、不添加子编号，活跃 Goal 不重复 /goal 或重置计时。按事实证据验收。
 
-## 2. Web 技术与玩法
+## 2. 统一核心与玩法
 
 [Web 游戏与技术细则](docs/Agent规则/02-Web技术与玩法.md)
 ### 2.1 Web 技术与游戏约束
 - 上游冻结于 2026-07-17 的 5409e320；未经授权不整体升级。使用现有 JS/Node 与 Playwright 手机 Chromium 真实新档，证据绑定源码、部署、运行 ID。
-- 双端行为、GUI、中文教程等价；真实合法新档 ≤180 分钟，禁止伪造资源、进度、解锁、挑战、成就、存档和终局。五阶段 0–30、30–75、75–130、130–165、165–180 分钟，首 Reality 早于 70 分钟触发 PACING FAIL 审查，不按时钟强制解锁。节奏明显失败保存证据、停止无效长跑并修复。
+- Web 游戏核心、GUI、中文教程和策略为各平台唯一业务事实源；真实合法新档 ≤180 分钟，禁止伪造资源、进度、解锁、挑战、成就、存档和终局。五阶段 0–30、30–75、75–130、130–165、165–180 分钟，首 Reality 早于 70 分钟触发 PACING FAIL 审查，不按时钟强制解锁。节奏明显失败保存证据、停止无效长跑并修复。
 - 调度器独占自动购买器与全局控制；开启托管时玩家修改下一有效 tick 按合法状态重算恢复；间隔 1–60 秒默认 10 秒，独立总开关关闭即停止且不擅自重开。不越级、误重置、重复调度或伪结算。
 - STD/IAP 商店及商店/广告倍率退役（乘法 ×1、加法 0），保护历史购买字段；原版→MOD→原版真实往返，Android/Web 跨平台不推定可直接互读。GAMEPLAY LEGALITY、PACING、ENDGAME、POST-ENDGAME STABILITY、SAVE COMPATIBILITY 五项独立验收。
 - oreki.net 由验证后的 Web 源码部署，Pages 不直接开发业务；详见 [DELIVERY_RULES](docs/DELIVERY_RULES.md)、[FACTS](docs/FACTS.md)。
 ### 2.2 商店退役与存档互通
 - 保留原版存档结构和旧购买记录；商店 UI、支付请求及旧购买增益复活为回归，定向验证。
 
-## 3. Android 跨仓协作
+## 3. 多平台架构与兼容
 
-[Android 跨仓协作细则](docs/Agent规则/03-Android跨仓协作.md)
-- 全 APK 源码化、AGP/R8、64 位 ABI 与新包名按 Android/Workspace 权威规则；本仓只改实际受影响的共享行为、文档、引用与验证，不抢 Android 业务 Owner。
+- Web 游戏核心是唯一业务实现；浏览器可独立运行，Tauri 2 和 Rust 只承担必要原生能力，优先 Web、Android、Windows。
+- Android 不再维护独立游戏引擎，取消独立业务 Kotlin 化、DEX 迁移和反编译源码化目标；保留旧 APK，保护原包名、签名、用户数据及覆盖安装能力，逐项实际验证旧存档迁移和生命周期。
+- 正式 Android 包名 `net.oreki.antimatterdimensions`，Debug 后缀 `.debug`；保留 V3.0、V3.2、V4 签名目标、minSdk 32 和 arm64-v8a/x86_64 支持要求，真实覆盖安装及签名谱系以验证结果为准。
+- Web、Android、Windows 分别运行验收，公共代码或某个平台的结果不能代替其他平台的验证。历史 Android 规则中与本节冲突的独立引擎要求不再适用。
 
 ## 4. 质量、审查与合并
 
