@@ -106,6 +106,38 @@ const invalid = loadExecutor(new Map([
 ]));
 check("损坏的旧档周期安全回退 10 秒", invalid.EXEC.intervalSec === 10);
 
+const wasmFallback = loadExecutor();
+wasmFallback.sandbox.player.auto = { autobuyersOn: true };
+let wasmCalls = 0;
+let disposed = 0;
+wasmFallback.EXEC.installWasmHostingClock({
+  advance: () => {
+    wasmCalls += 1;
+    if (wasmCalls === 1) return { sequence: 1, anchorMs: 1000, advanced: true };
+    throw new Error("simulated wasm failure");
+  },
+  dispose: () => { disposed += 1; },
+});
+check("启动前可启用 WASM 托管时钟", wasmFallback.EXEC.debugState().hosting.backend === "wasm");
+check("WASM 首拍使用返回序号", wasmFallback.EXEC.hostingTick(1000) === 1);
+wasmFallback.sandbox.player.auto.autobuyersOn = false;
+check("WASM 失败后保留原节拍并回退", wasmFallback.EXEC.hostingTick(10999) === 1 &&
+  wasmFallback.EXEC.debugState().hosting.backend === "javascript" && disposed === 1 &&
+  wasmFallback.sandbox.player.auto.autobuyersOn === false);
+check("回退后仍在原周期边界恢复全局开关", wasmFallback.EXEC.hostingTick(11000) === 2 &&
+  wasmFallback.sandbox.player.auto.autobuyersOn === true);
+let installRejected = false;
+try { wasmFallback.EXEC.installWasmHostingClock({ advance() {}, dispose() {} }); } catch { installRejected = true; }
+check("运行中不允许切换到无状态的新时钟", installRejected);
+const invalidWasm = loadExecutor();
+let invalidDisposed = 0;
+invalidWasm.EXEC.installWasmHostingClock({
+  advance: () => ({ sequence: 2, anchorMs: 1000, advanced: true }),
+  dispose: () => { invalidDisposed += 1; },
+});
+check("WASM 返回不连续序号时拒绝并从原状态回退", invalidWasm.EXEC.hostingTick(1000) === 1 &&
+  invalidWasm.EXEC.debugState().hosting.backend === "javascript" && invalidDisposed === 1);
+
 const globalControl = loadExecutor();
 globalControl.sandbox.player.auto = { autobuyersOn: true };
 globalControl.EXEC.hostingTick(1000);

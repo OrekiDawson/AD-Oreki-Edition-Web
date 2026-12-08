@@ -883,6 +883,16 @@ function effectiveBeatMs() {
 // ---------------------------------------------------------------------------
 let hostingTickSeq = 0;
 let hostingTickAnchorAt = 0;
+// 迁移期间仅在游戏启动前显式启用；最终切换后应移除旧实现。
+let wasmHostingClock = null;
+
+function installWasmHostingClock(clock) {
+  if (hostingTickSeq !== 0 || wasmHostingClock !== null) throw new Error("托管节拍已经启动");
+  if (!clock || typeof clock.advance !== "function" || typeof clock.dispose !== "function") {
+    throw new TypeError("托管时钟接口无效");
+  }
+  wasmHostingClock = clock;
+}
 
 /** 托管开启时，原版总开关的玩家改动保留到下一次有效托管 tick。 */
 function restoreVanillaAutobuyerGlobal() {
@@ -898,6 +908,29 @@ function restoreVanillaAutobuyerGlobal() {
  * @returns {number} 当前 Tick 序号（>=1；模块关闭时保持当前值）
  */
 function hostingTick(now = nowMs()) {
+  if (wasmHostingClock !== null) {
+    let result;
+    try {
+      result = wasmHostingClock.advance(STATE.enabled, now, STATE.intervalSec);
+      if (!result || !Number.isSafeInteger(result.sequence) || !Number.isFinite(result.anchorMs) ||
+          typeof result.advanced !== "boolean" ||
+          result.sequence !== hostingTickSeq + Number(result.advanced) ||
+          (!STATE.enabled && result.advanced) ||
+          (result.advanced ? result.anchorMs !== now : result.anchorMs !== hostingTickAnchorAt)) {
+        throw new Error("托管时钟返回无效状态");
+      }
+    } catch (error) {
+      try { wasmHostingClock.dispose(); } catch (_disposeError) { /* 保留回退能力 */ }
+      wasmHostingClock = null;
+      console.warn("WASM 托管时钟异常，已恢复原有调度器", error);
+    }
+    if (wasmHostingClock !== null) {
+      hostingTickSeq = result.sequence;
+      hostingTickAnchorAt = result.anchorMs;
+      if (result.advanced) restoreVanillaAutobuyerGlobal();
+      return hostingTickSeq;
+    }
+  }
   if (!STATE.enabled) return hostingTickSeq;
   if (hostingTickSeq === 0) {
     hostingTickAnchorAt = now;
@@ -1384,6 +1417,7 @@ function debugState() {
       tick: hostingTickSeq,
       intervalMs: effectiveBeatMs(),
       anchorAt: hostingTickAnchorAt,
+      backend: wasmHostingClock === null ? "javascript" : "wasm",
     },
     beat: {
       lastAt: STATE.lastBeatAt,
@@ -1495,6 +1529,7 @@ export const OrekiSmartExecutor = {
   },
   /** [R116-02] 托管 Tick：受管自动购买器配置恢复的唯一调度机会。 */
   hostingTick,
+  installWasmHostingClock,
   /** [R116-02] 当前托管 Tick 的实际间隔（毫秒），只读。 */
   get hostingIntervalMs() {
     return effectiveBeatMs();
