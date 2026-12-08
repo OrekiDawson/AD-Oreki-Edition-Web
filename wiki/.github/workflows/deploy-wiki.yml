@@ -1,0 +1,122 @@
+name: Deploy wiki to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Translation zone checks (manifest / license / attribution / status)
+        run: node scripts/check-translation.mjs
+      - name: System font policy
+        run: node scripts/check-fonts.mjs
+      - name: Generate formal article index from content tree
+        run: node scripts/generate-navigation.mjs
+      - name: Navigation coverage and public archive boundary
+        run: node scripts/check-navigation.mjs
+      - name: Archive frontmatter and public-boundary check (source)
+        run: node scripts/check-archive.mjs
+      - name: Public link policy (source)
+        run: node scripts/check-public-links.mjs
+      - name: Public audit-log separation (source)
+        run: node scripts/check-public-audit-leaks.mjs
+      - name: MOD terminology policy (source)
+        run: node scripts/check-mod-terminology.mjs
+      - name: CJK spacing policy (source)
+        run: node scripts/check-cjk-spacing.mjs
+      - name: Wiki path and title namespace regression tests
+        run: node --test scripts/tests/wiki-paths.test.mjs
+      - name: Title length and naming hard gate
+        run: node scripts/check-title-length.mjs
+      - name: No page transition animation or progress bar
+        run: node scripts/check-motion.mjs
+      - name: Mobile and desktop acceptance script syntax
+        run: node --check scripts/acceptance.cjs
+      - name: Prepare Quartz 5 source (pinned)
+        run: bash scripts/bootstrap-quartz.sh .quartz-build
+      - name: Install dependencies
+        working-directory: .quartz-build
+        run: npm ci
+      - name: Install Quartz plugins
+        working-directory: .quartz-build
+        run: npx quartz plugin install --from-config
+      - name: Content checks
+        working-directory: .quartz-build
+        run: node scripts/check-content.mjs
+      - name: Build site
+        working-directory: .quartz-build
+        run: npx quartz build
+      - name: Verify build output
+        working-directory: .quartz-build
+        run: node scripts/verify-build.mjs
+      - name: Archive leakage regression (built output)
+        working-directory: .quartz-build
+        run: node scripts/check-archive.mjs --built public
+      - name: Built navigation DOM and empty-menu gate
+        working-directory: .quartz-build
+        run: node scripts/check-navigation.mjs --built public
+      - name: Public link policy (built HTML)
+        working-directory: .quartz-build
+        run: node scripts/check-public-links.mjs --built public
+      - name: Public audit-log separation (built HTML)
+        working-directory: .quartz-build
+        run: node scripts/check-public-audit-leaks.mjs --built public
+      - name: MOD terminology policy (built HTML)
+        working-directory: .quartz-build
+        run: node scripts/check-mod-terminology.mjs --built public
+      - name: CJK spacing policy (built HTML)
+        working-directory: .quartz-build
+        run: node scripts/check-cjk-spacing.mjs --built public
+      - name: Built title length hard gate
+        working-directory: .quartz-build
+        run: node scripts/check-title-length.mjs --built public
+      - name: Built font policy
+        working-directory: .quartz-build
+        run: node scripts/check-fonts.mjs --built public
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .quartz-build/public
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
+
+  verify-online:
+    name: Enforce HTTPS and verify live Pages
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Require Pages HTTPS enforcement, valid TLS and HTTP redirect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/verify-https.sh

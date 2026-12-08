@@ -1,0 +1,156 @@
+name: 核验 Kody 审查
+
+# Shared checker pinned to an immutable Web commit. This workflow never checks
+# out or executes pull-request code, and it never calls a paid review service.
+'on':
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  check_run:
+    types: [created, completed, rerequested]
+  issue_comment:
+    types: [created, edited, deleted]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  pull_request_review_comment:
+    types: [created, edited, deleted]
+  schedule:
+    - cron: '17-57/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  checks: write
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  candidates:
+    name: 定位需要重算的 PR
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      github.event_name == 'schedule' ||
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'pull_request_review' ||
+      github.event_name == 'pull_request_review_comment' ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       (github.event.comment.author_association == 'OWNER' || github.event.comment.user.login == 'kody-ai[bot]')) ||
+      (github.event.check_run.app.id == 413034 && github.event.check_run.name == 'Kody Code Review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      rows: ${{ steps.select.outputs.rows }}
+    steps:
+      - name: 查询当前 PR HEAD
+        id: select
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          HEAD_SHA: ${{ github.event.check_run.head_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]; then
+            candidates="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" | jq '[[.]]')"
+          elif [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            candidates="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$HEAD_SHA/pulls?per_page=100")"
+          elif [[ "$GITHUB_EVENT_NAME" == schedule || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            open="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100")"
+            main="$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
+            merged="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/commits/$main/pulls?per_page=100")"
+            candidates="$(jq -nc --argjson open "$open" --argjson merged "$merged" --arg main "$main" '
+              $open + [[$merged[][] | select(.merge_commit_sha == $main and .merged_at != null)]]
+            ')"
+          else
+            candidates='[]'
+          fi
+          rows="$(jq -c --arg sha "$HEAD_SHA" '
+            [.[][] | select(.base.ref == "main" and (.state == "open" or .merged_at != null) and
+              ($sha == "" or .head.sha == $sha)) | {number, sha: .head.sha}] | unique
+          ' <<< "$candidates")"
+          echo "rows=$rows" >> "$GITHUB_OUTPUT"
+
+  reconcile:
+    name: 核验官方 Kody 回执并写入 PR HEAD
+    needs: candidates
+    if: needs.candidates.result == 'success' && needs.candidates.outputs.rows != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        candidate: ${{ fromJSON(needs.candidates.outputs.rows) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency:
+      group: kody-review-gate-${{ matrix.candidate.sha }}
+      cancel-in-progress: false
+    steps:
+      - name: 更新独立审查检查
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ matrix.candidate.number }}
+          SHA: ${{ matrix.candidate.sha }}
+          WEB_SOURCE: OrekiDawson/AD-Oreki-Edition-Web
+          WEB_SHA: ed1246fa15bc05084dcb21dab2e3321f95364d3b
+          WEB_SCRIPT_SHA256: f29ceb9761ecf88edb965f55b80fe8c8b88d39c330084a5a97f0ec136134413f
+        shell: bash
+        run: |
+          set -euo pipefail
+          checker="$RUNNER_TEMP/check_kody_review.sh"
+          gh api --header 'Accept: application/vnd.github.raw' \
+            "repos/$WEB_SOURCE/contents/scripts/check_kody_review.sh?ref=$WEB_SHA" > "$checker"
+          printf '%s  %s\n' "$WEB_SCRIPT_SHA256" "$checker" | sha256sum --check --status
+          [[ "$(wc -c < "$checker")" -eq 4906 ]]
+          chmod 0700 "$checker"
+
+          current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.sha')"
+          [[ "$current" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::无法读取有效 PR HEAD：$current"
+            exit 1
+          }
+          [[ "$current" == "$SHA" ]] || {
+            echo "::warning::PR HEAD 已变化（$SHA -> $current），跳过过期快照"
+            echo "Kody Review Gate: NOT RUN（HEAD $SHA -> $current）" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+          result=failure
+          if summary="$(bash "$checker" "$SHA" "$NUMBER")"; then
+            result=success
+          fi
+          if [[ -z "$summary" ]]; then
+            if [[ "$result" == success ]]; then
+              summary='已核验官方审查结果与所有线程。'
+            else
+              summary='未取得官方 Kody 完整回执，或仍有未解决线程。'
+            fi
+          fi
+          current="$(gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '.head.sha')"
+          [[ "$current" =~ ^[0-9a-f]{40}$ ]] || {
+            echo "::error::无法读取有效 PR HEAD：$current"
+            exit 1
+          }
+          [[ "$current" == "$SHA" ]] || {
+            echo "::warning::核验期间 PR HEAD 已变化（$SHA -> $current），跳过写入"
+            echo "Kody Review Gate: NOT RUN（核验期间 HEAD $SHA -> $current）" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          }
+
+          name='Kody Review Gate'
+          # The API has no atomic upsert. Re-read immediately before writing,
+          # then converge every existing run so stale success/failure snapshots
+          # cannot remain attached to the same required HEAD.
+          existing="$(gh api "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?check_name=Kody%20Review%20Gate&per_page=100" \
+            --jq '[.check_runs[] | select(.app.slug == "github-actions" and .name == "Kody Review Gate")] | .[].id')"
+          if [[ -n "$existing" ]]; then
+            while read -r check_id; do
+              [[ -n "$check_id" ]] || continue
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/check-runs/$check_id" \
+                -f status=completed -f "conclusion=$result" -f "output[title]=$name" -f "output[summary]=$summary" >/dev/null
+            done <<< "$existing"
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+              -f "name=$name" -f "head_sha=$SHA" -f status=completed -f "conclusion=$result" \
+              -f "output[title]=$name" -f "output[summary]=$summary" >/dev/null
+          fi

@@ -1,0 +1,237 @@
+{
+ "base": "http://localhost:8103",
+ "mobile": {
+  "title": "反物质维度MOD 技术知识库",
+  "explorerLinks": 4,
+  "overflow": 0,
+  "sidebar": {
+   "items": [
+    {
+     "label": "游戏总览",
+     "href": "/antimatter-dimensions",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "入门指南",
+     "href": "/getting-started/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "原版 Wiki 中文翻译",
+     "href": "/original/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "MOD 玩法与机制",
+     "href": "/gameplay/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "当前项目状态",
+     "href": "/current/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "架构与运行时",
+     "href": "/architecture/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "逆向与语义映射",
+     "href": "/reverse-engineering/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "构建与交付",
+     "href": "/build/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "故障排查",
+     "href": "/troubleshooting/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "参考资料",
+     "href": "/references/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "历史归档",
+     "href": "/history/",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "知识库规则",
+     "href": "/wiki-rules",
+     "truncated": false,
+     "inViewport": true
+    },
+    {
+     "label": "版权与许可",
+     "href": "/copyright",
+     "truncated": false,
+     "inViewport": true
+    }
+   ],
+   "expanded": true
+  },
+  "sidebarCollapsed": true,
+  "sidebarActive": [
+   "/gameplay/challenges"
+  ],
+  "aiDraftStatus": 404,
+  "kotlinPage": true,
+  "codeBlocks": 0,
+  "backlinksHeading": true,
+  "graphWidget": true,
+  "overflowKotlin": 0,
+  "challengePageHasZenith": true,
+  "translationHasLicense": true,
+  "codePre": 1,
+  "codeSpans": 48,
+  "tables": 2,
+  "darkmodeToggled": true,
+  "bgBefore": "rgb(250, 248, 248)",
+  "bgAfter": "rgb(22, 22, 24)"
+ },
+ "desktop": {
+  "title": "反物质维度MOD 技术知识库",
+  "overflow": 0,
+  "hasSearch": true
+ },
+ "errors": [
+  "Failed to load resource: the server responded with a status of 404 (Not Found)"
+ ],
+ "searches": [
+  {
+   "term": "永恒挑战",
+   "expectSlug": "challenges",
+   "hit": true
+  },
+  {
+   "term": "自动购买器",
+   "expectSlug": "automation",
+   "hit": true
+  },
+  {
+   "term": "Kotlin",
+   "expectSlug": "kotlin-runtime",
+   "hit": true
+  },
+  {
+   "term": "AGP",
+   "expectSlug": "agp",
+   "hit": true
+  },
+  {
+   "term": "Lai",
+   "expectSlug": "saves",
+   "hit": true
+  },
+  {
+   "term": "build_mod.py",
+   "expectSlug": "build-mod-retirement",
+   "hit": true
+  }
+ ],
+ "urls": [
+  {
+   "url": "/architecture/kotlin-runtime",
+   "ok": true
+  },
+  {
+   "url": "/architecture/android",
+   "ok": true
+  },
+  {
+   "url": "/gameplay/challenges",
+   "ok": true
+  },
+  {
+   "url": "/build/agp",
+   "ok": true
+  },
+  {
+   "url": "/current/project-status",
+   "ok": true
+  },
+  {
+   "url": "/gameplay/celestials",
+   "ok": true
+  },
+  {
+   "url": "/gameplay/progression-infinity-eternity",
+   "ok": true
+  },
+  {
+   "url": "/gameplay/reality-time-studies",
+   "ok": true
+  },
+  {
+   "url": "/gameplay/original-vs-mod",
+   "ok": true
+  },
+  {
+   "url": "/architecture/parity",
+   "ok": true
+  },
+  {
+   "url": "/build/apk-signing",
+   "ok": true
+  },
+  {
+   "url": "/original/",
+   "ok": true
+  },
+  {
+   "url": "/original/ow-infinity",
+   "ok": true
+  },
+  {
+   "url": "/original/ow-dimensions",
+   "ok": true
+  },
+  {
+   "url": "/history/",
+   "ok": true
+  },
+  {
+   "url": "/history/2026-11-15-r113-180min-fail",
+   "ok": true
+  }
+ ],
+ "categories": [
+  {
+   "label": "玩法机制",
+   "hit": true
+  },
+  {
+   "label": "架构与运行时",
+   "hit": true
+  },
+  {
+   "label": "构建与交付",
+   "hit": true
+  },
+  {
+   "label": "历史归档",
+   "hit": true
+  },
+  {
+   "label": "原版 Wiki 中文翻译",
+   "hit": true
+  }
+ ]
+}

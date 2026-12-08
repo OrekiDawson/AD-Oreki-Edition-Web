@@ -1,0 +1,69 @@
+{
+  "batch": 3,
+  "title": "第三批：永恒 / 永恒挑战 / 时间维度（3 篇）",
+  "branch": "docs/r114-original-translation",
+  "commit": "a2946ec",
+  "status": "STRUCTURE CHECKED",
+  "data_source": "由 git 提交历史与页面 frontmatter 直接生成（实测值，非手填）",
+  "generated_at": "2026-11-15T13:23:06.491Z",
+  "page_count": 3,
+  "pages": [
+    {
+      "file": "content/original/ow-dilation.md",
+      "original_title": "Dilation",
+      "zh_title": "时间膨胀",
+      "revid": 3323,
+      "translation_status": "STRUCTURE CHECKED",
+      "review_status": "STRUCTURE CHECKED",
+      "license": "CC BY-SA 4.0",
+      "source_url": "https://antimatterdimensions.wiki.gg/wiki/Dilation",
+      "checks": {
+        "section_coverage": "PASS",
+        "tables_preserved": "PASS",
+        "formulas_preserved": "PASS",
+        "attribution_block": "PASS",
+        "media_omitted_noted": "PASS",
+        "terminology_glossary": "PASS",
+        "internal_links": "PASS"
+      }
+    },
+    {
+      "file": "content/original/ow-eternity-challenges.md",
+      "original_title": "Eternity Challenges",
+      "zh_title": "永恒挑战",
+      "revid": 3347,
+      "translation_status": "STRUCTURE CHECKED",
+      "review_status": "STRUCTURE CHECKED",
+      "license": "CC BY-SA 4.0",
+      "source_url": "https://antimatterdimensions.wiki.gg/wiki/Eternity_Challenges",
+      "checks": {
+        "section_coverage": "PASS",
+        "tables_preserved": "PASS",
+        "formulas_preserved": "PASS",
+        "attribution_block": "PASS",
+        "media_omitted_noted": "PASS",
+        "terminology_glossary": "PASS",
+        "internal_links": "PASS"
+      }
+    },
+    {
+      "file": "content/original/ow-time-dimensions.md",
+      "original_title": "Time Dimensions",
+      "zh_title": "时间维度",
+      "revid": 3345,
+      "translation_status": "STRUCTURE CHECKED",
+      "review_status": "STRUCTURE CHECKED",
+      "license": "CC BY-SA 4.0",
+      "source_url": "https://antimatterdimensions.wiki.gg/wiki/Time_Dimensions",
+      "checks": {
+        "section_coverage": "PASS",
+        "tables_preserved": "PASS",
+        "formulas_preserved": "PASS",
+        "attribution_block": "PASS",
+        "media_omitted_noted": "PASS",
+        "terminology_glossary": "PASS",
+        "internal_links": "PASS"
+      }
+    }
+  ]
+}
