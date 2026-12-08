@@ -49,6 +49,13 @@ class PrepareTauriAssetsTest(unittest.TestCase):
             assets.prepare()
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
 
+    def test_refuses_directory_with_an_unrecognized_marker(self):
+        self.output.mkdir()
+        (self.output / assets.MARKER).write_text("unrelated", encoding="utf-8")
+        with self.assertRaises(RuntimeError):
+            assets.prepare()
+        self.assertEqual((self.output / assets.MARKER).read_text(encoding="utf-8"), "unrelated")
+
     def test_missing_input_leaves_previous_bundle_intact(self):
         assets.prepare()
         (self.root / "index.html").unlink()
