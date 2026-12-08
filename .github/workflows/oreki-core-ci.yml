@@ -1,0 +1,46 @@
+name: 共享游戏核心验证
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'crates/oreki-core/**'
+      - 'src/core/oreki-smart-executor.js'
+      - 'scripts/test-hosting-clock-wasm-parity.mjs'
+      - '.github/workflows/oreki-core-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'crates/oreki-core/**'
+      - 'src/core/oreki-smart-executor.js'
+      - 'scripts/test-hosting-clock-wasm-parity.mjs'
+      - '.github/workflows/oreki-core-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oreki-core-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    name: 原生与 WASM 托管节拍验证
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: 安装指定 Rust 工具链及 WASM 目标
+        run: rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
+      - name: 原生核心测试
+        run: cargo +1.92.0 test --manifest-path crates/oreki-core/Cargo.toml --locked --offline --jobs 1
+      - name: 构建 WASM 并核对现有生产实现
+        run: |
+          cargo +1.92.0 build --manifest-path crates/oreki-core/Cargo.toml --locked --offline --release --target wasm32-unknown-unknown --jobs 1
+          node scripts/test-hosting-clock-wasm-parity.mjs
