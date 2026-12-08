@@ -1,5 +1,12 @@
 import { test, expect } from "@playwright/test";
 
+async function openNavigation(page) {
+  const toggle = page.locator("button.c-oreki-nav__toggle");
+  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") {
+    await toggle.click();
+  }
+}
+
 async function openAutobuyers(page) {
   await page.addLocatorHandler(
     page.locator(".c-modal-message").filter({ hasText: "由于你在 1 分钟内完成了一次无限" }),
@@ -11,10 +18,7 @@ async function openAutobuyers(page) {
   await page.waitForFunction(() => typeof Tab !== "undefined" && Tab.automation.isAvailable, null, {
     timeout: 45_000,
   });
-  const toggle = page.locator("button.c-oreki-nav__toggle");
-  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") {
-    await toggle.click();
-  }
+  await openNavigation(page);
   await page.locator(".o-tab-btn--modern-tabs").filter({ hasText: "自动化" }).click();
 }
 
@@ -63,4 +67,33 @@ test("批量购买模式在下一托管节拍恢复", async ({ page }) => {
   await buySingles.click({ timeout: 8_000 });
   await expect(page.getByRole("button", { name: "将反物质维度自动购买器设为购买最大", exact: true })).toBeVisible();
   await expect(buySingles).toBeVisible({ timeout: 12_000 });
+});
+
+test("MOD 总开关关闭时不恢复原版总开关", async ({ page }) => {
+  test.setTimeout(75_000);
+  await openAutobuyers(page);
+  await openNavigation(page);
+  await page.locator(".o-tab-btn--modern-tabs").filter({ hasText: "选项" }).click();
+  await openNavigation(page);
+  await page.locator(".o-tab-btn--subtab").filter({ hasText: "游戏玩法" }).click();
+  const interval = page.getByLabel("智能自动操作间隔（秒）");
+  await interval.fill("1");
+  await page.getByRole("button", { name: "应用间隔", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.intervalSec)).toBe(1);
+  const modToggle = page.locator("button.c-oreki-sched__toggle");
+  await expect(modToggle).toContainText("启用");
+  await modToggle.click();
+  await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.enabled)).toBe(false);
+  await openNavigation(page);
+  await page.locator(".o-tab-btn--modern-tabs").filter({ hasText: "自动化" }).click();
+  const pause = page.getByRole("button", { name: "暂停自动购买器", exact: true });
+  await pause.click({ timeout: 8_000 });
+  await expect(page.getByRole("button", { name: "恢复自动购买器", exact: true })).toBeVisible();
+  const tick = await page.evaluate(() => OrekiSmartExecutor.debugState().hosting.tick);
+  // 等待超过玩家设置的 1 秒，以真实时间验证关闭期间没有回写。
+  await page.waitForTimeout(1_500);
+  expect(await page.evaluate(() => ({ enabled: OrekiSmartExecutor.enabled,
+    tick: OrekiSmartExecutor.debugState().hosting.tick, global: player.auto.autobuyersOn })))
+    .toEqual({ enabled: false, tick, global: false });
+  await expect(page.getByRole("button", { name: "恢复自动购买器", exact: true })).toBeVisible();
 });
