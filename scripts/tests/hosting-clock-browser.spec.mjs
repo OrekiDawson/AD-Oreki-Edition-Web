@@ -41,10 +41,7 @@ test("浏览器通过 HTTP 加载共享 WASM 并隔离时钟实例", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("真实新档主循环的托管节拍与 WASM 对照一致", async ({ page }) => {
-  test.setTimeout(45_000);
-  const errors = [];
-  page.on("pageerror", error => errors.push(error.message));
+async function installHostingClockObserver(page) {
   const source = await readFile(new URL("../../src/core/oreki-smart-executor.js", import.meta.url), "utf8");
   // 仅测试响应中挂接只读对照；保留生产函数的调用、返回值和状态写入。
   const observer = `
@@ -74,6 +71,13 @@ test("真实新档主循环的托管节拍与 WASM 对照一致", async ({ page 
   await page.route("**/src/core/oreki-smart-executor.js", async route => {
     await route.fulfill({ status: 200, contentType: "text/javascript; charset=utf-8", body: source + observer });
   });
+}
+
+test("真实新档主循环的托管节拍与 WASM 对照一致", async ({ page }) => {
+  test.setTimeout(45_000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await installHostingClockObserver(page);
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 30_000 });
   // 默认 10 秒节拍自然运行至少两拍；不修改时间、倍率或玩家存档。
@@ -81,6 +85,43 @@ test("真实新档主循环的托管节拍与 WASM 对照一致", async ({ page 
     null, { timeout: 25_000 });
   expect(await page.evaluate(() => ({ enabled: OrekiSmartExecutor.enabled,
     interval: OrekiSmartExecutor.intervalSec }))).toEqual({ enabled: true, interval: 10 });
+  const observation = await page.evaluate(() => globalThis.__hostingClockShadow);
+  expect(observation.calls).toBeGreaterThan(1);
+  expect(observation.mismatches).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test("玩家设置周期并关闭重开托管时 WASM 与主循环一致", async ({ page }) => {
+  test.setTimeout(60_000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await installHostingClockObserver(page);
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 30_000 });
+  const navigation = page.locator("button.c-oreki-nav__toggle");
+  async function openNavigation() {
+    if (await navigation.isVisible() && await navigation.getAttribute("aria-expanded") !== "true") {
+      await navigation.click();
+    }
+  }
+  await openNavigation();
+  await page.locator(".o-tab-btn--modern-tabs").filter({ hasText: "选项" }).click();
+  await openNavigation();
+  await page.locator(".o-tab-btn--subtab").filter({ hasText: "游戏玩法" }).click();
+  await page.getByLabel("智能自动操作间隔（秒）").fill("1");
+  await page.getByRole("button", { name: "应用间隔", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.intervalSec)).toBe(1);
+  const toggle = page.locator("button.c-oreki-sched__toggle");
+  await expect(toggle).toContainText("启用");
+  await toggle.click();
+  await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.enabled)).toBe(false);
+  const stopped = await page.evaluate(() => OrekiSmartExecutor.debugState().hosting.tick);
+  await page.waitForTimeout(1_500);
+  expect(await page.evaluate(() => OrekiSmartExecutor.debugState().hosting.tick)).toBe(stopped);
+  await toggle.click();
+  await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.enabled)).toBe(true);
+  await page.waitForFunction(tick => OrekiSmartExecutor.debugState().hosting.tick > tick, stopped,
+    { timeout: 5_000 });
   const observation = await page.evaluate(() => globalThis.__hostingClockShadow);
   expect(observation.calls).toBeGreaterThan(1);
   expect(observation.mismatches).toEqual([]);
