@@ -6,14 +6,18 @@ on:
     paths:
       - 'crates/oreki-core/**'
       - 'src/core/oreki-smart-executor.js'
+      - 'src/core/oreki-hosting-clock-wasm.js'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
+      - 'scripts/test-hosting-clock-wasm-adapter.mjs'
       - '.github/workflows/oreki-core-ci.yml'
   push:
     branches: [main]
     paths:
       - 'crates/oreki-core/**'
       - 'src/core/oreki-smart-executor.js'
+      - 'src/core/oreki-hosting-clock-wasm.js'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
+      - 'scripts/test-hosting-clock-wasm-adapter.mjs'
       - '.github/workflows/oreki-core-ci.yml'
   workflow_dispatch:
 
@@ -44,3 +48,4 @@ jobs:
         run: |
           cargo +1.92.0 build --manifest-path crates/oreki-core/Cargo.toml --locked --offline --release --target wasm32-unknown-unknown --jobs 1
           node scripts/test-hosting-clock-wasm-parity.mjs
+          node scripts/test-hosting-clock-wasm-adapter.mjs
