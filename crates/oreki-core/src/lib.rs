@@ -78,3 +78,44 @@ pub unsafe extern "C" fn oreki_hosting_clock_anchor(clock: *const HostingClock) 
         None => f64::NAN,
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn native_instances_keep_independent_state_and_do_not_catch_up() {
+        let mut first = HostingClock::default();
+        let mut second = HostingClock::default();
+        assert_eq!(first.advance(true, 0.0, 10.0), 1.0);
+        assert!(first.advanced);
+        assert_eq!(first.advance(true, 9_999.0, 10.0), 1.0);
+        assert!(!first.advanced);
+        assert_eq!(second.advance(true, 500.0, 1.0), 1.0);
+        assert_eq!(first.advance(true, 100_000.0, 10.0), 2.0);
+        assert_eq!(first.anchor_ms, 100_000.0);
+        assert_eq!(second.anchor_ms, 500.0);
+        assert_eq!(first.advance(false, 200_000.0, 10.0), 2.0);
+        assert!(!first.advanced);
+        assert_eq!(first.advance(true, 200_000.0, 10.0), 3.0);
+    }
+
+    #[test]
+    fn native_abi_rejects_null_and_manages_independent_handles() {
+        let first = oreki_hosting_clock_new();
+        let second = oreki_hosting_clock_new();
+        unsafe {
+            assert!(oreki_hosting_clock_advance(std::ptr::null_mut(), 1, 0.0, 1.0).is_nan());
+            assert!(oreki_hosting_clock_anchor(std::ptr::null()).is_nan());
+            assert_eq!(oreki_hosting_clock_advanced(std::ptr::null()), 0);
+            assert_eq!(oreki_hosting_clock_advance(first, 1, 0.0, 1.0), 1.0);
+            assert_eq!(oreki_hosting_clock_advance(first, 1, 1_000.0, 1.0), 2.0);
+            assert_eq!(oreki_hosting_clock_advance(second, 1, 500.0, 10.0), 1.0);
+            assert_eq!(oreki_hosting_clock_anchor(first), 1_000.0);
+            assert_eq!(oreki_hosting_clock_anchor(second), 500.0);
+            oreki_hosting_clock_free(first);
+            oreki_hosting_clock_free(second);
+            oreki_hosting_clock_free(std::ptr::null_mut());
+        }
+    }
+}
