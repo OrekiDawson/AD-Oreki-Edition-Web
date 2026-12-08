@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -17,6 +18,8 @@ class PrepareTauriAssetsTest(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
         self.output = self.root / ".tauri-assets"
+        self.wasm = self.root / "core.wasm"
+        self.wasm.write_bytes(assets.WASM_HEADER)
         self.root_patch = patch.object(assets, "ROOT", self.root)
         self.output_patch = patch.object(assets, "DESTINATION", self.output)
         self.root_patch.start()
@@ -33,35 +36,58 @@ class PrepareTauriAssetsTest(unittest.TestCase):
 
     def test_replaces_only_generated_directory_and_excludes_other_files(self):
         (self.root / "private.txt").write_text("private", encoding="utf-8")
-        assets.prepare()
+        assets.prepare(self.wasm)
         (self.output / "stale.txt").write_text("old", encoding="utf-8")
-        assets.prepare()
+        assets.prepare(self.wasm)
         self.assertFalse((self.output / "stale.txt").exists())
         self.assertFalse((self.output / "private.txt").exists())
         self.assertEqual((self.output / "src" / "asset.txt").read_text(encoding="utf-8"), "src")
         self.assertEqual((self.output / "LICENSE").read_text(encoding="utf-8"), "LICENSE")
+        self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
 
     def test_refuses_to_replace_unmarked_directory(self):
         self.output.mkdir()
         sentinel = self.output / "keep.txt"
         sentinel.write_text("keep", encoding="utf-8")
         with self.assertRaises(RuntimeError):
-            assets.prepare()
+            assets.prepare(self.wasm)
         self.assertEqual(sentinel.read_text(encoding="utf-8"), "keep")
 
     def test_refuses_directory_with_an_unrecognized_marker(self):
         self.output.mkdir()
         (self.output / assets.MARKER).write_text("unrelated", encoding="utf-8")
         with self.assertRaises(RuntimeError):
-            assets.prepare()
+            assets.prepare(self.wasm)
         self.assertEqual((self.output / assets.MARKER).read_text(encoding="utf-8"), "unrelated")
 
     def test_missing_input_leaves_previous_bundle_intact(self):
-        assets.prepare()
+        assets.prepare(self.wasm)
         (self.root / "index.html").unlink()
         with self.assertRaises(FileNotFoundError):
-            assets.prepare()
+            assets.prepare(self.wasm)
         self.assertEqual((self.output / "index.html").read_text(encoding="utf-8"), "index.html")
+
+    def test_invalid_wasm_preserves_existing_bundle(self):
+        assets.prepare(self.wasm)
+        self.wasm.write_bytes(b"not wasm")
+        with self.assertRaises(RuntimeError):
+            assets.prepare(self.wasm)
+        self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
+
+    def test_failed_build_preserves_existing_bundle(self):
+        assets.prepare(self.wasm)
+        with patch.object(assets.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "cargo")):
+            with self.assertRaises(subprocess.CalledProcessError):
+                assets.prepare(assets.build_shared_wasm())
+        self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
+
+    def test_public_name_collision_does_not_replace_existing_bundle(self):
+        assets.prepare(self.wasm)
+        (self.root / "public" / assets.WASM_NAME).write_bytes(b"user file")
+        with self.assertRaises(RuntimeError):
+            assets.prepare(self.wasm)
+        self.assertEqual((self.root / "public" / assets.WASM_NAME).read_bytes(), b"user file")
+        self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
 
 
 if __name__ == "__main__":

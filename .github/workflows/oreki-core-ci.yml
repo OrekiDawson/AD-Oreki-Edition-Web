@@ -7,6 +7,14 @@ on:
       - 'crates/oreki-core/**'
       - 'src/**'
       - 'index.html'
+      - 'modules/**'
+      - 'public/**'
+      - 'LICENSE'
+      - 'MOD-LICENSE'
+      - 'NOTICE.md'
+      - 'src-tauri/tauri.conf.json'
+      - 'scripts/prepare_tauri_assets.py'
+      - 'scripts/tests/test_prepare_tauri_assets.py'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
       - 'scripts/test-hosting-clock-wasm-adapter.mjs'
       - 'scripts/hosting-clock-playwright.config.mjs'
@@ -21,6 +29,14 @@ on:
       - 'crates/oreki-core/**'
       - 'src/**'
       - 'index.html'
+      - 'modules/**'
+      - 'public/**'
+      - 'LICENSE'
+      - 'MOD-LICENSE'
+      - 'NOTICE.md'
+      - 'src-tauri/tauri.conf.json'
+      - 'scripts/prepare_tauri_assets.py'
+      - 'scripts/tests/test_prepare_tauri_assets.py'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
       - 'scripts/test-hosting-clock-wasm-adapter.mjs'
       - 'scripts/hosting-clock-playwright.config.mjs'
@@ -59,6 +75,13 @@ jobs:
           cargo +1.92.0 build --manifest-path crates/oreki-core/Cargo.toml --locked --offline --release --target wasm32-unknown-unknown --jobs 1
           node scripts/test-hosting-clock-wasm-parity.mjs
           node scripts/test-hosting-clock-wasm-adapter.mjs
+      - name: 验证 Tauri 资源准备与 WASM 身份
+        env:
+          RUSTUP_TOOLCHAIN: '1.92.0'
+        run: |
+          python3 -m unittest discover -s scripts/tests -p test_prepare_tauri_assets.py -v
+          python3 scripts/prepare_tauri_assets.py
+          cmp crates/oreki-core/target/wasm32-unknown-unknown/release/oreki_core.wasm .tauri-assets/public/oreki-core.wasm
       - name: 安装锁定的浏览器测试依赖
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: 安装 Chromium 及其运行依赖

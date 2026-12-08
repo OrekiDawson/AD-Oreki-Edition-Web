@@ -41,6 +41,25 @@ test("浏览器通过 HTTP 加载共享 WASM 并隔离时钟实例", async ({ pa
   expect(errors).toEqual([]);
 });
 
+test("浏览器加载 Tauri 资源目录中的共享 WASM", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  const response = await page.goto("/.tauri-assets/", { waitUntil: "domcontentloaded" });
+  expect(response.status()).toBe(200);
+  const result = await page.evaluate(async () => {
+    const { createWasmHostingClock } = await import("/.tauri-assets/src/core/oreki-hosting-clock-wasm.js");
+    const clock = await createWasmHostingClock("/.tauri-assets/public/oreki-core.wasm");
+    try {
+      return [clock.advance(true, 0, 1), clock.advance(true, 999, 1), clock.advance(true, 1_000, 1)];
+    } finally {
+      clock.dispose();
+    }
+  });
+  expect(result.map(step => step.sequence)).toEqual([1, 1, 2]);
+  expect(result.map(step => step.advanced)).toEqual([true, false, true]);
+  expect(errors).toEqual([]);
+});
+
 async function installHostingClockObserver(page) {
   const source = await readFile(new URL("../../src/core/oreki-smart-executor.js", import.meta.url), "utf8");
   // 仅测试响应中挂接只读对照；保留生产函数的调用、返回值和状态写入。

@@ -1,6 +1,6 @@
 # 多平台客户端
 
-此目录是 Tauri 2 客户端的初始接入。游戏和界面仍由仓库中的 Web 源码提供，浏览器运行不依赖此目录。构建前 `scripts/prepare_tauri_assets.py` 只将游戏入口、源码、资源和许可证复制到受控生成目录；不打包任务、历史证据、存档或整个仓库。
+此目录是 Tauri 2 客户端的初始接入。游戏和界面仍由仓库中的 Web 源码提供，浏览器运行不依赖此目录。构建前 `scripts/prepare_tauri_assets.py` 离线构建当前共享核心的 WASM，并将其与游戏入口、源码、资源和许可证复制到受控生成目录；不打包任务、历史证据、存档或整个仓库。需要预先安装 Rust 的 `wasm32-unknown-unknown` 目标；构建失败不会替换已有资源目录。
 
 安装 Tauri 2、Rust、平台构建工具及 Python 后，在仓库根目录执行 `cargo tauri dev` 可尝试开发运行，`cargo tauri build` 可尝试构建。资源准备脚本会替换带自身标记的 `.tauri-assets` 生成目录，不要在其中存放个人文件。
 
