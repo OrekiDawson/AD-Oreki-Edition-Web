@@ -5,19 +5,29 @@ on:
     branches: [main]
     paths:
       - 'crates/oreki-core/**'
-      - 'src/core/oreki-smart-executor.js'
-      - 'src/core/oreki-hosting-clock-wasm.js'
+      - 'src/**'
+      - 'index.html'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
       - 'scripts/test-hosting-clock-wasm-adapter.mjs'
+      - 'scripts/hosting-clock-playwright.config.mjs'
+      - 'scripts/tests/hosting-clock-browser.spec.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'serve.mjs'
       - '.github/workflows/oreki-core-ci.yml'
   push:
     branches: [main]
     paths:
       - 'crates/oreki-core/**'
-      - 'src/core/oreki-smart-executor.js'
-      - 'src/core/oreki-hosting-clock-wasm.js'
+      - 'src/**'
+      - 'index.html'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
       - 'scripts/test-hosting-clock-wasm-adapter.mjs'
+      - 'scripts/hosting-clock-playwright.config.mjs'
+      - 'scripts/tests/hosting-clock-browser.spec.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'serve.mjs'
       - '.github/workflows/oreki-core-ci.yml'
   workflow_dispatch:
 
@@ -49,3 +59,9 @@ jobs:
           cargo +1.92.0 build --manifest-path crates/oreki-core/Cargo.toml --locked --offline --release --target wasm32-unknown-unknown --jobs 1
           node scripts/test-hosting-clock-wasm-parity.mjs
           node scripts/test-hosting-clock-wasm-adapter.mjs
+      - name: 安装锁定的浏览器测试依赖
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: 安装 Chromium 及其运行依赖
+        run: npx playwright install --with-deps chromium
+      - name: 在手机浏览器中验证 HTTP 加载
+        run: npx playwright test --config=scripts/hosting-clock-playwright.config.mjs

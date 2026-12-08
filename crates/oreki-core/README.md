@@ -8,6 +8,7 @@
 cargo build --manifest-path crates/oreki-core/Cargo.toml --offline --release --target wasm32-unknown-unknown --jobs 1
 node scripts/test-hosting-clock-wasm-parity.mjs
 node scripts/test-hosting-clock-wasm-adapter.mjs
+npx playwright test --config=scripts/hosting-clock-playwright.config.mjs
 ```
 
-差分测试执行现有 JavaScript 生产调度器和编译出的 WASM，比较节拍、锚点及总开关恢复时机。当前 WASM 尚未接入游戏、Tauri 或部署工作流；只有完成浏览器与原生接入、真实行为验证和回滚设计后，才能切换该模块的生产实现。
+差分测试执行现有 JavaScript 生产调度器和编译出的 WASM，比较节拍、锚点及总开关恢复时机。浏览器测试需要按仓库锁文件安装 Playwright 与 Chromium，通过本地 HTTP 加载构建产物；它不代表已部署。当前 WASM 尚未接入游戏、Tauri 或部署工作流；只有完成浏览器与原生接入、真实行为验证和回滚设计后，才能切换该模块的生产实现。
