@@ -1,4 +1,6 @@
 node_modules/
+.tauri-assets/
+.tauri-stage-*/
 __pycache__/
 *.pyc
 playwright-report/
