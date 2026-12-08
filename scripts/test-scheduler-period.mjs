@@ -106,6 +106,33 @@ const invalid = loadExecutor(new Map([
 ]));
 check("损坏的旧档周期安全回退 10 秒", invalid.EXEC.intervalSec === 10);
 
+const globalControl = loadExecutor();
+globalControl.sandbox.player.auto = { autobuyersOn: true };
+globalControl.EXEC.hostingTick(1000);
+globalControl.sandbox.player.auto.autobuyersOn = false;
+globalControl.EXEC.hostingTick(10999);
+check("玩家关闭原版总开关后，本拍内不提前回写", globalControl.sandbox.player.auto.autobuyersOn === false);
+globalControl.EXEC.hostingTick(11000);
+check("下一托管 tick 恢复原版总开关", globalControl.sandbox.player.auto.autobuyersOn === true);
+globalControl.EXEC.setEnabled(false);
+globalControl.sandbox.player.auto.autobuyersOn = false;
+globalControl.EXEC.hostingTick(21000);
+check("MOD 总开关关闭后不恢复原版总开关", globalControl.sandbox.player.auto.autobuyersOn === false);
+globalControl.EXEC.setEnabled(true);
+globalControl.EXEC.hostingTick(21000);
+check("重开 MOD 后下一个有效 tick 恢复原版总开关", globalControl.sandbox.player.auto.autobuyersOn === true);
+for (const seconds of [1, 60]) {
+  const control = loadExecutor();
+  control.sandbox.player.auto = { autobuyersOn: true };
+  control.EXEC.setIntervalSec(seconds);
+  control.EXEC.hostingTick(1000);
+  control.sandbox.player.auto.autobuyersOn = false;
+  control.EXEC.hostingTick(1000 + seconds * 1000 - 1);
+  check(`${seconds} 秒窗口结束前不恢复原版总开关`, control.sandbox.player.auto.autobuyersOn === false);
+  control.EXEC.hostingTick(1000 + seconds * 1000);
+  check(`${seconds} 秒有效 tick 恢复原版总开关`, control.sandbox.player.auto.autobuyersOn === true);
+}
+
 monoNow = 1000;
 const changed = loadExecutor();
 changed.EXEC.setIntervalSec(60);
