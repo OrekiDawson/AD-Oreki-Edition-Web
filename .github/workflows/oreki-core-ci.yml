@@ -88,3 +88,25 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: 在手机浏览器中验证 HTTP 加载
         run: npx playwright test --config=scripts/hosting-clock-playwright.config.mjs
+      - name: 绑定已验证的 WASM 产物身份
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          [[ "$SOURCE_SHA" =~ ^[0-9a-f]{40}$ && "$RUN_ID" =~ ^[0-9]+$ && "$RUN_ATTEMPT" =~ ^[1-9][0-9]*$ ]]
+          mkdir -p "$RUNNER_TEMP/oreki-core-artifact"
+          cp crates/oreki-core/target/wasm32-unknown-unknown/release/oreki_core.wasm "$RUNNER_TEMP/oreki-core-artifact/oreki-core.wasm"
+          digest="$(cd "$RUNNER_TEMP/oreki-core-artifact" && sha256sum oreki-core.wasm | cut -d ' ' -f 1)"
+          [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
+          jq -n --arg sha "$SOURCE_SHA" --arg digest "$digest" --argjson run "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" \
+            '{source_sha:$sha,wasm_sha256:$digest,run_id:$run,run_attempt:$attempt,rust_toolchain:"1.92.0",target:"wasm32-unknown-unknown"}' \
+            > "$RUNNER_TEMP/oreki-core-artifact/manifest.json"
+      - name: 保存已验证的共享核心产物
+        uses: actions/upload-artifact@v7
+        with:
+          name: oreki-core-wasm-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oreki-core-artifact/
+          if-no-files-found: error
+          retention-days: 30
