@@ -103,6 +103,50 @@ test("实验模式加载失败时安全回退并启动游戏", async ({ page }) 
   expect(errors).toEqual([]);
 });
 
+test("实验模式运行中出错后保留节拍并恢复 JavaScript 调度", async ({ page }) => {
+  test.setTimeout(45_000);
+  const errors = [];
+  const warnings = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("console", message => { if (message.type() === "warning") warnings.push(message.text()); });
+  // 只注入一次 WASM 执行错误，实际游戏时间、资源和存档保持真实。
+  await page.addInitScript(() => {
+    const instantiate = WebAssembly.instantiate;
+    globalThis.__orekiClockFault = { calls: 0, before: null };
+    WebAssembly.instantiate = async function (...args) {
+      const result = await Reflect.apply(instantiate, this, args);
+      const original = result.instance?.exports;
+      if (!original || typeof original.oreki_hosting_clock_advance !== "function") return result;
+      const exports = { ...original,
+        oreki_hosting_clock_advance(...advanceArgs) {
+          globalThis.__orekiClockFault.calls += 1;
+          if (globalThis.__orekiClockFault.calls === 2) {
+            globalThis.__orekiClockFault.before = globalThis.OrekiSmartExecutor.debugState().hosting;
+            throw new Error("injected WASM execution failure");
+          }
+          return original.oreki_hosting_clock_advance(...advanceArgs);
+        },
+      };
+      return { module: result.module, instance: { exports } };
+    };
+  });
+  await page.goto("/.tauri-assets/?oreki-hosting-clock=wasm", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => globalThis.__orekiClockFault?.calls >= 2 &&
+    OrekiSmartExecutor.debugState().hosting.backend === "javascript", null, { timeout: 10_000 });
+  const transition = await page.evaluate(() => ({
+    before: globalThis.__orekiClockFault.before,
+    after: OrekiSmartExecutor.debugState().hosting,
+  }));
+  expect(transition.before.backend).toBe("wasm");
+  expect(transition.after.tick).toBe(transition.before.tick);
+  expect(transition.after.anchorAt).toBe(transition.before.anchorAt);
+  await page.waitForFunction(tick => OrekiSmartExecutor.debugState().hosting.tick > tick,
+    transition.after.tick, { timeout: 12_000 });
+  expect(warnings.some(message => message.includes("已恢复原有调度器"))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("实验模式遵守玩家的 1 秒周期和托管总开关", async ({ page }) => {
   test.setTimeout(60_000);
   const errors = [];
