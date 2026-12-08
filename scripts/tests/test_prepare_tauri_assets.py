@@ -89,6 +89,39 @@ class PrepareTauriAssetsTest(unittest.TestCase):
         self.assertEqual((self.root / "public" / assets.WASM_NAME).read_bytes(), b"user file")
         self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
 
+    def test_failed_install_and_rollback_preserve_previous_bundle(self):
+        assets.prepare(self.wasm)
+        (self.output / "sentinel.txt").write_text("preserve", encoding="utf-8")
+        rename = Path.rename
+
+        def reject_install_and_rollback(path, destination):
+            if path.name in ("assets", "previous"):
+                raise OSError("simulated rename failure")
+            return rename(path, destination)
+
+        with patch.object(Path, "rename", new=reject_install_and_rollback):
+            with self.assertRaisesRegex(RuntimeError, "旧资源保留在"):
+                assets.prepare(self.wasm)
+        candidates = list(self.root.glob(".tauri-stage-*/previous/sentinel.txt"))
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0].read_text(encoding="utf-8"), "preserve")
+
+    def test_failed_install_restores_previous_bundle(self):
+        assets.prepare(self.wasm)
+        (self.output / "sentinel.txt").write_text("preserve", encoding="utf-8")
+        rename = Path.rename
+
+        def reject_install(path, destination):
+            if path.name == "assets":
+                raise OSError("simulated install failure")
+            return rename(path, destination)
+
+        with patch.object(Path, "rename", new=reject_install):
+            with self.assertRaises(OSError):
+                assets.prepare(self.wasm)
+        self.assertEqual((self.output / "sentinel.txt").read_text(encoding="utf-8"), "preserve")
+        self.assertEqual(list(self.root.glob(".tauri-stage-*")), [])
+
 
 if __name__ == "__main__":
     unittest.main()

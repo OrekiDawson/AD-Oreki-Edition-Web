@@ -43,8 +43,9 @@ def prepare(wasm_path: Path) -> None:
         if wasm.read(len(WASM_HEADER)) != WASM_HEADER:
             raise RuntimeError(f"共享核心 WASM 文件头无效: {wasm_path}")
 
-    with tempfile.TemporaryDirectory(prefix=".tauri-stage-", dir=ROOT) as temporary:
-        temporary_root = Path(temporary)
+    temporary_root = Path(tempfile.mkdtemp(prefix=".tauri-stage-", dir=ROOT))
+    preserve_temporary = False
+    try:
         staged = temporary_root / "assets"
         staged.mkdir()
         for name in ASSETS:
@@ -70,10 +71,20 @@ def prepare(wasm_path: Path) -> None:
             DESTINATION.rename(previous)
         try:
             staged.rename(DESTINATION)
-        except OSError:
+        except OSError as install_error:
             if previous.exists():
-                previous.rename(DESTINATION)
-            raise
+                try:
+                    previous.rename(DESTINATION)
+                except OSError as rollback_error:
+                    # 回滚失败时不能让自动清理删除唯一的旧资源副本。
+                    preserve_temporary = True
+                    raise RuntimeError(f"资源替换及回滚失败，旧资源保留在: {previous}") from rollback_error
+            raise install_error
+    finally:
+        if not preserve_temporary:
+            if temporary_root.resolve().parent != ROOT.resolve() or not temporary_root.name.startswith(".tauri-stage-"):
+                raise RuntimeError(f"拒绝清理不属于工作区的暂存目录: {temporary_root}")
+            shutil.rmtree(temporary_root)
 
 
 if __name__ == "__main__":
