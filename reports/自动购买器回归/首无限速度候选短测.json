@@ -1,0 +1,72 @@
+{
+  "source_commit": "6656882cff558b6ceca133e08c83655b67e3fa3d",
+  "environment": "Windows，隔离 Playwright Chromium Pixel 7，新浏览器上下文",
+  "method": "本地 HTTP；页面导航起使用进程单调时钟；仅在独立浏览器配置合法手动倍率 60、关闭阶段管理和动态倍率；未导入存档、未修改资源、进度或时钟。60 秒采样后主动结束短测。",
+  "candidate_is_default": false,
+  "samples": [
+    {
+      "wall_s": 11.2082482,
+      "real_ms": 10065,
+      "infinities": "0",
+      "ip": "0",
+      "antimatter": "5610662.866466911",
+      "max_antimatter": "10766801.35796303",
+      "boosts": 0,
+      "galaxies": 0
+    },
+    {
+      "wall_s": 21.217993,
+      "real_ms": 20064,
+      "infinities": "0",
+      "ip": "0",
+      "antimatter": "359525119769.002",
+      "max_antimatter": "1003200019601.2001",
+      "boosts": 0,
+      "galaxies": 0
+    },
+    {
+      "wall_s": 31.2302459,
+      "real_ms": 30089,
+      "infinities": "0",
+      "ip": "0",
+      "antimatter": "499532518729.19696",
+      "max_antimatter": "1083322338100.593",
+      "boosts": 1,
+      "galaxies": 0
+    },
+    {
+      "wall_s": 41.2453163,
+      "real_ms": 40092,
+      "infinities": "0",
+      "ip": "0",
+      "antimatter": "26914344803779400",
+      "max_antimatter": "103138908889223580",
+      "boosts": 1,
+      "galaxies": 0
+    },
+    {
+      "wall_s": 51.2585652,
+      "real_ms": 50120,
+      "infinities": "0",
+      "ip": "0",
+      "antimatter": "7951525899605680000",
+      "max_antimatter": "11645386237078151000",
+      "boosts": 2,
+      "galaxies": 0
+    },
+    {
+      "wall_s": 61.2706889,
+      "real_ms": 60129,
+      "infinities": "0",
+      "ip": "0",
+      "antimatter": "1.955715381198153e+22",
+      "max_antimatter": "1.129338668070886e+23",
+      "boosts": 3,
+      "galaxies": 0
+    }
+  ],
+  "page_errors": [],
+  "interpretation": "单次 60× 候选短测；结束时尚未首次无限。无法推断首次无限落在 3–5 分钟、通关速度或 PACING PASS；未修改默认倍率。",
+  "first_infinity": "NOT REACHED",
+  "pacing": "NOT RUN"
+}
