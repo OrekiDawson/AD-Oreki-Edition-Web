@@ -45,6 +45,7 @@
 [GitHub 质量与合并细则](docs/Agent规则/04-质量审查与合并.md)
 ### 4.1 GitHub 审查与质量门禁
 - Kody 仅 Balanced；全项目付费在途 ≤3，Android/Web 共享每日 100 次主动审查、80 次预警，Wiki 独立；核实真实授权/Provider/预算，按 HEAD/配置去重。官方 skipped 不计额度、不等于 PASS。
+- Kodus CLI 仅执行已确认不会额外收费的操作；费用不确定时先核实，不触发新审查。
 - 必须满足实际 Required Checks、线程解决、审批、Ruleset、Owner 和安全门禁；不强推、不绕过平台保护。
 - 已有 PR 优先实质收口；规则 PR 逐条继承、合并回读；具备审查条件及时 Ready，不长期 Draft 或重复触发付费。
 

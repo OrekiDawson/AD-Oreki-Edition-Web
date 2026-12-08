@@ -40,6 +40,7 @@
 ### 4.1 GitHub 质量与合并门禁
 - 六仓 OPEN PR 合计硬上限 5（Draft 等全计），常态 0–2；达到 5 立即收口，未知额度不新增。ChatGPT 直接提交的用户授权 PR 按现行例外，但仍计入实际数且不豁免门禁；普通 Agent 不得借用。
 - Kody Balanced；全项目最多 3 个授权在途付费审查；Android/Web 每日共享 100 次，80 次预警；Wiki 独立统计。相同 HEAD/配置不重复收费；真实 skipped 不计额度，不等于 PASS。
+- Kodus CLI 仅执行已确认不会额外收费的操作；费用不确定时先核实，不触发新审查。
 - 合并前核对最新 HEAD、完整 Diff、评论/Reviews/Threads、Required Checks、审批、Ruleset；真实阻断修复或充分反证；已授权 Lead 自主发布绑定当前 HEAD 的真实 Kody 主评论处置、回复和解决线程，无需逐条请求用户确认；不得代替独立审查或明确保留的人工审批。禁止强推、绕过保护。规则迁移必须逐条保全有效约束。
 - [PR、Kody、规则继承及合并细则](项目管理/Agent规则/04-审查与合并.md)，涉及 PR/收费/发布前必须读相关段。
 
@@ -52,7 +53,7 @@
 - Coreutils 优先；能用标准 Shell 工具可靠完成，不用 Node.js 重复实现。确需 JS 的业务/Quartz/Playwright/生态 API 例外。PATH 工具直接用命令名，PowerShell 7+ 用 pwsh，不用绝对可执行路径或 powershell.exe；仅解析/版本冲突等必要场景例外。
 - 所有项目的 AGENTS.md 是现行执行规范，不是历史指令或开发流水账。根文件目标 ≤100 行且 ≤8 KiB；按职责使用连续的 1、1.1、1.1.1 层级，只保留有效、可执行且不能直接由源码获知的规则。新增约束直接合并或替换所属条款，删除过时和重复措辞，不按日期或轮次追加，不保留具体任务编号、PR、阶段进度或已失效的指令；必要事实入 FACTS，当前任务入 Issue/任务书，详细流程入专项文档/Skill，历史由 Git 或档案保存。跨仓共性由 Workspace 统一维护；本仓只补充适用差异。整理必须保全有效授权、安全、质量、预算、审查和发布门禁；能自动验证的约束逐步入 CI。
 - 活跃会话启动/恢复、60 分钟刷新规则；关键动作前超 10 分钟须刷新，合并即时核对 HEAD/Owner。fetch 不等于同步；仅干净且可快进 main 才安全同步，不覆盖 WIP。
-- Android 每 4 小时交付一个合格 Stable 或 Pre-release；安全门禁优先，未达如实 BLOCKED。四渠道 GitHub Releases、OneDrive、Google Drive、本地 SSH/SFTP 同一 APK/SHA-256 与必要 idsig；Linux 云盘使用已授权 rclone；GitHub 归档，其余固定路径滚动替换，稳定与预发布隔离。
+- Android 每 4 小时交付一个合格 Stable 或 Pre-release；安全门禁优先，未达如实 BLOCKED。五渠道 GitHub Releases、OneDrive、Google Drive、小米云盘、本地 SSH/SFTP 使用同一 APK/SHA-256 与必要 idsig；Windows 云盘使用官方客户端，Linux 云盘使用已授权 rclone；GitHub 归档，其余固定路径滚动替换，稳定与预发布隔离。
 - CI 与 CD 同等重要：Push/PR/CI PASS 不等于交付；已授权发布复用同一经验证不可变制品，绑定源 SHA、版本、哈希与运行 ID；发布前校验权限、目标和恢复点，按渠道幂等分发、有限重试，发布后核验实际可安装/访问与版本一致性，保留脱敏回执及失败证据。部分失败不得计完整交付；优先修复 CD 根因，仅在既有授权、签名/存档兼容和安全门禁内恢复上个合格版本，不擅自发布或回滚、不重建已验证制品、不覆盖历史 GitHub Release；逐步用实际工作流强制执行，缺失能力如实记 BLOCKED/NOT RUN。
 - 六仓 CD 统一由 GitHub Actions 编排。构建、验收、签名与分发、Pages/Wiki 部署、线上验证及 JSON 回执优先使用 GitHub-hosted Runner。确需实体设备、局域网或本机签名的步骤使用受控 Self-hosted Runner，仅允许指定可信仓库、工作流、分支及任务，遵守全局资源准入和后台运行规则。复用现有 Actions、Environments 和制品，本地脚本只作为执行组件。
 - 常规合格发布全程无人值守。保留账号 2FA，交互限于首次授权、凭据失效、安全事件及明确保留的高风险审批。本仓使用最小权限 `GITHUB_TOKEN`，跨仓优先短期 GitHub App Installation Token，长期 PAT 仅在 App 不可用时降级使用；云盘使用自动刷新 OAuth，SSH/SFTP 使用最小权限专用密钥。凭据仅存 Secrets、Environments 或受控本机存储，禁止进入仓库、日志及制品；不可信 PR 禁止接触生产凭据和本机 Runner。凭据异常报告根因，禁止反复要求登录。
