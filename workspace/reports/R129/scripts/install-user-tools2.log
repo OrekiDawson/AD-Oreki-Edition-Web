@@ -1,0 +1,63 @@
+
+INSTALL jqlang.jq
+已找到 jq [jqlang.jq] 版本 1.8.2
+此应用程序由其所有者授权给你。
+Microsoft 对第三方程序包概不负责，也不向第三方程序包授予任何许可证。
+已成功验证安装程序哈希
+正在启动程序包安装...
+执行此命令时发生意外错误： 
+create_symlink: The system cannot find the file specified.: "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Packages\jqlang.jq_Microsoft.Winget.Source_8wekyb3d8bbwe\jq-windows-amd64.exe", "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Links\jq.exe"
+可移植安装失败;正在清理...
+exit=-1978335145
+INSTALL MikeFarah.yq
+已找到 yq [MikeFarah.yq] 版本 4.54.3
+此应用程序由其所有者授权给你。
+Microsoft 对第三方程序包概不负责，也不向第三方程序包授予任何许可证。
+已成功验证安装程序哈希
+正在启动程序包安装...
+执行此命令时发生意外错误： 
+create_symlink: The system cannot find the file specified.: "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Packages\MikeFarah.yq_Microsoft.Winget.Source_8wekyb3d8bbwe\yq_windows_amd64.exe", "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Links\yq.exe"
+可移植安装失败;正在清理...
+exit=-1978335145
+INSTALL Ninja-build.Ninja
+已找到 ninja [Ninja-build.Ninja] 版本 1.13.2
+此应用程序由其所有者授权给你。
+Microsoft 对第三方程序包概不负责，也不向第三方程序包授予任何许可证。
+已成功验证安装程序哈希
+正在提取存档...
+已成功提取存档
+正在启动程序包安装...
+执行此命令时发生意外错误： 
+create_symlink: The system cannot find the file specified.: "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Packages\Ninja-build.Ninja_Microsoft.Winget.Source_8wekyb3d8bbwe\ninja.exe", "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Links\ninja.exe"
+可移植安装失败;正在清理...
+exit=-1978335145
+INSTALL Skylot.jadx
+已找到 jadx [Skylot.jadx] 版本 1.5.7
+此应用程序由其所有者授权给你。
+Microsoft 对第三方程序包概不负责，也不向第三方程序包授予任何许可证。
+找不到适用于清单的安装程序： Azul.Zulu.11.JRE 版本 11.92.201
+处理包依赖项时出错。正在退出...
+exit=-1978334972
+INSTALL Rclone.Rclone
+已找到 Rclone [Rclone.Rclone] 版本 1.76.0
+此应用程序由其所有者授权给你。
+Microsoft 对第三方程序包概不负责，也不向第三方程序包授予任何许可证。
+已成功验证安装程序哈希
+正在提取存档...
+已成功提取存档
+正在启动程序包安装...
+执行此命令时发生意外错误： 
+create_symlink: The system cannot find the file specified.: "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Packages\Rclone.Rclone_Microsoft.Winget.Source_8wekyb3d8bbwe\rclone-v1.76.0-windows-amd64\rclone.exe", "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Links\rclone.exe"
+可移植安装失败;正在清理...
+exit=-1978335145
+INSTALL JernejSimoncic.Wget
+已找到 Wget [JernejSimoncic.Wget] 版本 1.25.0
+此应用程序由其所有者授权给你。
+Microsoft 对第三方程序包概不负责，也不向第三方程序包授予任何许可证。
+已成功验证安装程序哈希
+正在启动程序包安装...
+执行此命令时发生意外错误： 
+create_symlink: The system cannot find the file specified.: "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Packages\JernejSimoncic.Wget_Microsoft.Winget.Source_8wekyb3d8bbwe\wget.exe", "C:\Users\Oreki\AppData\Local\Microsoft\WinGet\Links\wget.exe"
+可移植安装失败;正在清理...
+exit=-1978335145
+done

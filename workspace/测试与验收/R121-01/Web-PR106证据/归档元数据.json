@@ -1,0 +1,13 @@
+{
+  "source_repository": "OrekiDawson/AD-Oreki-Edition-Web",
+  "source_pull_request": 106,
+  "source_head": "8e8dbb8bbe07cc1d1ead8e1501d79302261b21c5",
+  "source_path": "reports/R121-01/web-pacing-fix",
+  "archive": "R121-01-Web-PR106-审查证据-2026-11-21.tar.gz",
+  "archive_sha256": "a6aec0f99b8d45591243dee0595fe712cfef2f828d8688bf48fb073521cb8ea8",
+  "archive_bytes": 22450565,
+  "file_count": 74,
+  "created": "2026-11-21",
+  "purpose": "从 Web PR #106 的代码审查 Diff 分离旧候选运行日志、截图、样本和阶段速度证据，同时保留可追溯副本。",
+  "boundary": "归档包含已判定 PACING FAIL 的旧候选 9442b9d 证据；不代表 PR #106 当前源码或后续真实运行通过验收。正在运行的未跟踪证据不在归档内。"
+}

@@ -1,0 +1,646 @@
+/goal 基于原版https://github.com/IvarK/AntimatterDimensionsSourceCode和/home/oreki/Antimatter+Dimensions_3.21.0_APKPure.xapk制作反物质维度MOD。
+
+R123：四仓安全同步、Issues/PR 自主收口与 Android/Web 双端开发
+
+一、任务身份与总体目标
+
+本轮唯一任务编号：R123，由 ChatGPT 分配。
+
+你是 AD-Oreki-Edition 本地开发 Lead，负责实际开发、调试、测试、GitHub 收口及交付。ChatGPT 负责开发决策、任务编号与目标调整；Lead 负责组织实际执行。
+
+本轮以以下目标为核心：
+
+1. 在完整保护现有工作树、未提交成果及历史证据的前提下，接入 Android、Web、Wiki、Workspace 四仓最新源码。
+2. 继续 Android/Web MOD 开发，保持双端玩家可见行为一致，增强游戏体验，减少无意义等待和切页。
+3. 以真实新档约 180 分钟完成原版终局为最佳体验目标，同时保证五阶段内容完整、成长合法、玩法有趣。
+4. 通过真实 AVD、Playwright、源码、CI 和运行证据主动发现、复现、修复 Bug。
+5. 自主处理本轮已授权的 GitHub Issues、PR、CI 失败与真实审查意见，不能只巡检、分析和生成待办清单。
+6. 继续 Android AGP 原生工程、R8 优化和 build_mod.py 退役迁移，遵守渐进式兼容门禁。
+7. 推进合格稳定版及 Web 交付，不以文档、CI 绿色或模拟结果冒充实际游戏验收。
+
+采用快速迭代、问题驱动、最小必要验证的执行方式。优先真实功能和合格交付，不开展无意义全量审计、机械重构或流程扩张。
+
+所有 Agent 的对外回复、分析摘要、代码注释、任务报告、PR、Issue 和有意义的 Git 提交必须使用简体中文。
+
+二、Goal 生命周期和任务编号
+
+- R123 为本次新轮的唯一编号。
+- 本条 "/goal" 仅用于本轮首次启动。
+- 此后补充、纠错、继续开发或恢复执行，禁止重复 "/goal"、重置 Goal 计时或擅自修改编号。
+- 历史 R121、R122、R121-01 等编号、提交、分支、存档、报告与证据保持原样。
+- Agent、Subagent、GitHub Actions、Kody、DeepSeek 和工具脚本均无权自动分配新 R 编号。
+- 子任务继承 R123，不生成 R123-01、R123-A 等派生编号。
+- 本轮开始前真实检查其他 Agent 是否仍在执行历史 Goal。不得擅自终止、重置或接管仍由其他进程占用的工作。
+- 当前轮完成前不得自行开启下一轮。
+- Goal 完成、Lead 当前回合结束、Subagent 完成是不同事件，不得互相替代。
+
+完整读取最新有效的 AGENTS.md、项目规则、相关 FACTS、任务台账、历史失败证据、当前报告以及涉及的源码。按需读取对应章节，不进行重复的大规模全文扫描。
+
+任何旧规则与用户最新授权冲突时，以最新明确授权、实际生效的安全门禁和当前源码证据为准。
+
+三、四仓最新源码同步
+
+四个 GitHub 仓库：
+
+- OrekiDawson/AD-Oreki-Edition-Android
+- OrekiDawson/AD-Oreki-Edition-Web
+- OrekiDawson/AD-Oreki-Wiki
+- OrekiDawson/AD-Oreki-Edition-Workspace
+
+2026-11-21 最近一次真实远端版本快照：
+
+仓库| 已知 origin/main
+Android| 951616564e2868bfc333a3c9144b227f6aeb17ef
+Web| cb1097ba2a85fa0d42747332e8e3b2debd28f68a
+Wiki| 0579cba776d4（本地上次已快进到该提交）
+Workspace| 2677dc0f4c824538793897254121fa3dd239094e
+
+以上是历史检查点。实际执行前重新核实远端 HEAD，不把上述版本当作必须回退到的版本。
+
+3.1 已确认的本地工作树状态
+
+Android：
+
+- 路径：/home/oreki/AD-Oreki-Edition/Android
+- 上次工作树 HEAD：60e539adabb3
+- 2 个修改、1208 个未跟踪文件
+- 当时 main 相对远端 3 ahead、379 behind
+- 状态：BLOCKED / FETCHED_ONLY
+
+Web：
+
+- 路径：/home/oreki/AD-Oreki-Edition/Web
+- 上次工作树 HEAD：9b41ba3929c3
+- 分支：r114-01/reality-autoeternity
+- 1125 个未跟踪文件
+- 状态：FETCHED_ONLY
+
+Wiki：
+
+- 路径：/home/oreki/AD-Oreki-Edition/Wiki
+- 上次已安全快进到 0579cba776d4
+- 工作树干净
+- 状态：SYNCED
+
+Workspace：
+
+- 路径：/home/oreki/AD-Oreki-Edition
+- 上次工作树 HEAD：ab47f80cbd7e
+- 分支：r121-01/directory-governance
+- 38 个修改、2 个未跟踪文件
+- 状态：BLOCKED / FETCHED_ONLY
+
+Workspace 远端历史 URL 为 OrekiDawson/AD-Oreki-Unified.git，GitHub 已重定向至现仓库。无需为了修改 remote 地址而阻断开发。
+
+3.2 安全同步操作
+
+先真实执行：
+
+- git status --short --branch
+- git worktree list --porcelain
+- git remote -v
+- git branch -vv
+- git rev-parse HEAD
+- git rev-parse origin/main
+- git merge-base HEAD origin/main
+
+需要时执行 git fetch --prune origin。
+
+明确判断每个仓库：
+
+- 是否位于 main
+- 是否存在未提交内容
+- 是否有其他 Agent 占用
+- 本地与远端是否分叉
+- 是否可以 fast-forward
+- 是否存在独立且尚未进入主线的成果
+
+禁止：
+
+- git reset --hard
+- git clean -fd
+- 强推
+- 强制 checkout
+- 擅自 stash
+- 强行 rebase
+- 删除 worktree
+- 覆盖未提交成果
+- 清理未知来源的文件、存档、备份或构建证据
+
+已满足安全条件的干净 main 可执行 fast-forward。
+
+如果当前开发树脏、分支落后或与 main 分叉，不得强行同步其工作树。
+
+优先复用已有干净的独立 worktree；若不存在，且磁盘、所有权、Git 锁和资源允许，才为最新 origin/main 建立必要的独立工作树。
+
+新工作树必须登记 Owner、路径、用途和 HEAD，使用现有工作树管理目录，不污染项目根目录。
+
+不得因 Android/Web 有大量未跟踪文件而让整个项目永久停工。 使用独立、干净、最新的源码工作基础继续开发，同时保护旧工作树。
+
+旧开发分支需评估独有 Commit 与未提交成果，避免重复开发，但不为了同步而强制合并或删除历史。
+
+同步成功必须区分：
+
+- SYNCED
+- UP_TO_DATE
+- FETCHED_ONLY
+- BLOCKED
+
+只有真实本地 Git 结果证明工作树已同步，才能使用 SYNCED。
+
+四、原生时间提醒与峰谷调度
+
+使用 Codex 原生能力：
+
+- current_time_reminder
+- clock.sleep
+
+检查 ~/.codex/config.toml，在不覆盖现有模型、Provider、鉴权和其他配置的前提下核验：
+
+[features.current_time_reminder]
+enabled = true
+reminder_interval_seconds = 300
+clock_source = "system"
+delivery_mode = "after_user_or_tool_output"
+sleep_tool = true
+
+用户最近反馈上述时间能力已经在本机生效，但仍需在本轮实际确认。
+
+时间提醒以 UTC 为基础，峰谷判断转换到 Asia/Shanghai（UTC+8）。
+
+沿用仓库已验证的 scripts/deepseek_pricing.py 口径：
+
+- 普通工作日 09:00（含）至 12:00（不含）为峰时。
+- 普通工作日 14:00（含）至 18:00（不含）为峰时。
+- 12:00 和 18:00 属于谷时。
+- 周末、法定节假日及现行定价脚本明确标记的调休补班日按谷时。
+- 日历和时间状态未知时先核验，不得擅自假定为谷时。
+
+08:50、13:50 开始峰前安全收尾。
+
+峰时遵守现行全员停止主动开发、修改、构建、测试、Git/CI/CD 和新付费审查的规则。必要的安全保存和用户最新明确例外另行处理。
+
+谷时每个自然小时，本地正在运行的 Codex 会话必须主动发起最多一轮有价值的 Issues/PR 实际收口。
+
+使用 clock.sleep 等待合法窗口，不连续空轮询、不反复请求模型查询时间。
+
+禁止使用：
+
+- cron
+- systemd timer
+- at
+- 新的 GitHub Actions schedule
+- ChatGPT 定时自动化
+- shell sleep 循环
+- 自制常驻后台调度程序
+
+current_time_reminder 只提供时间上下文；clock.sleep 只在当前活跃回合内生效。会话退出、Codex 进程结束或电脑睡眠后，不得宣称仍能自动执行。
+
+用户输入可打断等待；收到新指令时优先执行最新授权，再重新判断峰谷。
+
+五、Codex 必须实际处理 Issues 和 PR
+
+不得把“巡检成功”“已经分类”“已编写计划”作为本轮实际收口成果。
+
+每个谷时批次执行：
+
+INTAKE → TRIAGE → ACT → VERIFY → PERSIST
+
+5.1 检查范围
+
+在四仓检查：
+
+- Open Issues
+- Draft 和 Ready PR
+- 最新 HEAD SHA
+- Commit Diff
+- Required Checks
+- GitHub Actions 失败日志
+- Kody/Codex Reviews
+- 普通评论及 inline Review Threads
+- 已合并 PR 后续出现的真实 High
+- 过时或重复任务
+- 当前 Owner、Agent、worktree 与资源占用
+
+每轮先读取：
+
+https://github.com/OrekiDawson/AD-Oreki-Edition-Workspace/issues/20
+
+结合最新 Owner、HEAD、CI、Review、阻断和云端交接决定任务。
+
+5.2 执行优先级
+
+1. 已证实的 P0/P1。
+2. 当前源码 CI FAIL、无法构建或无法运行的问题。
+3. Kody High、有效的阻塞性 Review Threads。
+4. 已完成修复、满足门禁但未合并的 PR。
+5. Android AGP 原生工程、R8 启用、build_mod.py 退役。
+6. Android/Web 游戏进度、存档、调度器和 UI 差异。
+7. Wiki、Pages、一般体验优化与非阻断技术债。
+
+5.3 必须实际执行
+
+有授权、无文件冲突且可安全执行的任务时，主动：
+
+- 定位和修复真实问题。
+- 修改代码。
+- 提交中文 Commit。
+- 建立和更新 PR。
+- 运行最小必要测试。
+- 处理真实审查意见。
+- 在修复后回复并解决 Review Threads。
+- 推进已合格 Draft 至 Ready。
+- 核实最新 HEAD 的 Required Checks。
+- 按实际规则合并合格 PR。
+- 关闭已被主线替代且确认无独有价值的历史 PR/Issue。
+- 更新可复核的交接证据。
+
+发现 Kody High 不能无条件照单全收；要根据实际 HEAD、完整代码和真实测试判断。
+
+如果 Kody 的结论与实际源码不符，给出具体反证；如果审查意见只有部分成立，只修复真实问题。
+
+同一 HEAD 和审查配置下已有有效结果时，不重复主动请求收费审查。
+
+5.4 云端与本地协作
+
+云端 Agent 按 UTC+8 每天 07:00、12:00、18:00 开始跨仓收口，最长执行窗口至 08:50、13:50、19:50。
+
+云端执行窗口内，本地对共享 GitHub Issue/PR 默认只读，除非 Workspace #20 已明确交接具体任务/HEAD 且证实不存在并发冲突。
+
+其他谷时写入前也应核对任务 Owner、HEAD、操作范围和认领状态。
+
+优先让本地 Codex 承接：
+
+- Kotlin/AGP/D8/R8 实际工具链。
+- Android APK、AVD 和 logcat。
+- Web Playwright/Chromium。
+- 本机真实存档验证。
+- 云端不具备环境的构建及复现任务。
+
+禁止同时抢占同一分支、文件、工作树、AVD、签名环境或收费审查。
+
+只有实质变化才更新 Workspace #20，不刷空评论。
+
+六、游戏与双端开发目标
+
+Android 维持官方 3.21.0 兼容基线，Web 维持各自冻结的原版上游。
+
+两端版本可不同，但 MOD 的玩家可见行为和核心玩法必须一致。
+
+禁止伪造：
+
+- 反物质及其他资源。
+- 购买记录。
+- 阶段进度。
+- 挑战完成。
+- 成就。
+- 存档。
+- Reality 状态。
+- 原版终局结算。
+
+挑战必须通过原版真实结算入口完成，可以加快真实过程，不能直接标记完成。
+
+首次大坍缩后不得立即非法解锁 Break Infinity；永恒、现实、挑战及其他阶段必须符合真实前置条件。
+
+禁止利用 UI 隐藏错误、伪造锁定状态或遮挡本来非法开放的页面来冒充修复。
+
+6.1 五阶段玩家体验
+
+真实新档墙钟| 玩家体验目标
+0～30 分钟| 快速成长，建立玩法理解
+30～75 分钟| 无限与永恒体系逐步展开
+75～130 分钟| 现实系统与主要天神内容
+130～165 分钟| 后期挑战、Pelle 终局
+165～180 分钟| 最终突破、原版真实结算与收尾
+
+五阶段是体验与验收目标，不是按真实时间强行解锁或延迟游戏内容的条件。
+
+必须具有实际合法内容、成长和相应手动操作价值。
+
+对节奏边界采用现有 ±5 分钟审查容差。首次 Reality 早于 70 分钟应启动 PACING FAIL 审查。
+
+已证实 PACING FAIL 时，保存运行证据，暂停该候选的无效长跑、稳定版晋升和正式发布，优先修复根因。
+
+不能仅因为 180 分钟内打出终局就宣布 PACING PASS。
+
+6.2 自动购买器和调度器
+
+双端调度器必须：
+
+- 支持 1～60 秒间隔。
+- 默认 10 秒。
+- 由玩家控制总开关。
+- 总开关关闭时立即停止对应自动行为。
+- 按游戏阶段和真实目标选择合法购买策略。
+- 保留有趣的手动操作。
+- 不越阶段开放功能。
+- 不伪造购买或资源。
+- 不重复浪费资源。
+
+受 MOD 调度器管理的自动购买器配置，由调度器独占管理。
+
+玩家手动修改受管配置后，在下一次合法调度 tick 按当时最新阶段策略自动恢复，而不是立即每帧抢写。
+
+调度器 tick 与原版自身的自动购买节拍必须区分，不得无授权更改原版内部规则。
+
+七、Android 工程迁移
+
+Android 新增及修改业务全部使用 Kotlin。
+
+不得新增 Java/Smali 业务，不得以 Kotlin 空壳、死代码或包装原有业务冒充 Kotlin 迁移。
+
+遵守语义化命名原则；混淆标识符仅在必要的原版 ABI 适配层使用。
+
+目标为：
+
+- 标准 AGP 工程。
+- Google 官方 Android 构建链。
+- Kotlin 编译与 DEX 输入真实可用。
+- 启用经验证的 R8 优化。
+- 渐进淘汰 apktool 及 build_mod.py 旧生产链。
+- 保持官方 3.21.0 包名、签名、资源、DEX、ABI、安装及存档兼容。
+
+先实际确认 AGP 原生完整游戏输入是否已被主线正确采用，不重复开发已经合并的成果。
+
+旧构建步骤只有在对应新链路经过真实验证后才能退役。
+
+Kotlin → D8/DEX → APK 必须是真实可验证的构建链。
+
+优先复用稳定的 JDK、SDK、Gradle、D8、R8 和现有工具。
+
+Gradle 离线优先，确有依赖缺失再使用网络。
+
+每轮正式 Release 构建次数遵守现有门禁，避免无关重复构建。
+
+R8 优化需保留必要 Keep 规则和 ABI 兼容。构建体积减小不等于运行兼容通过。
+
+八、Bug 主动调试
+
+优先通过真实运行找问题。
+
+Android：
+
+- 使用真实 APK。
+- 检查 AVD/真机状态。
+- 使用 logcat、崩溃栈、资源和 DEX/ABI 证据。
+- 对阶段、导航、GUI、自动化和存档进行定向复现。
+- 必要时与官方 3.21.0 实际行为比较。
+
+Web：
+
+- 使用真实 JS/Node 源码。
+- 使用 Playwright/Chromium 手机视口。
+- 优先 Android Chrome 默认移动端体验。
+- 检查控制台、DOM、资源、存档、解锁和可交互状态。
+- 必要时与冻结的官方上游实际行为比较。
+
+双端针对相同游戏阶段和条件比较玩家可见行为。
+
+区分：
+
+1. 症状。
+2. 根因。
+3. 最小修复。
+4. 实际验证。
+
+不得通过吞异常、绕过验证、UI 遮挡或伪造状态掩盖问题。
+
+AVD 当前由 ad-avd-emulator.service 托管，上次报告的主进程 PID 为 645664。PID 仅为历史快照，执行前必须核实真实存活、Owner 与设备占用，不得强抢其他 Agent 的运行会话。
+
+九、UI、教程和存档
+
+UI 必须及时响应真实资源、阶段、自动化和配置变化，Android 正常省电模式下的限制除外。
+
+Android 原创页面遵守：
+
+- 深色主题。
+- 教程按钮颜色 #0078D7。
+- 顶栏使用“当前页面”。
+- 默认科学记数法。
+- 导航与功能按照真实阶段开放。
+
+Web：
+
+- 关闭新闻功能。
+- 优先 Android Chrome 默认手机视口。
+- 减少无意义切页。
+- 不额外进行与目标无关的桌面专用验收。
+
+教程：
+
+- 完整简体中文。
+- 玩家视角。
+- 保留原版真实信息。
+- MOD 独有内容统一放入附录 F。
+- Android/Web 对应内容一致。
+
+存档兼容
+
+Android/Web 已明确移除独立 STD/IAP 商店与商店增益。
+
+正常游戏内 Infinity、Eternity、Time Study、Reality 等合法升级不得误删。
+
+旧存档历史购买字段应保留，但商店数值效果保持中性，不重新激活已移除的商店。
+
+每个平台必须按需要验证：
+
+官方原版导出 → MOD 导入并合法游玩 → MOD 导出 → 官方原版真实导入。
+
+同时验证反向和必要重启场景。
+
+不可清空、伪造、抹掉旧购买记录或污染原版存档结构。
+
+Android/Web 的存档载体不应未经真实格式转换验证就宣称直接互通。
+
+十、测试与验收
+
+按改动范围执行最小必要验证。
+
+关键判定覆盖：
+
+- 正向条件。
+- 反向条件。
+- 阈值边界。
+- 失败路径。
+- 必要的旧档与新档差异。
+
+涉及阶段、结算、存档、调度器、自动购买器及重大迁移时，扩大对应相关验证，不进行无关全量回归。
+
+Android 使用 APK + AVD/必要真机。
+
+Web 使用实际 Chromium/Playwright 手机视口。
+
+双仓维护必要 savestates/，记录来源、适用版本、用途和预期，不包含敏感信息。
+
+五项游戏门禁分别为：
+
+1. GAMEPLAY LEGALITY
+2. PACING
+3. ENDGAME
+4. POST-ENDGAME STABILITY
+5. SAVE COMPATIBILITY
+
+统一只使用：
+
+PASS / FAIL / BLOCKED / NOT RUN
+
+静态检查 PASS 不等于构建 PASS。
+
+构建 PASS 不等于安装和实际运行 PASS。
+
+实际运行 PASS 不等于完整新档、PACING 或终局 PASS。
+
+任何未实际运行的测试不得伪记 PASS。
+
+文档单改不机械进行不相关的 APK 全量构建或三小时长跑。
+
+十一、GitHub、CI/CD 与代码审查
+
+遵守当前各仓真实生效的 Ruleset、Required Checks、Review Thread 和发布门禁。
+
+禁止强推、强制绕过规则、伪造审查、空提交或跳过 CI。
+
+高风险业务、构建、发布及安全变更使用独立分支和 PR，合格后合并。
+
+不得因为某个 PR 处于 Draft 或 CI PASS 就自动判定已完成。
+
+Kody 仅在真实授权、Provider、预算和 Balanced 配置允许时主动触发。
+
+Android/Web 共享每日最多 100 次主动审查请求，80 次预警；同 HEAD/配置去重。官方确认 skipped 不计项目额度，但 skipped 也不能写成审查 PASS。
+
+使用项目已存在的 Oreki Audit 和相关门禁，禁止为运行审查擅自重接收费 Provider。
+
+每轮基于当前源码和实际改动检查相关 CI/CD。
+
+GitHub Pages 由 Agent 维护，但不得绕过真实源码验收和部署保护。
+
+Wiki 内容准确、清晰、符合中文独立条目结构，不堆砌变更日志。
+
+十二、预算与 Agent 调度
+
+周期预算达到 80% 时预警并减少非关键收费调用。
+
+达到 100% 或下一批调用可能越限时停止新增收费任务。
+
+DeepSeek 实际可用余额低于 ¥10 时暂停全部任务并关闭 Subagent。余额未知不得擅自产生付费请求、充值、更换密钥或 Provider 绕限。
+
+本地手机远程开发优先保留 Codex CLI、DeepSeek、Twinny 的独立配置，任何工具切换不得破坏现有登录、环境和开发任务。
+
+Lead 维护动态任务队列。
+
+任务采用文件派发，Subagent 使用文件汇报。
+
+允许独立任务并行，但：
+
+- 每个 Agent 使用独立 worktree。
+- 每个任务明确文件所有权。
+- 禁止多个 Agent 同时修改同一文件。
+- AVD、真机、签名、正式构建和部署资源独占。
+- 长跑期间其他 Agent 可以处理不依赖该资源的任务。
+- 有已授权、可执行且无冲突任务时及时派遣可用 Subagent。
+- 不因单个 Subagent 完成而停止主线。
+- 不为保持活跃而制造占位任务。
+- 及时接收子任务结果，验证后继续调度或安全收口。
+- 允许因真实消息、任务分配、阻塞解除及必要收口唤醒 Lead，不允许无限空唤醒。
+
+优先复用现有成熟工具、历史 JADX/REA 分析与官方基线导出成果。只有基线变化、证据不足或确有必要才重新全量分析。
+
+JADX 使用：
+
+jadx --deobf -d out_folder input.apk
+
+文本统一 LF，保护已有工具、硬链接、备份与历史产物。
+
+十三、稳定版与正式交付
+
+每两小时至少交付一次合格稳定版，是持续开发的交付节奏目标。
+
+不得通过降低质量门禁、伪造 APK、重复发布旧产物或把候选冒充稳定版来满足时间要求。
+
+若不具备合格稳定版条件，及时报告真实阻断并继续修复。
+
+Android 合格后：
+
+- GitHub Releases
+- OneDrive
+- Google Drive
+- 本地 SSH/SFTP
+
+四渠道使用同一 APK 和 SHA-256。
+
+复用现有脚本及已验证产物，不无意义重复构建；必要时通过 cp 与 sha256sum 验证本地一致性，远端进行最小必要确认。
+
+不得覆盖未备份的稳定版或破坏签名兼容。
+
+Web 验收合格后通过受保护的 GitHub Pages/CI/CD 部署到 oreki.net，并核实线上 Commit、关键资源和实际移动端功能。
+
+Git Push、构建成功、CI 绿色、部署完成和稳定版发布必须分别记录，不能互相冒充。
+
+已授权范围内按规则组织交付节奏，发布必须满足真实平台与游戏门禁。
+
+十四、文档与项目目录
+
+所有人工维护的文件名和目录名优先采用准确简体中文。
+
+保护技术必需路径、协议、AGENTS.md、.github、构建文件、源码标识符与外部工具约定。
+
+现有文件迁移必须同步修正引用并验证，不得仅为了整理目录进行大规模危险移动。
+
+保持根目录整洁。
+
+不新增重复的 FACTS、临时报告或任务索引。
+
+规则放在明确、可发现的位置。
+
+历史任务编号、证据、构建产物及已发布版本保持可追溯。
+
+不要将临时运行状态长期硬编码进 AGENTS.md。
+
+十五、本轮执行顺序
+
+立即执行，不停留在计划：
+
+第一步：核实当前 Goal 与所有 Agent、worktree、AVD、签名、构建和分支占用状态，避免冲突。
+
+第二步：核对四仓 fetch 结果，在保护旧成果前提下建立最新源码的安全开发基础。
+
+第三步：读取三仓已合并的最新 AGENTS.md、Workspace Issue #20、任务编号登记、相关 FACTS 和最近失败报告，建立 R123 的真实动态任务队列。
+
+第四步：根据当前峰谷状态决定是否允许开始主动开发和 GitHub 写入。谷时遵守原生 clock.sleep 的每小时自主收口规则；峰时按硬门禁安全停止。
+
+第五步：优先选择已证实、可复现且对玩家体验或交付有实际价值的 P0/P1，使用 AVD/Playwright 定向处理。
+
+第六步：并行安排无文件冲突的 Android AGP/R8、Web 等价、CI/PR 收口、存档兼容等已授权任务，保持独占资源纪律。
+
+第七步：实际修改、测试、提交和 Push；按需要创建/处理 PR，检查 Kody 真实意见与 Required Checks，符合门禁后安全合并。
+
+第八步：按候选实际质量推进稳定版或 Web 交付。未达标时保留真实 FAIL/BLOCKED 状态并继续修复，不冒充成功。
+
+第九步：记录可复核的 Commit、PR、CI Run、测试结果、APK SHA-256、当前 Owner 和下一项工作。
+
+十六、反馈与结束条件
+
+Lead 在执行过程中及时提供简体中文的实质进展，不发送重复空状态。
+
+每次用户可见回合结束，都应提供真实完成内容，而不是静默结束或仅报告内部工具操作。
+
+每轮报告至少包含：
+
+- R123 当前状态。
+- 四仓当前本地分支与 origin/main。
+- 工作树和未提交文件保护情况。
+- 已使用的最新源码基础。
+- 本轮实际处理的 Issue/PR。
+- 已修复的 Bug 与根因。
+- Android/Web 对照验证结果。
+- 构建、APK、AVD、Playwright 与五项门禁。
+- CI/审查/合并状态。
+- Commit SHA、PR 链接和发布证据。
+- 实际成本与预算状态（如可核实）。
+- 当前 P0/P1、BLOCKED 项及下一执行动作。
+
+只有本轮授权目标真正完成，且必要证据达到门禁，才报告相应任务完成。
+
+单个 Subagent 完成、一次 CI PASS、一次成功 fetch、一次 APK 构建或一个 PR 合并都不代表 R123 整体完成。
+
+现在启动 R123：优先建立最新源码的安全工作基础，随后立即推进当前最高价值的真实 Bug 修复、Issue/PR 收口和双端游戏开发。不得仅编写计划、重复审计或等待用户逐项派发。

@@ -1,0 +1,16 @@
+{
+  "name": "ad-oreki-unified",
+  "version": "1.0.0",
+  "description": "本目录是《反物质维度》Oreki Edition 的统一开发工作区，由 2026-10-27 建立的统一协调会话长期维护。",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs"
+}

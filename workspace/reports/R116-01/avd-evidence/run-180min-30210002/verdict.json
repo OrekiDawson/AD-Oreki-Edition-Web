@@ -1,0 +1,76 @@
+{
+ "verdict": "FAIL_EARLY",
+ "apk_sha256": "60e0b5aea4c3d1877cefda1ca69a5197a25d8fbf18277d4e4ca5f3013ffd30bd",
+ "version_code": "30210002",
+ "candidate_run_id": 43874504725,
+ "started_at": "2026-11-16T21:51:00+08:00",
+ "stopped_at": "2026-11-16T22:42:00+08:00",
+ "elapsed_seconds": 3060,
+ "expected_duration_seconds": 10800,
+ "early_stop": true,
+ "early_stop_reason": "IP 增速持续衰减（2 -> 0.43 数量级/分钟），剩余 129 分钟内无法达到 canEternity 所需的 1.8e308；不存在近期可达的合法增长突破",
+ "milestones": [
+  {
+   "t": 155.4,
+   "event": "first-infinity"
+  },
+  {
+   "t": 396.1,
+   "event": "first-eternity"
+  },
+  {
+   "t": 637.4,
+   "event": "realities",
+   "from": 0,
+   "to": 1
+  }
+ ],
+ "final_state": {
+  "realities": 1,
+  "eternities": 0,
+  "eternityPoints": "0e0",
+  "infinityPoints": "e91",
+  "bigEternities": 0,
+  "creditsFinished": false,
+  "isGameEnd": false
+ },
+ "observations": [
+  {
+   "window": "637-1200s",
+   "ip": "e16 -> e73",
+   "rate": "约 6 数量级/100s"
+  },
+  {
+   "window": "1200-1531s",
+   "ip": "e73 -> e78",
+   "rate": "约 0.9 数量级/min"
+  },
+  {
+   "window": "1923-2466s",
+   "ip": "e83 -> e87",
+   "rate": "约 0.44 数量级/min"
+  },
+  {
+   "window": "2978-3038s",
+   "ip": "e90 -> e91",
+   "rate": "约 2 数量级/min（波动）"
+  }
+ ],
+ "bottleneck_evidence": {
+  "thisInfinity_maxAM": "e1616303312",
+  "infinity_points": "e91",
+  "expected_ip_with_div30": "10^(1.6e9/30) = 10^5.3e7",
+  "infinities_per_second": "约 1,000,000（策略已每 60s 才 allow 一次，说明存在不受策略控制的高频坍缩路径）",
+  "auto_eternity_isActive": false,
+  "autoEternityUnlocked": false,
+  "eternityUpgradeBits": 0,
+  "policy_reasons": {
+   "eternity-rate-limit": 309,
+   "eternity-hold": 295,
+   "cannot-eternity": 214
+  },
+  "r114_comparison": "R114-01 通关跑次 Reality 后 5 秒内 autoSwitch=true / etUnlock=true；本候选 etUnlock=false"
+ },
+ "conclusion": "修复 #162 使 canEternity hold 与坍缩限流生效，但真新档 Reality 后仍存在不受控高频坍缩路径 + 自动永恒未解锁，IP 无法在 180 分钟内达到 e308。",
+ "not_published": true
+}

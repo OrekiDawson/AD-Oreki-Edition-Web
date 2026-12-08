@@ -1,0 +1,21 @@
+R128 Windows migration evidence
+checked_at=2026-11-25T14:52:00+08:00
+source_files=113727
+target_files=113727
+final_sha256_manifest=IDENTICAL
+final_sha256_manifest_digest=bab5170197e6ec03069631a89dd9f02f2d981946b9238ef81ec49155e4b3a1c7
+casefold_groups=180
+casefold_paths=381
+symlinks=38
+hardlink_groups=7
+hardlink_entries=14
+windows_bad_names=0
+long_paths_ge_260=13
+absolute_git_pointer_files=11
+absolute_git_backpointers=11
+windows_native_acceptance=NOT_RUN
+source_delete=BLOCKED
+R128=INCOMPLETE
+PEAK_PAUSED=ACTIVE
+development_processes=STOPPED
+codex_session=OPEN_IDLE

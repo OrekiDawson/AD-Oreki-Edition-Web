@@ -1,0 +1,90 @@
+
+[20:54:18] started, elevated=True
+[20:54:18] UPGRADE Microsoft.PowerShell
+宸叉壘鍒?PowerShell [Microsoft.PowerShell] 鐗堟湰 7.7.0.0
+姝ゅ簲鐢ㄧ▼搴忕敱鍏舵墍鏈夎€呮巿鏉冪粰浣犮€?
+Microsoft 瀵圭涓夋柟绋嬪簭鍖呮涓嶈礋璐ｏ紝涔熶笉鍚戠涓夋柟绋嬪簭鍖呮巿浜堜换浣曡鍙瘉銆?
+宸叉垚鍔熼獙璇佸畨瑁呯▼搴忓搱甯?
+姝ｅ湪鍚姩绋嬪簭鍖呭畨瑁?..
+宸叉垚鍔熷畨瑁?
+
+[20:55:11] exit=0
+[20:55:11] UPGRADE Microsoft.WindowsTerminal
+宸叉壘鍒?Windows Terminal [Microsoft.WindowsTerminal] 鐗堟湰 1.25.3131.0
+姝ゅ簲鐢ㄧ▼搴忕敱鍏舵墍鏈夎€呮巿鏉冪粰浣犮€?
+Microsoft 瀵圭涓夋柟绋嬪簭鍖呮涓嶈礋璐ｏ紝涔熶笉鍚戠涓夋柟绋嬪簭鍖呮巿浜堜换浣曡鍙瘉銆?
+姝ゅ寘闇€瑕佷互涓嬩緷璧栭」锛?
+  - 绋嬪簭鍖?
+      Microsoft.UI.Xaml.2.8 [>= 8.2306.22001.0]
+宸叉垚鍔熼獙璇佸畨瑁呯▼搴忓搱甯?
+姝ｅ湪鍚姩绋嬪簭鍖呭畨瑁?..
+宸叉垚鍔熷畨瑁?
+
+[20:55:31] exit=0
+[20:55:31] UPGRADE Git.Git
+宸叉壘鍒?Git [Git.Git] 鐗堟湰 2.56.1
+姝ゅ簲鐢ㄧ▼搴忕敱鍏舵墍鏈夎€呮巿鏉冪粰浣犮€?
+Microsoft 瀵圭涓夋柟绋嬪簭鍖呮涓嶈礋璐ｏ紝涔熶笉鍚戠涓夋柟绋嬪簭鍖呮巿浜堜换浣曡鍙瘉銆?
+姝ｅ湪涓嬭浇 https://github.com/git-for-windows/git/releases/download/v2.56.1.windows.1/Git-2.56.1-64-bit.exe
+宸叉垚鍔熼獙璇佸畨瑁呯▼搴忓搱甯?
+姝ｅ湪鍚姩绋嬪簭鍖呭畨瑁?..
+宸叉垚鍔熷畨瑁?
+
+[20:56:24] exit=0
+[20:56:24] UPGRADE GitHub.cli
+宸叉壘鍒?GitHub CLI [GitHub.cli] 鐗堟湰 2.105.0
+姝ゅ簲鐢ㄧ▼搴忕敱鍏舵墍鏈夎€呮巿鏉冪粰浣犮€?
+Microsoft 瀵圭涓夋柟绋嬪簭鍖呮涓嶈礋璐ｏ紝涔熶笉鍚戠涓夋柟绋嬪簭鍖呮巿浜堜换浣曡鍙瘉銆?
+姝ｅ湪涓嬭浇 https://github.com/cli/cli/releases/download/v2.105.0/gh_2.105.0_windows_amd64.msi
+宸叉垚鍔熼獙璇佸畨瑁呯▼搴忓搱甯?
+姝ｅ湪鍚姩绋嬪簭鍖呭畨瑁?..
+宸叉垚鍔熷畨瑁?
+
+[20:56:33] exit=0
+[20:56:33] UPGRADE 7zip.7zip
+宸叉壘鍒?7-Zip [7zip.7zip] 鐗堟湰 26.06
+姝ゅ簲鐢ㄧ▼搴忕敱鍏舵墍鏈夎€呮巿鏉冪粰浣犮€?
+Microsoft 瀵圭涓夋柟绋嬪簭鍖呮涓嶈礋璐ｏ紝涔熶笉鍚戠涓夋柟绋嬪簭鍖呮巿浜堜换浣曡鍙瘉銆?
+姝ｅ湪涓嬭浇 https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.msi
+宸叉垚鍔熼獙璇佸畨瑁呯▼搴忓搱甯?
+姝ｅ湪鍚姩绋嬪簭鍖呭畨瑁?..
+宸叉垚鍔熷畨瑁?
+
+[20:56:42] exit=0
+[20:56:42] INSTALL jqlang.jq
+瀵逛簬瀹夎鍦ㄧ敤鎴疯寖鍥村唴鐨勫寘锛屼笉鍏佽浠庣鐞嗗憳涓婁笅鏂囨墽琛屾墍璇锋眰鐨勬搷浣溿€?
+
+[20:56:44] exit=-1978335107
+[20:56:44] INSTALL MikeFarah.yq
+瀵逛簬瀹夎鍦ㄧ敤鎴疯寖鍥村唴鐨勫寘锛屼笉鍏佽浠庣鐞嗗憳涓婁笅鏂囨墽琛屾墍璇锋眰鐨勬搷浣溿€?
+
+[20:56:46] exit=-1978335107
+[20:56:46] INSTALL Ninja-build.Ninja
+瀵逛簬瀹夎鍦ㄧ敤鎴疯寖鍥村唴鐨勫寘锛屼笉鍏佽浠庣鐞嗗憳涓婁笅鏂囨墽琛屾墍璇锋眰鐨勬搷浣溿€?
+
+[20:56:48] exit=-1978335107
+[20:56:48] INSTALL Kitware.CMake
+宸叉壘鍒?CMake [Kitware.CMake] 鐗堟湰 4.4.4
+姝ゅ簲鐢ㄧ▼搴忕敱鍏舵墍鏈夎€呮巿鏉冪粰浣犮€?
+Microsoft 瀵圭涓夋柟绋嬪簭鍖呮涓嶈礋璐ｏ紝涔熶笉鍚戠涓夋柟绋嬪簭鍖呮巿浜堜换浣曡鍙瘉銆?
+姝ｅ湪涓嬭浇 https://github.com/Kitware/CMake/releases/download/v4.4.4/cmake-4.4.4-windows-x86_64.msi
+宸叉垚鍔熼獙璇佸畨瑁呯▼搴忓搱甯?
+姝ｅ湪鍚姩绋嬪簭鍖呭畨瑁?..
+宸叉垚鍔熷畨瑁?
+
+[20:57:29] exit=0
+[20:57:29] INSTALL Skylot.jadx
+瀵逛簬瀹夎鍦ㄧ敤鎴疯寖鍥村唴鐨勫寘锛屼笉鍏佽浠庣鐞嗗憳涓婁笅鏂囨墽琛屾墍璇锋眰鐨勬搷浣溿€?
+
+[20:57:32] exit=-1978335107
+[20:57:32] INSTALL Rclone.Rclone
+瀵逛簬瀹夎鍦ㄧ敤鎴疯寖鍥村唴鐨勫寘锛屼笉鍏佽浠庣鐞嗗憳涓婁笅鏂囨墽琛屾墍璇锋眰鐨勬搷浣溿€?
+
+[20:57:34] exit=-1978335107
+[20:57:34] INSTALL JernejSimoncic.Wget
+瀵逛簬瀹夎鍦ㄧ敤鎴疯寖鍥村唴鐨勫寘锛屼笉鍏佽浠庣鐞嗗憳涓婁笅鏂囨墽琛屾墍璇锋眰鐨勬搷浣溿€?
+
+[20:57:36] exit=-1978335107
+[20:57:44] OpenSSH.Server capability state=NotPresent
+[21:04:38] Add-WindowsCapability exit ok=True
+[21:04:38] done

@@ -1,0 +1,49 @@
+{
+ "task": "R114-02",
+ "frozen_at": "2026-11-16T02:34+08:00",
+ "candidate": {
+  "run_id": 43737843028,
+  "verification_run_id": 43738245605,
+  "source_sha": "e200ec02795818dd7b8401fae3ad8a1c6cbc836e",
+  "web_ref": "fffd66fb4569068c52dc2f9ac60624c83c6cc1d1",
+  "apk_sha256": "a12b5cd620280465805ec844ea9a8554277e51d87d769dde4120fa5db842da87",
+  "apk_bytes": 81587691,
+  "package": "com.oreki.antimatterdimensions",
+  "versionCode": "30210001",
+  "versionName": "3.21.0",
+  "certificate_sha256": "95960bce0d8806124d72755d827fcd9216919cac29147635767a967360ed3197",
+  "apk_local_path": "android/AD_Oreki_Edition_Android/reports/R114-01/candidate-43735315296/ad-oreki-candidate/antimatter-dimensions.apk"
+ },
+ "avd_acceptance": {
+  "evidence_commit": "2fabcc46d0461ef5517d7378d405835b323a3508",
+  "path": "docs/avd-acceptance/2026-11-16-a12b5cd6",
+  "checks": 8
+ },
+ "web_completion": {
+  "source_sha": "fffd66fb4569068c52dc2f9ac60624c83c6cc1d1",
+  "evidence_commit": "48c81dd001d3a339e770d112238cecf0cf549ff5",
+  "started_at": "2026-11-16T01:06:02+08:00",
+  "finished_at": "2026-11-16T01:41:13+08:00",
+  "elapsed_seconds": 2111.2,
+  "game_end_seconds": 1931.2,
+  "fresh_save": true,
+  "game_end": true,
+  "evidence_files": [
+   "reports/R104/web/run-20261116-010600/summary.json",
+   "reports/R104/web/run-20261116-010600/console.log",
+   "reports/R104/web/run-20261116-010600/run.log",
+   "reports/R104/web/run-20261116-010600/samples.jsonl"
+  ]
+ },
+ "android_completion": {
+  "status": "RUNNING until 2026-11-16T04:10:42+08:00",
+  "run_service": "ad-r114-run-candidate.service",
+  "outdir": "android/AD_Oreki_Edition_Android/reports/R114-01/avd-evidence/fresh-180min-candidate",
+  "extraction_script": "reports/R114-01/build_completion_evidence.py"
+ },
+ "delivery_tool_sha": "db64a94ec3b507180c472adba79393dcc1d7755c",
+ "gate_workflow": "release-gate-unified.yml",
+ "release_workflow": "release-unified.yml",
+ "confirm_gate": "VERIFY-ONLY",
+ "confirm_release": "PUBLISH-STABLE"
+}

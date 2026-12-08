@@ -1,0 +1,17 @@
+{
+  "source_repository": "OrekiDawson/AD-Oreki-Edition-Android",
+  "pull_request": 222,
+  "source_commit": "332f4e7b0764dd7da852798299d18ee4412ab59c",
+  "base_commit": "5baf17605db107dd639b28d665e212b6c31d01ac",
+  "created": "2026-11-21",
+  "source_file_count": 25,
+  "archive_bytes": 91616,
+  "archive_sha256": "c25be78770f11a040670209d885a7f540de93096989458023a4953c0eeacf34b",
+  "apk_sha256": "1a45deb3ea2ad75da9962a2b4ede09315127bcf77c8261d2f45b71626bb57f78",
+  "package": "com.oreki.antimatterdimensions",
+  "version_code": 30210002,
+  "version_name": "3.21.0",
+  "signing_certificate_sha256": "95960bce0d8806124d72755d827fcd9216919cac29147635767a967360ed3197",
+  "observed_seconds": 297.4,
+  "conclusion": "C9 冻结定向 PASS；完整门禁 NOT RUN"
+}
