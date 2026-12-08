@@ -899,7 +899,7 @@ function restoreVanillaAutobuyerGlobal() {
  */
 function hostingTick(now = nowMs()) {
   if (!STATE.enabled) return hostingTickSeq;
-  if (!hostingTickAnchorAt) {
+  if (hostingTickSeq === 0) {
     hostingTickAnchorAt = now;
     hostingTickSeq = 1;
     restoreVanillaAutobuyerGlobal();

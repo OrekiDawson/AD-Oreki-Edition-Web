@@ -128,6 +128,14 @@ check("加载关闭原版总开关的存档时首个托管 tick 恢复", loadedO
 const loadingSave = loadExecutor();
 loadingSave.EXEC.hostingTick(1000);
 check("存档字段尚未就绪时不创建自动购买器配置", loadingSave.sandbox.player.auto === undefined);
+const zeroTime = loadExecutor();
+zeroTime.sandbox.player.auto = { autobuyersOn: true };
+zeroTime.EXEC.hostingTick(0);
+zeroTime.sandbox.player.auto.autobuyersOn = false;
+zeroTime.EXEC.hostingTick(1);
+check("初始时钟为零时不把下一帧误作新的托管 tick", zeroTime.sandbox.player.auto.autobuyersOn === false);
+zeroTime.EXEC.hostingTick(10000);
+check("初始时钟为零时按完整周期恢复", zeroTime.sandbox.player.auto.autobuyersOn === true);
 for (const seconds of [1, 60]) {
   const control = loadExecutor();
   control.sandbox.player.auto = { autobuyersOn: true };
