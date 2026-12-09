@@ -60,9 +60,13 @@ try {
     $receipt.installer_exit_code = $installer.ExitCode
     if ($installer.ExitCode -ne 0) { throw "静默安装失败：$($installer.ExitCode)" }
     $exe = Get-Item -LiteralPath (Join-Path $installed $manifest.app_executable)
-    if ((Get-Sha256 $exe.FullName) -cne $manifest.app_sha256 -or
-        $exe.VersionInfo.ProductVersion -cne $manifest.mod_version) {
-        throw '实际安装的客户端版本或字节与构建不一致'
+    $receipt.installed_app_sha256 = Get-Sha256 $exe.FullName
+    $receipt.installed_app_version = $exe.VersionInfo.ProductVersion
+    if ($receipt.installed_app_sha256 -cne $manifest.app_sha256) {
+        throw '实际安装的客户端字节与构建不一致'
+    }
+    if ($receipt.installed_app_version -cne $manifest.mod_version) {
+        throw '实际安装的客户端版本与统一版本源不一致'
     }
     $receipt.install = 'PASS'
 
