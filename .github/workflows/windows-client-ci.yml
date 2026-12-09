@@ -20,9 +20,11 @@ on:
       - 'scripts/package_windows_candidate.ps1'
       - 'scripts/test_windows_installer.ps1'
   push:
-    branches: [main]
+    branches: [main, codex/oreki-monorepo-migration]
     paths: *client_paths
   workflow_dispatch:
+
+run-name: Windows 安装验收 ${{ github.sha }}
 
 permissions:
   contents: read
@@ -65,6 +67,8 @@ jobs:
           CARGO_TARGET_DIR: ${{ runner.temp }}/oreki-windows-target
         run: |
           cargo tauri build --ci --target x86_64-pc-windows-msvc --bundles nsis --no-sign -- --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git diff --name-status --exit-code HEAD --
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           pwsh -NoProfile -File scripts/package_windows_candidate.ps1 -TargetDirectory $env:CARGO_TARGET_DIR -OutputDirectory (Join-Path $env:RUNNER_TEMP 'oreki-windows-candidate')
           exit $LASTEXITCODE
