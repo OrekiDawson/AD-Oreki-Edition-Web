@@ -165,7 +165,7 @@ globalThis.Pelle = {
 };
 globalThis.PelleUpgrade = { keepAutobuyers: { get isBought() { return S.keepAutobuyers; } } };
 globalThis.Autobuyer = { bigCrunch: { get hasMaxedInterval() { return S.maxedInterval; } } };
-globalThis.GameEnd = { get endState() { return S.endState; } };
+globalThis.GameEnd = { get originalEndProgress() { return S.endState; } };
 globalThis.TimeStudy = {
   reality: { get cost() { return 1e9; } },
   dilation: { get isBought() { return S.dilationUnlocked; } },

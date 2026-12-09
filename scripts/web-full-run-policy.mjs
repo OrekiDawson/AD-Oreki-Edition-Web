@@ -4,6 +4,10 @@ export const FULL_RUN_SECONDS = 180 * 60;
 export const MAX_CONTINUITY_GAP_SECONDS = 60;
 export const OFFLINE_PROGRESS_TOLERANCE_MS = 10_000;
 
+export function confirmationElapsedSeconds(startMs, nowMs) {
+  return (nowMs - startMs) / 1000;
+}
+
 function pushRuntimeError(summary, prefix, message) {
   if (summary.runtimeErrors.some(error => error.startsWith(prefix))) return false;
   summary.runtimeErrors.push(message);
@@ -220,11 +224,17 @@ export function overallResult(gates, {
   totalWallSeconds,
   maxWallSeconds,
   errorCount = 0,
+  confirmSeconds,
+  requiredConfirmSeconds,
 }) {
   if (errorCount > 0) return "RUNTIME-ERROR";
   if (gates.postEndgame === "FAIL") return "POST-ENDGAME-FAIL";
   if (gates.firstReality.status === "FAIL") return "PACING-FAIL";
-  if (gameEnd === true) return gates.endgame === "PASS" ? "GAMEEND-PASS" : "GAMEEND-FAIL";
+  if (gameEnd === true) {
+    if (gates.endgame !== "PASS") return "GAMEEND-FAIL";
+    if (!(confirmSeconds >= requiredConfirmSeconds)) return "GAMEEND-CONFIRMATION-INCOMPLETE";
+    return "GAMEEND-PASS";
+  }
   if (maxWallSeconds >= FULL_RUN_SECONDS && totalWallSeconds >= maxWallSeconds) {
     return "TIMEOUT-FAIL";
   }

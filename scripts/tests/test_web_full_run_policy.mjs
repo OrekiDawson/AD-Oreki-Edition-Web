@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   buildGateSummary,
+  confirmationElapsedSeconds,
   checkpointExportError,
   classifyFirstReality,
   measureContinuity,
@@ -231,7 +232,28 @@ test("终局后稳定性与总体结果分离", () => {
     gameEnd: true,
     totalWallSeconds: 9120,
     maxWallSeconds: 10800,
+    confirmSeconds: 120,
+    requiredConfirmSeconds: 120,
   }), "GAMEEND-PASS");
+});
+
+test("终局确认不因秒数四舍五入提前通过", () => {
+  const start = 1000;
+  const gates = buildGateSummary({
+    gameEnd: true, gameEndWallSeconds: 9000, totalWallSeconds: 9120,
+    maxWallSeconds: 10800, confirmSeconds: 120, requiredConfirmSeconds: 120,
+    confirmRegressions: 0, firstRealityWallSeconds: 4300,
+  });
+  const resultAt = now => overallResult(gates, {
+    gameEnd: true, totalWallSeconds: 9120, maxWallSeconds: 10800,
+    confirmSeconds: confirmationElapsedSeconds(start, now), requiredConfirmSeconds: 120,
+  });
+  assert.equal(confirmationElapsedSeconds(start, 120600), 119.6);
+  assert.equal(resultAt(120600), "GAMEEND-CONFIRMATION-INCOMPLETE");
+  assert.equal(confirmationElapsedSeconds(start, 121000), 120);
+  assert.equal(resultAt(121000), "GAMEEND-PASS");
+  assert.equal(gates.postEndgame, "NOT RUN");
+  assert.equal(gates.saveCompatibility, "NOT RUN");
 });
 
 test("终局后确认回归才判 FAIL，确认不足保持 NOT RUN", () => {
@@ -246,6 +268,15 @@ test("终局后确认回归才判 FAIL，确认不足保持 NOT RUN", () => {
     firstRealityWallSeconds: 4300,
   });
   assert.equal(short.postEndgame, "NOT RUN");
+  assert.equal(short.endgame, "PASS");
+  assert.equal(short.saveCompatibility, "NOT RUN");
+  assert.equal(overallResult(short, {
+    gameEnd: true,
+    totalWallSeconds: 9060,
+    maxWallSeconds: 10800,
+    confirmSeconds: 60,
+    requiredConfirmSeconds: 120,
+  }), "GAMEEND-CONFIRMATION-INCOMPLETE");
   const regressed = buildGateSummary({
     gameEnd: true,
     gameEndWallSeconds: 9000,

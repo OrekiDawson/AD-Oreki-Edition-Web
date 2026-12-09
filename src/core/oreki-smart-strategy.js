@@ -152,10 +152,8 @@ const LEAVES = {
   // [Oreki R40-S1-fix] 2026-10-30 spec 新增的两项（不补会 leaf-mismatch ⇒ 整层降级）。
   // · `player.dimensionBoosts`：原版 number，直接读；
   "player.dimensionBoosts": () => player.dimensionBoosts,
-  // · `game.endState`：**不是**单调的「进度」而是含片尾计数的综合值 ——
-  //   一旦 `isGameEnd` 为真，`additionalEnd` 会继续涨（game-end.js:88-91），
-  //   所以它只适合回答「过没过线」，不能拿来算还剩多少。
-  "game.endState": () => GameEnd.endState,
+  // 策略终局目标读取原版进度，不把旧档片尾动画当作真实达标。
+  "game.endState": () => GameEnd.originalEndProgress,
 };
 
 /** 比较算子：把 Decimal / number / boolean 统一成同一套语义。 */

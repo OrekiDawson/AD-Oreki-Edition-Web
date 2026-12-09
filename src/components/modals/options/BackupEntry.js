@@ -73,7 +73,7 @@ export default {
       this.currTime = Date.now();
     },
     load() {
-      if (!this.save) return;
+      if (!this.save || !GameStorage.recoverCarryoverBeforeLoad()) return;
       // This seems to be the only way to properly hide the modal after the save is properly loaded,
       // since the offline progress modal appears nearly immediately after clicking the button
       Modal.hide();

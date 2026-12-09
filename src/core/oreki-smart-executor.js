@@ -269,12 +269,12 @@ const VERBS = {
   // 真的变化时回 `{acted:true}`，其余帧回 `{acted:false}` 并把原因交给 `noopReason()`。
   driveLaitela: { policy: "owned", source: "endgame", method: "driveLaitelaVerb", label: "推进莱特拉" },
 
-  // ── 佩勒终局（归 OrekiEndgameAutomation，实测 708.1 s / 783.1 s 两次通关的那套相位机）──
+  // ── 佩勒终局（归 OrekiEndgameAutomation；原版终局仍需完整实际验证）──
   armageddonLoopForShards: { policy: "delegated", label: "末日循环攒碎片", why: "OrekiEndgameAutomation.driveDoomed 相位机独占" },
   buyPelleKeepAutobuyers: { policy: "delegated", label: "买 keepAutobuyers", why: "同上" },
   maxBigCrunchIntervalWithRealIP: { policy: "delegated", label: "拉满大坍缩间隔", why: "同上" },
   armageddonOnceMoreToSetBreak: { policy: "delegated", label: "再末日一次置 break", why: "同上（player.break 只能由原版 reality.js:750 置真）" },
-  growAntimatterTo1e1000: { policy: "delegated", label: "把反物质推到 1e1000", why: "同上" },
+  growAntimatterTo1e1000: { policy: "delegated", label: "继续增长反物质，朝原版终局推进", why: "同上" },
 };
 
 /**

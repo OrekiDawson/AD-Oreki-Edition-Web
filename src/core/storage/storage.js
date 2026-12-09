@@ -79,6 +79,9 @@ export const GameStorage = {
   lastBackupTimes: [],
   oldBackupTimer: 0,
   ignoreBackupTimer: true,
+  carryoverResetBlocked: false,
+  carryoverResetSnapshot: undefined,
+  carryoverResetEndState: undefined,
 
   // Limit offline tick count using two conditions:
   // - Ticks should never be shorter than 33ms (this would allow offline to exploit tick microstructure)
@@ -137,7 +140,20 @@ export const GameStorage = {
     this.backupOfflineSlots();
   },
 
+  recoverCarryoverBeforeLoad() {
+    if (this.carryoverResetBlocked) {
+      try {
+        this.restoreCarryoverReset();
+      } catch {
+        GameUI.notify.error("原存档恢复失败，保存仍已暂停；请重试加载存档。", 10000);
+        return false;
+      }
+    }
+    return true;
+  },
+
   loadSlot(slot) {
+    if (!this.recoverCarryoverBeforeLoad()) return;
     this.currentSlot = slot;
     // Save current slot to make sure no changes are lost
     this.save(true);
@@ -153,13 +169,15 @@ export const GameStorage = {
   },
 
   import(saveData) {
+    this.lastImportError = "";
+    if (!this.recoverCarryoverBeforeLoad()) return false;
     if (tryImportSecret(saveData) || Theme.tryUnlock(saveData)) {
-      return;
+      return false;
     }
     const newPlayer = GameSaveSerializer.deserialize(saveData);
     if (this.checkPlayerObject(newPlayer) !== "") {
       Modal.message.show("无法加载存档（格式无法识别或无效）。");
-      return;
+      return false;
     }
     this.oldBackupTimer = player.backupTimer;
     Modal.hideAll();
@@ -168,7 +186,15 @@ export const GameStorage = {
     this.loadPlayerObject(newPlayer);
     GlyphAppearanceHandler.clearInvalidCosmetics();
     if (player.speedrun?.isActive) Speedrun.setSegmented(true);
-    this.save(true);
+    // 首次保存及后续重试共用同一玩家与槽位的同步状态。
+    this.pendingImportSteamSync = { player, slot: this.currentSlot, completed: new Set() };
+    let persisted = false;
+    try {
+      persisted = this.save(true);
+    } catch {
+      // 玩家已经载入内存；明确保留未写盘状态，不能声称导入成功。
+    }
+    // 玩家已经切换，即使保存受阻也必须完成载入后的清理。
     Cloud.resetTempState();
     this.resetBackupTimer();
 
@@ -177,8 +203,13 @@ export const GameStorage = {
     // You can doom your reality even if you haven't unlocked infinity yet if you import while the Pelle tab
     // is showing
     Tab.options.subtabs[0].show();
+    if (!persisted) {
+      this.lastImportError = "存档已载入内存但尚未写入本地；若正在离线计算请等待结束，确认可以保存后手动保存；保存成功前不要刷新或关闭页面。";
+      GameUI.notify.error(this.lastImportError, 10000);
+      return false;
+    }
     GameUI.notify.info("已导入存档");
-    Achievements.updateSteamStatus();
+    return true;
   },
 
   importAsFile() {
@@ -189,6 +220,7 @@ export const GameStorage = {
   },
 
   overwriteSlot(slot, saveData) {
+    if (!this.recoverCarryoverBeforeLoad()) return;
     this.saves[slot] = saveData;
     if (slot === this.currentSlot) {
       this.loadPlayerObject(saveData);
@@ -244,6 +276,7 @@ export const GameStorage = {
 
   // A few things in the current game state can prevent saving, which we want to do for all forms of saving
   canSave(ignoreSimulation = false) {
+    if (this.carryoverResetBlocked) return false;
     const isSelectingGlyph = GlyphSelection.active;
     const isSimulating = ui.$viewModel.modal.progressBar !== undefined && !ignoreSimulation;
     const isEnd = (GameEnd.endState >= END_STATE_MARKERS.SAVE_DISABLED && !GameEnd.removeAdditionalEnd) ||
@@ -252,7 +285,7 @@ export const GameStorage = {
   },
 
   save(silent = true, manual = false) {
-    if (!this.canSave()) return;
+    if (!this.canSave()) return false;
     this.lastSaveTime = Date.now();
     GameIntervals.save.restart();
     if (manual && ++this.saved > 99) SecretAchievement(12).unlock();
@@ -261,7 +294,23 @@ export const GameStorage = {
       saves: this.saves
     };
     localStorage.setItem(this.localStorageKey, GameSaveSerializer.serialize(root));
+    const pending = this.pendingImportSteamSync;
+    if (pending && !pending.inFlight && pending.player === player && pending.slot === this.currentSlot &&
+        this.saves[this.currentSlot] === player) {
+      pending.inFlight = true;
+      try {
+        Promise.resolve(Achievements.updateSteamStatus({ awaitResult: true, completed: pending.completed })).then(() => {
+          if (this.pendingImportSteamSync === pending) this.pendingImportSteamSync = undefined;
+        }).catch(() => {
+          // 请求失败时保留此玩家的待同步状态，由下次保存重试。
+          pending.inFlight = false;
+        });
+      } catch {
+        pending.inFlight = false;
+      }
+    }
     if (!silent) GameUI.notify.info("游戏已存档");
+    return true;
   },
 
   // Saves a backup, updates save timers (this is called before nextBackup is updated), and then saves the timers too.
@@ -408,20 +457,83 @@ export const GameStorage = {
     const segmented = player.speedrun.isSegmented;
     Speedrun.setSegmented(true);
 
-    // Serialize the altered data, then restore the old prop values afterwards and return
-    const save = GameSaveSerializer.serialize(player);
-    Speedrun.setSegmented(segmented);
-    return save;
+    // Restore the live flag even when serialization fails.
+    try {
+      return GameSaveSerializer.serialize(player);
+    } finally {
+      Speedrun.setSegmented(segmented);
+    }
   },
 
-  hardReset() {
+  hardReset(saveImmediately = true) {
+    if (!this.carryoverResetPreparing && !this.recoverCarryoverBeforeLoad()) return;
     this.loadPlayerObject(Player.defaultStart);
-    this.save(true);
+    if (saveImmediately) this.save(true);
     Tab.dimensions.antimatter.show();
     Cloud.resetTempState();
   },
 
-  loadPlayerObject(playerObject) {
+  restoreCarryoverReset() {
+    const original = GameSaveSerializer.deserialize(this.carryoverResetSnapshot);
+    if (!original || this.checkPlayerObject(original) !== "") throw new Error("invalid reset snapshot");
+    this.loadPlayerObject(original, { skipOffline: true });
+    if (this.carryoverResetEndState) {
+      const state = this.carryoverResetEndState;
+      GameEnd.removeAdditionalEnd = state.removeAdditionalEnd;
+      GameEnd.additionalEnd = state.additionalEnd;
+      GameEnd.creditsClosed = state.creditsClosed;
+      GameEnd.creditsEverClosed = state.creditsEverClosed;
+      GlyphAppearanceHandler.chosenFromModal = state.chosenFromModal;
+    }
+    this.carryoverResetBlocked = false;
+    this.carryoverResetSnapshot = undefined;
+    this.carryoverResetEndState = undefined;
+  },
+
+  // 新档和所有携带数据一起提交；失败后先恢复事务前的内存玩家。
+  commitCarryoverReset(prepare) {
+    if (this.carryoverResetBlocked) return false;
+    this.carryoverResetBlocked = true;
+    try {
+      this.carryoverResetSnapshot = GameSaveSerializer.serialize(player);
+      this.carryoverResetEndState = {
+        additionalEnd: GameEnd.additionalEnd, removeAdditionalEnd: GameEnd.removeAdditionalEnd,
+        creditsClosed: GameEnd.creditsClosed, creditsEverClosed: GameEnd.creditsEverClosed,
+        chosenFromModal: GlyphAppearanceHandler.chosenFromModal
+      };
+    } catch {
+      this.carryoverResetBlocked = false;
+      this.carryoverResetSnapshot = undefined;
+      GameUI.notify.error("无法备份当前游戏，新游戏未开始。", 10000);
+      return false;
+    }
+    try {
+      this.carryoverResetPreparing = true;
+      try {
+        prepare();
+      } finally {
+        this.carryoverResetPreparing = false;
+      }
+      this.carryoverResetBlocked = false;
+      if (!this.save(true)) throw new Error("save unavailable");
+      this.carryoverResetSnapshot = undefined;
+      this.carryoverResetEndState = undefined;
+      return true;
+    } catch {
+      this.carryoverResetBlocked = true;
+      try {
+        this.restoreCarryoverReset();
+        GameUI.notify.error("新游戏存档失败，已恢复重置前的游戏；请检查存储后重试。", 10000);
+      } catch {
+        GameUI.notify.error("新游戏存档失败且恢复未完成，保存已暂停；请重试切换存档。", 10000);
+      }
+      return false;
+    }
+  },
+
+  loadPlayerObject(playerObject, { skipOffline = false } = {}) {
+    // 避免旧导入的延迟同步作用于另一个玩家。
+    this.pendingImportSteamSync = undefined;
     this.saved = 0;
 
     const checkString = this.checkPlayerObject(playerObject);
@@ -490,6 +602,12 @@ export const GameStorage = {
     EventHub.dispatch(GAME_EVENT.GAME_LOAD);
     AutomatorBackend.initializeFromSave();
     Lazy.invalidateAll();
+
+    // 切槽前的事务回滚只恢复原槽，随即加载目标槽；不能为原槽启动异步补算或延迟提示。
+    if (skipOffline) {
+      this.postLoadStuff();
+      return;
+    }
 
     const rawDiff = Date.now() - player.lastUpdate;
     // We set offlineEnabled externally on importing or loading a backup; otherwise this is just a local load
