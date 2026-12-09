@@ -22,6 +22,9 @@ jobs:
       github.event.sender.type == 'Bot'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: github-pages
+      deployment: false
     outputs:
       sha: ${{ steps.verify.outputs.sha }}
       version: ${{ steps.verify.outputs.version }}
