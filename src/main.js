@@ -4,11 +4,14 @@ import "./shims.js";
 import "./merge-globals.js";
 import "./core/oreki-tools.js";
 import { browserCheck, init } from "./game.js";
-import { DEV } from "./env.js";
+import { DEFAULT_HOSTING_CLOCK } from "./oreki-build-profile.js";
 
 if (browserCheck()) {
-  // 迁移期的显式实验入口；普通浏览器和未提供产物的站点继续使用现有实现。
-  if (new URL(window.location.href).searchParams.get("oreki-hosting-clock") === "wasm") {
+  // 迁移期保留显式对照入口。未指定有效值时，使用当前构建的默认时钟。
+  const requestedClock = new URL(window.location.href).searchParams.get("oreki-hosting-clock");
+  const hostingClock = requestedClock === "wasm" || requestedClock === "javascript"
+    ? requestedClock : DEFAULT_HOSTING_CLOCK;
+  if (hostingClock === "wasm") {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
     try {

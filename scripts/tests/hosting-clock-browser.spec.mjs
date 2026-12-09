@@ -41,28 +41,28 @@ test("浏览器通过 HTTP 加载共享 WASM 并隔离时钟实例", async ({ pa
   expect(errors).toEqual([]);
 });
 
-test("浏览器加载 Tauri 资源目录中的共享 WASM", async ({ page }) => {
+test("Tauri 暂存入口默认启动 WASM 节拍", async ({ page }) => {
   const errors = [];
-  const wasmRequests = [];
   page.on("pageerror", error => errors.push(error.message));
-  page.on("request", request => { if (request.url().endsWith("/public/oreki-core.wasm")) wasmRequests.push(request.url()); });
+  const wasmResponse = page.waitForResponse(response => response.url().endsWith("/.tauri-assets/public/oreki-core.wasm"));
   const response = await page.goto("/.tauri-assets/", { waitUntil: "domcontentloaded" });
   expect(response.status()).toBe(200);
+  expect((await wasmResponse).ok()).toBe(true);
   await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 30_000 });
-  expect(await page.evaluate(() => OrekiSmartExecutor.debugState().hosting.backend)).toBe("javascript");
-  expect(wasmRequests).toEqual([]);
-  const result = await page.evaluate(async () => {
-    const { createWasmHostingClock } = await import("/.tauri-assets/src/core/oreki-hosting-clock-wasm.js");
-    const clock = await createWasmHostingClock("/.tauri-assets/public/oreki-core.wasm");
-    try {
-      return [clock.advance(true, 0, 1), clock.advance(true, 999, 1), clock.advance(true, 1_000, 1)];
-    } finally {
-      clock.dispose();
-    }
-  });
-  expect(result.map(step => step.sequence)).toEqual([1, 1, 2]);
-  expect(result.map(step => step.advanced)).toEqual([true, false, true]);
+  await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.debugState().hosting.backend)).toBe("wasm");
+  await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.debugState().hosting.tick)).toBeGreaterThan(0);
   expect(errors).toEqual([]);
+});
+
+test("普通 Web 默认及暂存入口显式对照均不请求 WASM", async ({ page }) => {
+  const wasmRequests = [];
+  page.on("request", request => { if (request.url().endsWith("/public/oreki-core.wasm")) wasmRequests.push(request.url()); });
+  for (const url of ["/", "/.tauri-assets/?oreki-hosting-clock=javascript"]) {
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 30_000 });
+    expect(await page.evaluate(() => OrekiSmartExecutor.debugState().hosting.backend)).toBe("javascript");
+  }
+  expect(wasmRequests).toEqual([]);
 });
 
 test("实验模式实际使用 WASM 托管时钟并恢复原版总开关", async ({ page }) => {
@@ -90,13 +90,13 @@ test("实验模式实际使用 WASM 托管时钟并恢复原版总开关", async
   expect(errors).toEqual([]);
 });
 
-test("实验模式加载失败时安全回退并启动游戏", async ({ page }) => {
+test("Tauri 暂存入口默认加载失败时安全回退并启动游戏", async ({ page }) => {
   const errors = [];
   const warnings = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "warning") warnings.push(message.text()); });
   await page.route("**/.tauri-assets/public/oreki-core.wasm", route => route.abort("failed"));
-  await page.goto("/.tauri-assets/?oreki-hosting-clock=wasm", { waitUntil: "domcontentloaded" });
+  await page.goto("/.tauri-assets/", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 30_000 });
   expect(await page.evaluate(() => OrekiSmartExecutor.debugState().hosting.backend)).toBe("javascript");
   expect(warnings.some(message => message.includes("继续使用原有调度器"))).toBe(true);

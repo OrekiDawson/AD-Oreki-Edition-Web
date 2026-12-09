@@ -33,6 +33,8 @@ class PrepareTauriAssetsTest(unittest.TestCase):
                 (path / "asset.txt").write_text(name, encoding="utf-8")
             else:
                 path.write_text(name, encoding="utf-8")
+        self.web_profile = self.root / assets.BUILD_PROFILE
+        self.web_profile.write_bytes(b'export const DEFAULT_HOSTING_CLOCK = "javascript";\n')
 
     def test_replaces_only_generated_directory_and_excludes_other_files(self):
         (self.root / "private.txt").write_text("private", encoding="utf-8")
@@ -45,6 +47,15 @@ class PrepareTauriAssetsTest(unittest.TestCase):
         self.assertEqual((self.output / "LICENSE").read_text(encoding="utf-8"), "LICENSE")
         self.assertEqual((self.output / "VERSION").read_bytes(), (self.root / "VERSION").read_bytes())
         self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
+        self.assertIn(b'DEFAULT_HOSTING_CLOCK = "wasm"', (self.output / assets.BUILD_PROFILE).read_bytes())
+        self.assertEqual(self.web_profile.read_bytes(), b'export const DEFAULT_HOSTING_CLOCK = "javascript";\n')
+
+    def test_missing_build_profile_preserves_existing_bundle(self):
+        assets.prepare(self.wasm)
+        self.web_profile.unlink()
+        with self.assertRaisesRegex(RuntimeError, "Web 构建配置缺失"):
+            assets.prepare(self.wasm)
+        self.assertIn(b'DEFAULT_HOSTING_CLOCK = "wasm"', (self.output / assets.BUILD_PROFILE).read_bytes())
 
     def test_refuses_to_replace_unmarked_directory(self):
         self.output.mkdir()

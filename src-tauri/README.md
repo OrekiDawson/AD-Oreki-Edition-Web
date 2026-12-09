@@ -6,4 +6,6 @@
 
 根目录 `VERSION` 记录统一仓候选版本；当前沿用未发行的脚手架版本 `0.1.0`。`python scripts/check_mod_version.py` 会拒绝 Cargo 清单、锁文件及 Tauri 配置不一致的候选，资源准备也会先运行同一检查。`public/version.txt` 仍是冻结原版的更新提示版本，Android `versionCode` 和存档格式各自独立。
 
+客户端暂存资源默认加载 Rust/WASM 托管节拍，仍使用同一 Web 入口和游戏界面。普通 Web 源码继续默认使用 JavaScript；在浏览器打开暂存站点时可用 `?oreki-hosting-clock=javascript` 做对照。加载或运行失败时保留 JavaScript 回退，直至对应平台的行为等价验收完成。
+
 当前仅完成脚手架和资源准备检查，尚未验证客户端编译、启动、安装、Android 生命周期、旧存档迁移、签名或覆盖安装；不得将其作为正式发行包或覆盖安装现有应用。发布前必须按项目现行规则完成各平台实际验收。
