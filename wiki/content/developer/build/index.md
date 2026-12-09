@@ -16,6 +16,8 @@ aliases:
 
 Web 可由 GitHub Pages 提供静态文件。Tauri 候选把 Web 界面和共享核心编入平台产物，安装、启动、升级与存档分别验证。稳定版还要有[真实新档与游戏验收](/developer/current/project-status)的证据。Wiki 继续使用 Quartz 和独立的 Pages 部署。
 
+<span id="先判断你卡在哪一步"></span>
+
 ## 旧 APK 维护
 
 ### 输入与编译
@@ -35,6 +37,8 @@ Web 可由 GitHub Pages 提供静态文件。Tauri 候选把 Web 界面和共享
 ### CI、交付与回滚
 
 [CI/CD 与受保护门禁](/developer/build/ci-cd)解释工作流、Required Checks 和交付渠道各自负责什么；[发布状态](/developer/current/release-status)用于核对当前候选产物及其证据。发布之后的双端判断进入[当前资料导航](/developer/current/)，不要把旧运行记录当作现状。
+
+<span id="一条可复用的构建路线"></span>
 
 ### 旧版构建路线
 

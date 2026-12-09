@@ -12,9 +12,13 @@ tags:
 
 想读懂一次购买、复现一个存档故障，或者构建一个可安装的候选？先沿同一条游戏路径定位问题。Web 界面承载玩家输入，现有 JavaScript 执行尚未迁移的业务。候选构建通过 WASM 使用已迁移的 Rust 模块，原生候选通过 Tauri 2 复用游戏界面与资源。
 
+<span id="最小开发路径"></span>
+
 ## 第一次参与开发
 
 从[第一次参与开发](/developer/first-contribution)开始。用本地 HTTP 服务打开 Web 游戏，沿 `index.html`、`src/main.js` 和 `src/game.js` 找到初始化，再观察一次可确认的状态更新。先在浏览器复现，可以避开混入平台安装、签名和真实用户存档的问题。涉及后台、休眠或升级时，再到相应客户端验证。
+
+<span id="按主题进入"></span><span id="面向玩家的内容在哪里"></span><span id="两套代码在哪里"></span><span id="完成判据"></span><span id="附属资料与历史证据"></span>
 
 ## 按问题查找
 

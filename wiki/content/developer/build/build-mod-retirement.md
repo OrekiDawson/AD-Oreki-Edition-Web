@@ -15,7 +15,7 @@ aliases:
 
 旧链路通常有三个相互缠绕的阶段：先从官方 APK 拆出 DEX 和资源，再由 Python 对字节码或文本做替换，最后重新打包。这样的链路能很快验证一个想法，却把源码语义藏在变换脚本里：同一个类可能同时存在于官方 JAR、Smali 补丁和生成目录，输入顺序稍有变化，产物就可能改变。
 
-现行主线的入口是根级 `./gradlew :app:assembleRelease`。`app` 负责标准 Android 变体、Manifest、资源、Java/Kotlin 编译和 D8/R8；`build-logic/` 负责把仍需处理的冻结游戏输入整理成 AGP 能消费的形式。关键区别不是“脚本变少了”，而是每个输入都有了明确的归属：MOD 自有类进入源码集，仍未恢复的原版类留在受控的游戏输入中，最终 DEX 再由守卫检查。
+旧 Android 3.21.0 独立 APK 的 AGP 入口是根级 `./gradlew :app:assembleRelease`。`app` 负责标准 Android 变体、Manifest、资源、Java/Kotlin 编译和 D8/R8；`build-logic/` 负责把仍需处理的冻结游戏输入整理成 AGP 能消费的形式。关键区别不是“脚本变少了”，而是每个输入都有了明确的归属：MOD 自有类进入源码集，仍未恢复的原版类留在受控的游戏输入中，最终 DEX 再由守卫检查。
 
 这也解释了为什么不能把 `scripts/build_mod.py` 改名成 `build_mod_v2.py`。只要正式入口仍依赖“先改成品、再让 Gradle 打包”，语义边界就没有移动，审计和增量构建仍然会面对同一个问题。
 

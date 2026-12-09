@@ -10,6 +10,8 @@ aliases:
 
 现在有两条阅读路线。新开发从 Web 游戏入口、共享 Rust 模块和各平台宿主之间的边界读起。维护已发布的旧 Android APK 时，再沿 Kotlin、原版 DEX 和构建输入查找。
 
+<span id="双端共通机制"></span><span id="web"></span>
+
 ## 统一核心与 Web 界面
 
 [项目概览](/developer/project-overview)介绍各层的职责以及实际迁移进度。[Web 架构](/developer/architecture/web)从一帧游戏循环解释资源生产、界面和自动化之间的关系。浏览器独立运行，Tauri 2 候选将同一套界面和游戏资源打包给客户端。
@@ -22,6 +24,8 @@ aliases:
 | 如何选动作、恢复受管配置 | [智能自动购买器](/player/gameplay/automation) · [调度器状态机](/developer/architecture/scheduler-state-machine) |
 | 如何显示资源变化和结算离线收益 | [Web 界面响应](/developer/architecture/web-ui-reactivity) · [Web 离线进度](/developer/architecture/web-offline-simulation) |
 | 天神机制和教程如何落地 | [天神实现](/developer/architecture/celestial-implementation) · [教程内容管线](/developer/architecture/tutorial-content-pipeline) |
+
+<span id="android"></span><span id="延伸阅读"></span>
 
 ## 旧 Android 维护参考
 

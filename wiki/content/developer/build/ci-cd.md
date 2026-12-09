@@ -21,6 +21,8 @@ aliases:
 
 游戏长跑优先复用 GitHub Actions。编译成功后，真实新档还要经过正式购买、挑战和终局。报告应关联同一提交和配置，读取实际阶段与墙钟，并区分 Runner 等待、环境异常和游戏内停滞。完整流程见[真实新档长跑](/developer/current/project-status)。
 
+<span id="从-gradle-任务到发布产物"></span>
+
 ## 旧 Android 构建链
 
 Gradle 先把工程变成任务图，再执行任务。官方定义的三个阶段是初始化、配置和执行：`settings.gradle.kts` 决定参与构建的项目，构建脚本注册插件、变体和任务，最后才运行诸如 `:app:assembleDebug` 或 `:app:assembleRelease` 的任务图（[Gradle Build Lifecycle](https://docs.gradle.org/current/userguide/build_lifecycle.html)）。

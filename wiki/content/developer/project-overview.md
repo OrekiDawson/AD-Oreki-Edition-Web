@@ -12,6 +12,8 @@ aliases:
 
 浏览器和原生客户端可以展示同一场游戏，却有不同的退出、休眠和存储方式。共享核心解决的是前一部分：同样的资源、阶段和玩家设置，应该得到相同的购买资格、重置结果和存档数据。平台适配层负责回答后一部分：应用什么时候离开前台，存在哪里，以及用户怎样升级。
 
+<span id="android-适配边界"></span><span id="web-因果链"></span>
+
 ## 从入口跟到游戏规则
 
 | 层次 | 从哪里读 | 职责 |
@@ -25,11 +27,15 @@ aliases:
 
 迁移以完整模块为单位。先对照生产入口的结果、精度及存档表现，再一次切换调用入口并清理被替代的实现。浏览器游戏可以独立运行，正式网页由 GitHub Pages 提供静态文件。
 
+<span id="构建与产物"></span>
+
 ## 开发到哪一步
 
 - **已合并到 Web 主分支**：现有 JavaScript 游戏、自动化与存档路径继续工作。佩勒终局已恢复原版判据，并包含超大数值存档失败恢复。[Web PR #165](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/pull/165)
 - **候选已验证**：共享 WASM 托管节拍通过浏览器开局和输入序列对照。Android 双 ABI Debug APK 在 API 37 模拟器通过新装、冷启动和回到前台。另一个 Windows x64 候选通过同次生成的安装器启动真实窗口。[Android 候选验收](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/actions/runs/48291610795) · [Windows 候选验收](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/actions/runs/48310729813)
 - **开发及计划**：JavaScript 游戏业务逐模块迁往共享 Rust 核心。Web、Android 和 Windows 优先，后续再验证 Linux 与 macOS，预留 iOS 扩展。生产环境的 WASM 切换、正式 Android 覆盖升级和旧档迁移都需要各自验证。
+
+<span id="三个仓库"></span><span id="如何选择阅读路径"></span>
 
 ## 代码和资料在哪里
 
