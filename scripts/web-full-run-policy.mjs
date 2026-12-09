@@ -124,13 +124,21 @@ export function quarantineRuntimeGates(gates, errorCount) {
 export function checkpointExportError(checkpoint) {
   const save = checkpoint?.save;
   if (typeof save !== "string") {
-    return "GameStorage.exportModifiedSave 不可用或未返回文本";
+    return "GameSaveSerializer.serialize 不可用或未返回文本";
   }
   if (save.startsWith("ERROR:")) return save;
   if (save.length === 0) {
-    return "GameStorage.exportModifiedSave 返回空文本";
+    return "GameSaveSerializer.serialize 返回空文本";
   }
+  if (!save.startsWith("AntimatterDimensionsSavefileFormat")) return "证据不是统一游戏存档";
   return null;
+}
+
+export const CHECKPOINT_INTERVAL_SECONDS = 5 * 60;
+
+export function nextCheckpointSlot(elapsedSeconds, lastSlot) {
+  const slot = Math.floor(elapsedSeconds / CHECKPOINT_INTERVAL_SECONDS);
+  return Number.isFinite(slot) && slot > lastSlot ? slot : null;
 }
 
 export function recordCheckpointExport(summary, reason, checkpoint) {
