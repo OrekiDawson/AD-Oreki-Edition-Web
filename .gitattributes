@@ -13,6 +13,7 @@
 # 它会把这几个 `-text` 规则全部盖掉 —— R39 实测 `git check-attr -a docs/FACTS.md`
 # 当时返回的仍是 `text: auto`，等于硬链接保护一直没生效。
 * text=auto
+VERSION text eol=lf
 
 # 【R99 统一 LF】按扩展名的换行声明。必须排在 * text=auto 之后、
 # 下方 -text 硬链接保护之前：gitattributes 后规则覆盖前规则，

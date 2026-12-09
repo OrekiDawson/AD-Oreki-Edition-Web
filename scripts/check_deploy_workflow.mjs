@@ -81,7 +81,8 @@ try {
   git("commit", "-qm", "Before test", "--allow-empty");
   const before = git("rev-parse", "HEAD");
   writeFileSync(join(workspace, "index.html"), "<!doctype html>");
-  git("add", "index.html");
+  writeFileSync(join(workspace, "VERSION"), "1.2.3\n");
+  git("add", "index.html", "VERSION");
   git("commit", "-qm", "Tested content");
   const tested = git("rev-parse", "HEAD");
   const other = git("commit-tree", "HEAD^{tree}", "-p", before, "-m", "Unmerged candidate");
@@ -89,12 +90,25 @@ try {
 
   const gates = Object.fromEntries(["gameplayLegality", "pacing", "endgame", "postEndgame", "saveCompatibility"]
     .map(gate => [gate, { status: "PASS", evidence: "https://example.invalid/test" }]));
-  const writeReceipt = (sha, results = gates) => writeFileSync(join(workspace, ".github/web-release.json"),
-    JSON.stringify({ tested_sha: sha, mod_version: "1.2.3", gates: results }));
+  const writeReceipt = (sha, results = gates, version = "1.2.3") => writeFileSync(join(workspace, ".github/web-release.json"),
+    JSON.stringify({ tested_sha: sha, mod_version: version, gates: results }));
   writeReceipt(tested);
   const valid = checkReceipt();
   assert.equal(valid.status, 0, valid.stdout + valid.stderr);
   assert.equal(readFileSync(output, "utf8"), "version=1.2.3\nready=true\n");
+
+  writeReceipt(tested, gates, "1.2.4");
+  assert.notEqual(checkReceipt().status, 0);
+  assert.equal(existsSync(output), false);
+
+  writeFileSync(join(workspace, "VERSION"), "1.2.4\n");
+  git("commit", "-qam", "Change release version");
+  writeReceipt(tested, gates, "1.2.4");
+  const versionDrift = checkReceipt();
+  assert.notEqual(versionDrift.status, 0);
+  assert.match(versionDrift.stdout, /候选部署内容与五项验收所测版本不同/);
+  writeFileSync(join(workspace, "VERSION"), "1.2.3\n");
+  git("commit", "-qam", "Restore tested release version");
 
   writeReceipt(before);
   const changed = checkReceipt();
@@ -114,7 +128,7 @@ try {
 
   // 共享核心或其构建验证工作流变更后，旧游戏验收不能覆盖新 WASM。
   writeReceipt(tested);
-  for (const changedPath of ["crates/oreki-core/src/lib.rs", "scripts/prepare_tauri_assets.py",
+  for (const changedPath of ["crates/oreki-core/src/lib.rs", "scripts/prepare_tauri_assets.py", "scripts/check_mod_version.py",
     ".github/workflows/oreki-core-ci.yml"]) {
     const file = join(workspace, changedPath);
     mkdirSync(join(file, ".."), { recursive: true });

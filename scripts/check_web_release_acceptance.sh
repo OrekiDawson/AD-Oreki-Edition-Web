@@ -9,9 +9,10 @@ if [[ ! -e "$receipt" ]]; then
   exit 0
 fi
 
-if ! jq -e '
+version="$(git show HEAD:VERSION)"
+if ! jq -e --arg version "$version" '
   (.tested_sha | strings | test("^[a-f0-9]{40}$")) and
-  (.mod_version | strings | test("^[0-9A-Za-z][0-9A-Za-z.+_-]{0,63}$")) and
+  (.mod_version | strings | . == $version and test("^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-(alpha|beta|rc)\\.[1-9][0-9]*)?$")) and
   (.gates as $g | all(["gameplayLegality", "pacing", "endgame", "postEndgame", "saveCompatibility"][];
     $g[.].status == "PASS" and ($g[.].evidence | strings | test("^https://[^[:space:]]+$"))))
 ' "$receipt" >/dev/null; then
@@ -21,10 +22,10 @@ fi
 
 tested_sha="$(jq -r .tested_sha "$receipt")"
 git merge-base --is-ancestor "$tested_sha" HEAD
-if ! git diff --quiet "$tested_sha" HEAD -- index.html src modules public .nojekyll LICENSE MOD-LICENSE NOTICE.md \
-  crates/oreki-core scripts/prepare_tauri_assets.py .github/workflows/oreki-core-ci.yml; then
+if ! git diff --quiet "$tested_sha" HEAD -- index.html src modules public .nojekyll VERSION LICENSE MOD-LICENSE NOTICE.md \
+  crates/oreki-core scripts/check_mod_version.py scripts/prepare_tauri_assets.py .github/workflows/oreki-core-ci.yml; then
   echo '::error::BLOCKED：候选部署内容与五项验收所测版本不同'
   exit 1
 fi
-echo "version=$(jq -r .mod_version "$receipt")" >> "$GITHUB_OUTPUT"
+echo "version=$version" >> "$GITHUB_OUTPUT"
 echo 'ready=true' >> "$GITHUB_OUTPUT"

@@ -4,4 +4,6 @@
 
 安装 Tauri 2、Rust、平台构建工具及 Python 后，在仓库根目录执行 `cargo tauri dev` 可尝试开发运行，`cargo tauri build` 可尝试构建。资源准备脚本会替换带自身标记的 `.tauri-assets` 生成目录，不要在其中存放个人文件。
 
+根目录 `VERSION` 记录统一仓候选版本；当前沿用未发行的脚手架版本 `0.1.0`。`python scripts/check_mod_version.py` 会拒绝 Cargo 清单、锁文件及 Tauri 配置不一致的候选，资源准备也会先运行同一检查。`public/version.txt` 仍是冻结原版的更新提示版本，Android `versionCode` 和存档格式各自独立。
+
 当前仅完成脚手架和资源准备检查，尚未验证客户端编译、启动、安装、Android 生命周期、旧存档迁移、签名或覆盖安装；不得将其作为正式发行包或覆盖安装现有应用。发布前必须按项目现行规则完成各平台实际验收。

@@ -43,6 +43,7 @@ class PrepareTauriAssetsTest(unittest.TestCase):
         self.assertFalse((self.output / "private.txt").exists())
         self.assertEqual((self.output / "src" / "asset.txt").read_text(encoding="utf-8"), "src")
         self.assertEqual((self.output / "LICENSE").read_text(encoding="utf-8"), "LICENSE")
+        self.assertEqual((self.output / "VERSION").read_bytes(), (self.root / "VERSION").read_bytes())
         self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
 
     def test_refuses_to_replace_unmarked_directory(self):

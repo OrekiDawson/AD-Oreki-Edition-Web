@@ -4,6 +4,7 @@ on:
   pull_request:
     branches: [main]
     paths:
+      - 'VERSION'
       - 'crates/oreki-core/**'
       - 'src/**'
       - 'index.html'
@@ -13,6 +14,10 @@ on:
       - 'MOD-LICENSE'
       - 'NOTICE.md'
       - 'src-tauri/tauri.conf.json'
+      - 'src-tauri/Cargo.toml'
+      - 'src-tauri/Cargo.lock'
+      - 'scripts/check_mod_version.py'
+      - 'scripts/tests/test_mod_version.py'
       - 'scripts/prepare_tauri_assets.py'
       - 'scripts/tests/test_prepare_tauri_assets.py'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
@@ -26,6 +31,7 @@ on:
   push:
     branches: [main]
     paths:
+      - 'VERSION'
       - 'crates/oreki-core/**'
       - 'src/**'
       - 'index.html'
@@ -35,6 +41,10 @@ on:
       - 'MOD-LICENSE'
       - 'NOTICE.md'
       - 'src-tauri/tauri.conf.json'
+      - 'src-tauri/Cargo.toml'
+      - 'src-tauri/Cargo.lock'
+      - 'scripts/check_mod_version.py'
+      - 'scripts/tests/test_mod_version.py'
       - 'scripts/prepare_tauri_assets.py'
       - 'scripts/tests/test_prepare_tauri_assets.py'
       - 'scripts/test-hosting-clock-wasm-parity.mjs'
@@ -66,6 +76,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
+      - name: 核对统一版本与各平台构建清单
+        run: |
+          python3 scripts/check_mod_version.py
+          python3 -m unittest discover -s scripts/tests -p test_mod_version.py -v
       - name: 安装指定 Rust 工具链及 WASM 目标
         run: rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
       - name: 原生核心测试
@@ -100,8 +114,9 @@ jobs:
           cp crates/oreki-core/target/wasm32-unknown-unknown/release/oreki_core.wasm "$RUNNER_TEMP/oreki-core-artifact/oreki-core.wasm"
           digest="$(cd "$RUNNER_TEMP/oreki-core-artifact" && sha256sum oreki-core.wasm | cut -d ' ' -f 1)"
           [[ "$digest" =~ ^[0-9a-f]{64}$ ]]
-          jq -n --arg sha "$SOURCE_SHA" --arg digest "$digest" --argjson run "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" \
-            '{source_sha:$sha,wasm_sha256:$digest,run_id:$run,run_attempt:$attempt,rust_toolchain:"1.92.0",target:"wasm32-unknown-unknown"}' \
+          mod_version="$(python3 scripts/check_mod_version.py)"
+          jq -n --arg sha "$SOURCE_SHA" --arg digest "$digest" --arg version "$mod_version" --argjson run "$RUN_ID" --argjson attempt "$RUN_ATTEMPT" \
+            '{source_sha:$sha,wasm_sha256:$digest,mod_version:$version,run_id:$run,run_attempt:$attempt,rust_toolchain:"1.92.0",target:"wasm32-unknown-unknown"}' \
             > "$RUNNER_TEMP/oreki-core-artifact/manifest.json"
       - name: 保存已验证的共享核心产物
         uses: actions/upload-artifact@v7
