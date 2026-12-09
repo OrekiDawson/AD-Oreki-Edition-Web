@@ -663,14 +663,11 @@ export const OrekiCelestialAutomation = {
   },
 
   tick() {
-    const result = { poured: false, entered: [], vUnlocked: false, unlocks: 0, stage: 0, dilation: false, deep: null };
+    // 调度器用正数和 true 判断动作。鹿颈长的阶段只从 debugState 读取。
+    const result = { poured: false, entered: [], vUnlocked: false, unlocks: 0, dilation: false, deep: null };
     try {
       if (!player.auto.autobuyersOn) return result;
       if (Pelle.isDoomed) return result;
-      try {
-        result.stage = Effarig.currentStage;
-      } catch (e) { /* ignore */ }
-
       // 1) 先买现实升级（RU1~5 可重复 + RU6~25 一次性），幂等，留给 RU 的 RM 不能浇。
       try {
         OrekiRealityAutomation.buyRebuyableUpgrades();

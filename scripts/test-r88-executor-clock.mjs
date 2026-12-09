@@ -78,6 +78,7 @@ function createHarness(executorResult) {
 
   return {
     exec,
+    sandbox,
     advance(ms) { monoNow += ms; wallNow += ms; },
     executorCalls: () => executorCalls,
   };
@@ -148,6 +149,44 @@ check("4. executor no-op 不占拍，breakGate 同帧仍可运行", () => {
   const after = h.exec.debugState().beat;
   assert.equal(after.log.length, 1);
   assert.equal(after.log[0].task, "breakGate");
+});
+
+check("天神阶段读取不占节拍，真实解锁仍受间隔限制", () => {
+  const { exec, sandbox, advance } = createHarness(false);
+  exec.setIntervalSec(10);
+  Object.assign(sandbox, {
+    Pelle: { isDoomed: false },
+    Effarig: { currentStage: 1 },
+    OrekiRealityAutomation: { buyRebuyableUpgrades: () => 0, buyRealityUpgrades: () => 0 },
+    Teresa: { isUnlocked: false },
+    V: { canUnlockCelestial: false, unlockCelestial() { this.canUnlockCelestial = false; } },
+    OrekiDilationAutomation: { tick: () => null },
+    isInCelestialReality: () => false,
+  });
+  const celestialSource = readFileSync(join(__dirname, "..", "src", "core", "oreki-celestial-automation.js"), "utf-8")
+    .replace(/^import\s.*?;\s*$/gm, "")
+    .replace(/^export\s+/gm, "");
+  vm.runInContext(celestialSource, sandbox, { filename: "oreki-celestial-automation.js" });
+  const celestial = sandbox.OrekiCelestialAutomation;
+  const tasks = [
+    ["celestial", 10, () => celestial.tick()],
+    ["eternityReset", 20, () => true],
+  ];
+
+  const noUnlock = exec.runCycle(tasks);
+  assert.equal(celestial.debugState.effarigStage, 1);
+  assert.equal(noUnlock.eternityReset, true);
+  assert.equal(exec.debugState().beat.log.at(-1)?.task, "eternityReset");
+
+  sandbox.V.canUnlockCelestial = true;
+  advance(9999);
+  assert.equal(exec.runCycle(tasks).celestial, undefined);
+  assert.equal(sandbox.V.canUnlockCelestial, true);
+  advance(1);
+  const unlocked = exec.runCycle(tasks);
+  assert.equal(unlocked.celestial.vUnlocked, true);
+  assert.equal(unlocked.eternityReset, undefined);
+  assert.equal(exec.debugState().beat.log.at(-1)?.task, "celestial");
 });
 
 console.log(`\nR88 executor 时钟回归：PASS ${passed} / FAIL ${failures.length}`);
