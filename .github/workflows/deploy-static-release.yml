@@ -113,11 +113,17 @@ jobs:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - name: 确认主工程仍指向本次候选
+      - name: 核对生产域名已绑定、强制 HTTPS 且主干未变
         env:
+          GH_TOKEN: ${{ github.token }}
           SHA: ${{ needs.verify.outputs.sha }}
         run: |
           set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '{cname,build_type,https_enforced}' |
+            jq -e '.cname == "oreki.net" and .build_type == "workflow" and .https_enforced == true' >/dev/null || {
+              echo '::error::CD BLOCKED：发布仓须绑定 oreki.net、启用 Actions Pages 并强制 HTTPS'
+              exit 1
+            }
           [[ "$(curl --fail --silent --show-error https://api.github.com/repos/OrekiDawson/AD-Oreki-Edition/branches/main |
             jq -er .commit.sha)" == "$SHA" ]]
       - uses: actions/deploy-pages@v5

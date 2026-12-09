@@ -17,7 +17,7 @@
 - [入门与界面](https://wiki.oreki.net/player/getting-started/)
 - [玩法机制](https://wiki.oreki.net/player/gameplay/)
 - [开发者专区](https://wiki.oreki.net/developer/)
-- [归档 Android 历史发行](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/releases)
+- [Android 安装与历史版本](https://wiki.oreki.net/player/download-and-version/android)
 
 ## 上游与许可
 
