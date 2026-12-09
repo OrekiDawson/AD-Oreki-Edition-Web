@@ -19,6 +19,7 @@ on:
       - 'scripts/prepare_tauri_assets.py'
       - 'scripts/verify_android_candidate.py'
       - 'scripts/tests/test_android_candidate.py'
+      - 'scripts/test_android_candidate_emulator.sh'
   push:
     branches: [main]
     paths: *android_paths
@@ -36,6 +37,8 @@ jobs:
     name: Android 双 ABI Debug APK
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    outputs:
+      apk_artifact_id: ${{ steps.apk_artifact.outputs.artifact-id }}
     env:
       RUSTUP_TOOLCHAIN: '1.92.0'
       NDK_VERSION: '29.0.13846066'
@@ -82,8 +85,47 @@ jobs:
             --apksigner "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" \
             --output "$RUNNER_TEMP/oreki-android-debug"
       - uses: actions/upload-artifact@v7
+        id: apk_artifact
         with:
           name: android-debug-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/oreki-android-debug/
           if-no-files-found: error
+          retention-days: 7
+
+  android-emulator:
+    name: Android API 37 安装与活动恢复
+    needs: android-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.android-candidate.outputs.apk_artifact_id }}
+          path: ${{ runner.temp }}/oreki-android-debug
+      - name: 为临时 Runner 准备官方 API 37 模拟器
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          sdkmanager "emulator" "platform-tools" "system-images;android-37.0;google_apis;x86_64"
+      - name: 安装并验证精确的候选 APK
+        shell: bash
+        run: |
+          bash scripts/test_android_candidate_emulator.sh \
+            "$RUNNER_TEMP/oreki-android-debug" "$RUNNER_TEMP/oreki-android-device-evidence"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-device-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oreki-android-device-evidence/
+          if-no-files-found: warn
           retention-days: 7
