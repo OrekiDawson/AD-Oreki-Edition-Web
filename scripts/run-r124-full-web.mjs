@@ -467,7 +467,9 @@ async function persistCheckpoint(reason) {
       reason, sourceSha: summary.source.sha, wallSeconds: wallSeconds(), last: checkpoint.last,
       exportedSave: !exportError, save: exportError ? null : path.basename(savePath), sha256, exportError,
     };
-    fs.writeFileSync(jsonPath, `${JSON.stringify(metadata, null, 2)}\n`, { flag: "wx" });
+    const temporaryMetadataPath = `${jsonPath}.tmp`;
+    fs.writeFileSync(temporaryMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, { flag: "wx" });
+    fs.renameSync(temporaryMetadataPath, jsonPath);
     summary.checkpoints.push({
       ...metadata,
       json: jsonPath,

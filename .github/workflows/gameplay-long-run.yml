@@ -7,9 +7,6 @@ run-name: Web 真实新档 ${{ inputs.backend || 'default' }} ${{ github.sha }}
       - codex/reality-pacing-candidate
       - 'codex/gameplay-long-run/**'
     paths:
-      - '.github/workflows/gameplay-long-run.yml'
-      - 'scripts/run-r124-full-web.mjs'
-      - 'scripts/web-full-run-policy.mjs'
       - 'crates/oreki-core/**'
       - 'src/**'
       - 'javascripts/**'
@@ -79,6 +76,7 @@ jobs:
         run: |
           npm ci --ignore-scripts --no-audit --no-fund
           npx --no-install playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/web-observer" --ignore-scripts --no-audit --no-fund @actions/artifact@6.3.1
       - name: 构建同一源码的 WASM 托管节拍
         if: steps.candidate.outputs.run == 'true' && env.RUN_BACKEND == 'wasm'
         shell: bash
@@ -92,21 +90,13 @@ jobs:
           install -m 644 crates/oreki-core/target/wasm32-unknown-unknown/release/oreki_core.wasm public/oreki-core.wasm
       - name: 按真实墙钟执行新档长跑
         if: steps.candidate.outputs.run == 'true'
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]]
-          out="$RUNNER_TEMP/web-gameplay"
-          mkdir -p "$out"
-          result=0
-          timeout --kill-after=30s 190m node scripts/run-r124-full-web.mjs \
-            --out "$out" --max-min 180 --sample-ms 10000 --shot-ms 300000 \
-            --confirm-sec 120 --hosting-backend "$RUN_BACKEND" || result=$?
-          printf '运行器退出码：%s\n' "$result" | tee "$out/runner-exit.txt"
-          case "$result" in
-            124|137) echo '::error::运行器超时或未响应，详见诊断；游戏结果未由此判定' ;;
-          esac
-          exit "$result"
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { pathToFileURL } = require('node:url');
+            const { resolve } = require('node:path');
+            const { run } = await import(pathToFileURL(resolve('scripts/web-long-run-observer.mjs')).href);
+            await run(core);
       - name: 归档运行日志、截图及新档检查点
         if: always() && steps.candidate.outputs.run == 'true'
         uses: actions/upload-artifact@v7
