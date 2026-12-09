@@ -21,7 +21,7 @@ on:
       - 'scripts/tests/test_android_candidate.py'
       - 'scripts/test_android_candidate_emulator.sh'
   push:
-    branches: [main]
+    branches: [main, codex/native-lifecycle-resume]
     paths: *android_paths
   workflow_dispatch:
 
