@@ -145,7 +145,9 @@ function wallSeconds(monotonic = performance.now()) {
 }
 
 function writeSummary() {
-  fs.writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
+  const next = `${summaryPath}.tmp`;
+  fs.writeFileSync(next, `${JSON.stringify(summary, null, 2)}\n`);
+  fs.renameSync(next, summaryPath);
 }
 
 function initPageProbe() {
@@ -507,6 +509,17 @@ async function collect() {
   }
   sample.secondsWithoutObservedProgress = Math.round(sample.wallSeconds - lastProgressAt);
   sample.pacingWindow = [30, 75, 130, 165, 180].findIndex(minutes => sample.wallSeconds < minutes * 60) + 1 || null;
+  summary.progress = {
+    wallSeconds: sample.wallSeconds,
+    pacingWindow: sample.pacingWindow,
+    secondsWithoutObservedProgress: sample.secondsWithoutObservedProgress,
+    scheduler: state?.executor && {
+      enabled: state.executor.enabled,
+      backend: state.executor.backend,
+      intervalSec: state.executor.intervalSec,
+      actionCount: state.executor.actionCount,
+    },
+  };
   fs.appendFileSync(samplesPath, `${JSON.stringify(sample)}\n`);
   summary.samples += 1;
   summary.events = current.events;

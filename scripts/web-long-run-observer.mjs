@@ -1,10 +1,10 @@
 import { execFileSync, spawn } from "node:child_process";
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
-export async function run(core) {
+export async function run({ core, github, context }) {
   const { GITHUB_SHA, GITHUB_RUN_ATTEMPT, RUNNER_TEMP, RUN_BACKEND } = process.env;
   if (execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim() !== GITHUB_SHA) {
     throw new Error("检出的源码与 Actions SHA 不一致");
@@ -17,6 +17,13 @@ export async function run(core) {
   await mkdir(out);
   const checkpointDir = path.join(out, "存档快照");
   const uploaded = new Set();
+  const issue = { ...context.repo, issue_number: 158 };
+  const marker = `<!-- web-gameplay-run:${context.runId} -->`;
+  let commentId;
+  let nextCommentAt = 0;
+  let lastMilestoneCount = 0;
+  let reportingAvailable = true;
+  let checkpointUploadAvailable = true;
 
   const child = spawn("timeout", [
     "--kill-after=30s", "190m", "node", "scripts/run-r124-full-web.mjs",
@@ -28,6 +35,46 @@ export async function run(core) {
     child.once("error", error => resolve({ error: error.message, code: 1 }));
     child.once("close", (code, signal) => resolve({ code, signal }));
   }).finally(() => finished.abort());
+
+  async function updateIssue(finalOutcome) {
+    if (!reportingAvailable) return;
+    try {
+      const raw = await readFile(path.join(out, "summary.json"), "utf8").catch(error => {
+        if (error.code !== "ENOENT") throw error;
+        return null;
+      });
+      const summary = raw ? JSON.parse(raw) : null;
+      const milestones = summary?.events ?? [];
+      if (!finalOutcome && Date.now() < nextCommentAt && milestones.length === lastMilestoneCount) return;
+      if (commentId === undefined) {
+        const matches = await github.paginate(github.rest.issues.listComments, { ...issue, per_page: 100 });
+        commentId = matches.find(item => item.user?.login === "github-actions[bot]"
+          && item.body?.startsWith(marker))?.id ?? null;
+      }
+      const status = {
+        sha: GITHUB_SHA,
+        backend: RUN_BACKEND,
+        attempt: GITHUB_RUN_ATTEMPT,
+        status: finalOutcome ? summary?.result ?? "NOT RUN" : "RUNNING",
+        progress: summary?.progress ?? null,
+        milestones,
+        reason: finalOutcome ? summary?.resultReason ?? finalOutcome.error ?? null : null,
+        exit: finalOutcome,
+      };
+      const url = `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${context.runId}`;
+      const body = `${marker}\n[Web 真实新档长跑](${url})\n\n\`\`\`json\n${JSON.stringify(status, null, 2)}\n\`\`\``;
+      if (commentId === null) {
+        commentId = (await github.rest.issues.createComment({ ...issue, body })).data.id;
+      } else {
+        await github.rest.issues.updateComment({ ...context.repo, comment_id: commentId, body });
+      }
+      lastMilestoneCount = milestones.length;
+      nextCommentAt = Date.now() + 60_000;
+    } catch (error) {
+      reportingAvailable = false;
+      core.warning(`运行 Issue 暂无法更新，进度仍记录在 Actions：${error.message}`);
+    }
+  }
 
   // 元数据由运行器在序列化完成后原子发布。诊断归档失败不改变游戏结论。
   async function uploadCheckpoints() {
@@ -54,15 +101,15 @@ export async function run(core) {
       if (error.name !== "AbortError") throw error;
     });
     if (finished.signal.aborted) break;
-    try {
-      await uploadCheckpoints();
-    } catch (error) {
+    const upload = checkpointUploadAvailable ? uploadCheckpoints().catch(error => {
+      checkpointUploadAvailable = false;
       core.warning(`运行中检查点上传失败，将保留末尾归档：${error.message}`);
-      break;
-    }
+    }) : Promise.resolve();
+    await Promise.all([upload, updateIssue()]);
   }
   const outcome = await result;
   await writeFile(path.join(out, "runner-exit.json"), JSON.stringify(outcome, null, 2) + "\n");
+  await updateIssue(outcome);
   if (outcome.code === 124 || outcome.code === 137 || outcome.signal) {
     core.setFailed("运行器超时或被中断，游戏结果未由此判定");
   } else if (outcome.code !== 0) {

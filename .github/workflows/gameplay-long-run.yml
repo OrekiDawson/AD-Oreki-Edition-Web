@@ -36,9 +36,16 @@ concurrency:
 
 jobs:
   gameplay:
-    if: github.repository == 'OrekiDawson/AD-Oreki-Edition-Web'
+    if: >-
+      github.repository == 'OrekiDawson/AD-Oreki-Edition-Web' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/reality-pacing-candidate' ||
+       startsWith(github.ref, 'refs/heads/codex/gameplay-long-run/'))
     runs-on: ubuntu-latest
     timeout-minutes: 210
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     env:
       RUN_BACKEND: ${{ inputs.backend || 'default' }}
       EXPECTED_SHA: ${{ inputs.source_sha || github.sha }}
@@ -96,7 +103,7 @@ jobs:
             const { pathToFileURL } = require('node:url');
             const { resolve } = require('node:path');
             const { run } = await import(pathToFileURL(resolve('scripts/web-long-run-observer.mjs')).href);
-            await run(core);
+            await run({ core, github, context });
       - name: 归档运行日志、截图及新档检查点
         if: always() && steps.candidate.outputs.run == 'true'
         uses: actions/upload-artifact@v7
