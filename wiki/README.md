@@ -16,16 +16,18 @@
 
 这里不写“某天改了哪个文件”的流水账，而是解释真正值得带走的知识：
 
-- [项目架构](https://wiki.oreki.net/developer/architecture/)：Android 与 Web 从哪里启动，模块怎样协作。
-- [构建与交付](https://wiki.oreki.net/developer/build/)：源码如何变成 APK，签名、优化和构建工具各自解决什么问题。
-- [逆向与源码恢复](https://wiki.oreki.net/developer/reverse-engineering/)：DEX、寄存器、混淆和 Kotlin 接管之间的关系。
+- [项目架构](https://wiki.oreki.net/developer/architecture/)解释 Web 界面、共享 Rust 核心、浏览器 WASM 和 Tauri 2 的职责，以及哪些模块仍在迁移。
+- [构建与交付](https://wiki.oreki.net/developer/build/)说明静态站点、客户端候选、SemVer 和签名如何对应。
+- [旧 Android 维护参考](https://wiki.oreki.net/developer/architecture/android)保留 Kotlin 接管层、DEX、Smali 与 APK 构建的背景和排障方法。
 - [排障与参考](https://wiki.oreki.net/developer/troubleshooting/)：从现象追到调用链、数据边界和可复现的修复路径。
 
 如果你是第一次参与开发，可从[开发者专区首页](https://wiki.oreki.net/developer/)选择一条具体的最小路径。
 
 ## 为什么值得翻阅
 
-反物质维度最迷人的地方，往往藏在“数字已经大到不讲道理”之后：浮点数会先投降，重置却把进度变成新的燃料；Android 和 Web 看起来在玩同一款游戏，内部却要用不同的语言和运行时维持相同的规则。Wiki 希望把这些机制讲清楚，也把其中的数学、工程取舍和设计巧思讲得有趣。
+有些进度要靠重置才能保住，普通浮点数也装不下后期的资源。Wiki 会解释这些规则怎样影响下一步选择，也会介绍开发中的共享核心如何在不同平台维持同一条游戏规则。
+
+站点使用 Markdown 和 Quartz，在 GitHub Pages 上独立部署到 `wiki.oreki.net`。阅读界面逐步采用 Material Design 3（MD3）的语义色和组件，保留深浅主题、紧凑排版和手机导航。
 
 ## 参与贡献
 
@@ -40,7 +42,7 @@
 
 ## 来源与许可
 
-Wiki 的站点源码和文章位于本仓库：[OrekiDawson/AD-Oreki-Wiki](https://github.com/OrekiDawson/AD-Oreki-Wiki)。Android 与 Web 实现分别见 [Android 仓库](https://github.com/OrekiDawson/AD-Oreki-Edition-Android) 和 [Web 仓库](https://github.com/OrekiDawson/AD-Oreki-Edition-Web)。
+Wiki 的站点源码和文章位于 [AD-Oreki-Wiki](https://github.com/OrekiDawson/AD-Oreki-Wiki)。[Web 仓库](https://github.com/OrekiDawson/AD-Oreki-Edition-Web)是统一项目的迁移基础，[Android 仓库](https://github.com/OrekiDawson/AD-Oreki-Edition-Android)仍提供旧版源码与已发布的 APK。
 
 本站有权授权的原创百科文字采用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。原版 Wiki 译文、代码、图片和游戏素材仍受各自版权、许可证与署名要求约束；转载时请保留文章来源、作者与修改说明。
 

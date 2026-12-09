@@ -9,6 +9,8 @@ aliases:
   - "/architecture/parity"
 ---
 
+本文保留旧 Android APK 和早期 Web 的对照方法。统一候选复用 Web 界面和游戏核心，应另在浏览器与实际 Tauri 宿主对照时钟、存档及阶段结果。当前职责分布见[项目概览](/developer/project-overview)。
+
 Android 和 Web 不可能共享同一套对象：Web 在浏览器里维护 JavaScript 的 `player`，Android 则把官方 APK 的运行时接到 Kotlin 适配层。双端一致性因此不是“两个仓库的类名一样”，而是同一份玩家意图经过不同的游戏循环后，仍然得到同一类可观察结果。
 
 可以把它写成一个更实际的契约：

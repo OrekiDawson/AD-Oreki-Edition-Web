@@ -20,6 +20,8 @@ aliases:
 
 ## 提交问题时写清楚版本
 
+统一版本体系采用 SemVer，计划由同一个版本源生成各平台的版本标识。候选版可以带 `alpha`、`beta` 或 `rc` 后缀。已发布的旧 Android 安装包保留原有版本记录，升级仍以正式包名、签名谱系和 Android 的 `versionCode` 为准。版本号不会自动保证覆盖安装或存档互读。实施与验证边界见[构建与交付](/developer/build/)。
+
 至少记录平台、Android Release 标签或 Web 页面版本信息、存档是新建还是导入，以及能稳定复现的操作顺序。不要用“昨天下载的”代替版本号，也不要把另一个平台的表现当作当前平台证据。
 
 继续阅读：[玩家常见问题](/player/faq/) · [原版与 MOD 的区别](/player/gameplay/original-vs-mod) · [存档安全](/player/gameplay/saves)

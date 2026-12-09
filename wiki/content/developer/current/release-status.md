@@ -13,6 +13,8 @@ aliases:
 
 Android 的交付过程由此分成了几个彼此不能替代的环节。
 
+统一客户端候选以仓库根目录的 `VERSION` 对照 Cargo 和 Tauri 配置。MOD 的 SemVer、Android `versionCode`、原版基线和存档版本各有用途。下文的版本值和 APK 哈希属于旧 Android 发行记录，统一候选的版本规则见[构建与交付](/developer/build/)。
+
 ## 版本号不是身份的全部
 
 Android 用包名和签名识别应用，并根据版本码等条件判断升级关系。MOD 还需要区分自己的版本与原版游戏基线。
@@ -45,13 +47,13 @@ Android 用包名和签名识别应用，并根据版本码等条件判断升级
 1. **构建出来的是什么？** 将源码 Commit、构建输入、工具链与 APK 的 SHA-256 绑定起来。输入没有变化时，重复构建不应制造更多难以区分的候选。
 2. **它能在设备上工作吗？** 安装、覆盖升级、冷启动及前台 Activity 的正常运行，证明产物可以在相应设备环境工作。
 3. **游戏真的能玩下去吗？** 需要观察阶段门禁、自动购买器、存档导入、GUI、真实挑战和终局；进入游戏主界面并不等于完成游戏。
-4. **玩家得到的还是同一份吗？** GitHub Releases、OneDrive、Google Drive 和本地 SSH/SFTP 应交付同一 APK，并核对大小和 SHA-256，而非各自重新打包。
+4. **玩家得到的还是同一份吗？** GitHub Releases、OneDrive、Google Drive、小米云盘和本地 SSH/SFTP 使用同一 APK、SHA-256 和适用的 `.idsig` 签名文件。
 
 想象一个特别令人头疼的故障：测试人员说存档可以读取，玩家下载后却回到了新档。如果两份 APK 的哈希不同，甚至还不必讨论存档解析算法，首先得弄清到底测试了哪个文件。这也是为什么发布链要从第一步就记住产物身份。
 
-## 现在可以下载哪些版本？
+## 旧版发行记录
 
-以下信息核对于 2026 年 11 月 29 日。GitHub 的 Latest 仍是正式版；预发布用于提前测试。
+表中保留 2026 年 11 月 29 日核对的正式版与预发布记录。最新可下载版本见 [Android Releases](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/releases)。
 
 | 项目 | [正式 Release](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/releases/tag/android-update-3.21.0-a12b5cd6) | [MOD 1.0.3 预发布](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/releases/tag/android-prerelease-3.21.0-32e5553f) |
 | --- | --- | --- |

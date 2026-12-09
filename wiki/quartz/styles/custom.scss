@@ -5,7 +5,7 @@
   --headerFont: system-ui, sans-serif;
   --bodyFont: system-ui, sans-serif;
   --codeFont: ui-monospace, monospace;
-  // MD3 语义 token 复用 Quartz 的主题变量，跟随已有深浅色切换。
+  // MD3 语义变量随 Quartz 的深浅主题切换。
   --md-sys-color-surface: var(--light);
   --md-sys-color-surface-container: color-mix(in srgb, var(--lightgray) 20%, var(--light));
   --md-sys-color-on-surface: var(--dark);
@@ -164,9 +164,9 @@ body[data-slug="index"] {
     min-height: 13rem;
     flex-direction: column;
     padding: 1.4rem;
-    border: 1px solid var(--lightgray);
-    border-radius: 1.1rem;
-    background: color-mix(in srgb, var(--light) 92%, var(--secondary));
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-radius: var(--md-sys-shape-corner-medium);
+    background: var(--md-sys-color-surface-container);
     box-shadow: 0 0.6rem 1.6rem color-mix(in srgb, var(--dark) 7%, transparent);
     text-decoration: none;
     transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
@@ -176,10 +176,9 @@ body[data-slug="index"] {
     border-color: var(--secondary);
     box-shadow: 0 1rem 2rem color-mix(in srgb, var(--secondary) 16%, transparent);
   }
-  .home-card-index { color: var(--tertiary); font-family: var(--bodyFont); font-size: 0.8rem; }
-  .home-card-title { margin-top: 1.8rem; color: var(--dark); font-size: 1.55rem; font-weight: 750; }
-  .home-card-copy { margin-top: 0.6rem; color: var(--darkgray); line-height: 1.65; }
-  .home-card-link { margin-top: auto; padding-top: 1rem; color: var(--secondary); font-weight: 700; }
+  .home-card-title { color: var(--md-sys-color-on-surface); font-size: 1.55rem; font-weight: 750; }
+  .home-card-copy { margin-top: 0.6rem; color: var(--md-sys-color-on-surface-variant); line-height: 1.65; }
+  .home-card-link { margin-top: auto; padding-top: 1rem; color: var(--md-sys-color-primary); font-weight: 700; }
   .home-section { margin: clamp(2.5rem, 6vw, 4.5rem) 0; }
   .home-section-heading { margin-bottom: 1.2rem; }
   .home-section-heading .home-kicker { margin-bottom: 0.35rem; }
@@ -196,7 +195,7 @@ body[data-slug="index"] {
     text-decoration: none;
   }
   .home-feature:hover, .home-feature:focus-visible, .home-tech-grid a:hover, .home-tech-grid a:focus-visible {
-    background: color-mix(in srgb, var(--secondary) 10%, var(--light));
+    background: color-mix(in srgb, var(--md-sys-color-primary) 10%, var(--md-sys-color-surface));
   }
   .home-feature strong, .home-tech-grid b { color: var(--dark); font-size: 1.1rem; }
   .home-feature span, .home-tech-grid span { color: var(--darkgray); line-height: 1.6; }
@@ -217,7 +216,6 @@ body[data-slug="index"] {
     .home-mark { width: 4.5rem; margin-left: 1rem; }
     .home-choices { grid-template-columns: 1fr; gap: 0.8rem; margin-bottom: 1.8rem; }
     .home-card { min-height: 10rem; }
-    .home-card-title { margin-top: 1.1rem; }
     .home-section { margin: 2.5rem 0; }
     .home-feature-grid, .home-fact-list, .home-tech-grid { grid-template-columns: 1fr; }
     .home-journey { grid-template-columns: repeat(2, minmax(0, 1fr)); }

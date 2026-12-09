@@ -1,5 +1,5 @@
 ---
-title: "Android 架构"
+title: "旧 Android 架构"
 description: "从 App/Activity 宿主到 GameApi 和 Kotlin 自动化，理解 MOD Android 端的真实边界"
 tags:
   - 开发者
@@ -9,7 +9,7 @@ aliases:
   - "/architecture/android"
 ---
 
-本 MOD 的 Android 端不是一款重新实现的《反物质维度》。APK 里有一个负责生命周期、界面和原版游戏循环的宿主，也有一层 Kotlin 业务代码负责读取状态、安排动作和显示 MOD 状态。两者之间的边界决定了这个项目最重要的工程习惯：Kotlin 可以决定“现在是否值得尝试”，但不能凭空制造一次大坍缩、改写原版存档，或把一次失败的调用算成成功。
+本文供维护已发布的旧 Android APK 时使用。旧包由负责生命周期、界面和原版游戏循环的宿主，以及读取状态、安排动作的 Kotlin 层组成。新客户端候选采用 Tauri 2，复用 Web 界面及共享游戏逻辑。新业务的入口和迁移范围见[项目概览](/developer/project-overview)。
 
 本文基于 Android 仓库固定 Commit [`9d8fc46`](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/tree/9d8fc46ce99279720b5b3068027bb76bceb35756)。源码中的 Kotlin 入口、构建输入和规则文件可直接定位；App/Activity 等宿主组件则以构建阶段的 Manifest 与输入 DEX 为准，不把历史反编译目录冒充当前源码。
 
@@ -89,7 +89,7 @@ noteActed / noteNoop / noteFail
 
 ## 修改代码时的边界清单
 
-**新增玩法策略**：写在 Kotlin 业务层，先通过 GameApi 获得状态，再让调度器安排动作；不要把混淆字段访问复制到每个策略文件。
+**维护旧包的玩法兼容**：通过 GameApi 核实读取的状态和实际结算入口，避免把混淆字段分散到各个调用点。新的游戏策略进入统一核心的迁移路线。
 
 **修改宿主访问**：先确认当前 DEX 基线、成员签名和构建期别名，再改 GameApi；同时检查 R8 keep 规则，避免名称在运行时丢失。
 

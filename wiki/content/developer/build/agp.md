@@ -10,6 +10,8 @@ aliases:
   - "/build/agp"
 ---
 
+这里讲的是旧 Android 工程怎样构建 APK。若要构建新的 Tauri 候选，请从[构建与交付](/developer/build/)定位版本、资源和平台工作流。
+
 Android 的构建不是“把 Kotlin 编译一下”。对本 MOD 来说，APK 是一条装配线的终点：Gradle 先决定项目和插件，AGP 再为某个变体合并源码、资源、Manifest 与原生库，最后才进入打包和签名。任何一层输入不完整，得到的都可能只是一个能安装、却不是完整游戏的壳。
 
 本文以 Android 仓库固定基线 [`9d8fc46`](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/tree/9d8fc46ce99279720b5b3068027bb76bceb35756) 为例。若你正在研究其他 Commit，先替换文中的链接和事实，不要把历史目录结构当成当前工程入口。

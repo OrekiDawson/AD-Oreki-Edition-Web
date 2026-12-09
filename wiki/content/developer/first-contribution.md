@@ -1,18 +1,36 @@
 ---
-title: "第一次参与 Android 开发"
-description: "从根级 AGP 工程完成一次可解释的源码阅读、构建检查与最小改动"
+title: "第一次参与开发"
+description: "从 Web 游戏入口跟踪一次合法动作，完成可验证的小改动"
 tags:
   - 开发入门
-  - Android
-  - AGP
+  - Web
   - Git
 ---
 
-第一次参与这个项目，不必从反编译整套官方 DEX 开始。更稳妥的练习是：拿到 Android 仓库，认出真正的构建入口，沿着一条 Kotlin 调用链读到原版适配层，再做一个有事实依据的小改动。这样你学到的是项目如何工作，而不是只记住几个目录名。
+一处易核对的小改动，足以走通源码、界面与验证的完整流程。从浏览器里的一次合法购买开始，再沿调用链看它用了哪些条件。
 
-本文以 Android `main` 的  [`9d8fc46`](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/tree/9d8fc46ce99279720b5b3068027bb76bceb35756)  为源码基线。命令适合在仓库根目录执行；构建是否能继续取决于本机 Android SDK、JDK 17、Gradle 输入和权限，本文作者没有把读码结果冒充设备运行结果。
+## 从 Web 游戏开始
 
-## 先认出真正的工程入口
+先在独立目录取出 [Web 仓库](https://github.com/OrekiDawson/AD-Oreki-Edition-Web)，用 Node 从仓库根目录启动本地静态服务。默认地址为 http://127.0.0.1:8080/。用独立浏览器配置打开，避免把本地测试和线上存档混在一起。
+
+```sh
+git clone https://github.com/OrekiDawson/AD-Oreki-Edition-Web.git
+cd AD-Oreki-Edition-Web
+git rev-parse HEAD
+node serve.mjs 8080
+```
+
+从 `index.html` 跟到 `src/main.js`，再看 `src/game.js` 中的初始化和主循环。买一次维度，观察真实扣费与界面更新。随后查看 `OrekiSmartExecutor` 怎样安排合法动作。如果调度器只获得一次尝试机会而资源不足，界面和存档应该保持原有结果。
+
+第一次修改可以选一个可核实的界面标签或说明。提交前核对 `git diff --check`，在同一浏览器入口复查文字、行为与错误日志。若要修改已经接入共享核心的节拍，再使用候选分支的 Rust 单元测试、WASM 对照和真实浏览器验证。客户端安装、后台恢复和签名分别在相应平台取证。
+
+## 旧版 Android 入门参考
+
+以下步骤保留旧 Kotlin/AGP 实现的源码定位和构建边界，适用于维护旧 APK。旧分支上的 Gradle 命令应以所选基线和授权输入重新核对。
+
+本节以 Android 提交 [`9d8fc46`](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/tree/9d8fc46ce99279720b5b3068027bb76bceb35756) 为源码基线。命令在旧仓库根目录执行，完整构建需要该版本适用的 Android SDK、JDK 17 和获准使用的 Gradle 输入。
+
+### 先认出真正的工程入口
 
 克隆仓库后，先不要急着找某个“主类”：
 
@@ -35,7 +53,7 @@ python --version
 
 Windows PowerShell 使用 `./gradlew.bat --version`。项目的 Kotlin/Java 编译目标是 Java 17；`compileSdk`、`targetSdk`、`minSdk` 和 ABI 以当前 `app/build.gradle.kts` 为准，不要照抄旧文章里的数字。
 
-## 调用链示例
+### 调用链示例
 
 从 `OrekiStageAuto.kt`（源码定位：OrekiDawson/AD-Oreki-Edition-Android@9d8fc46ce99279720b5b3068027bb76bceb35756/app/src/main/kotlin/kajfosz/antimatterdimensions/oreki/OrekiStageAuto.kt） 的自动购买 tick 开始，关注三个问题：谁决定现在能不能动作，谁调用原版对象，谁把结果告诉下一次 tick。
 
@@ -51,7 +69,7 @@ OrekiStageAuto 的 tick → Scheduler 闸门 → GameApi 原版调用 → noteAc
 
 如果你只能说“我改了一个 Kotlin 文件”，还没有真正理解改动会影响什么。
 
-## 做一个安全的最小改动
+### 做一个安全的最小改动
 
 第一次改动建议选择有明确来源的开发者文档或诊断日志说明，而不是直接改资源、重置逻辑、签名配置或存档格式。建立分支并在提交前核对：
 
@@ -75,7 +93,7 @@ git diff --check
 
 提交信息和 PR 描述要回答三个实际问题：改了什么行为或说明，用哪个源码版本核对，执行了哪些验证。只做静态读码就写静态读码；没有安装、启动、AVD 或完整通关，就不要使用这些词替代证据。
 
-## 出现故障时先分层
+### 出现故障时先分层
 
 - **Gradle 找不到任务或模块**：先看根 `settings.gradle.kts` 与 `build-logic`，不要从旧 `agp/` 路径猜命令。
 - **Kotlin 编译找不到官方游戏类**：检查你是否绕过了 `GameApi`，或误以为 DEX 会自动成为 `kotlinc` 的类型输入。

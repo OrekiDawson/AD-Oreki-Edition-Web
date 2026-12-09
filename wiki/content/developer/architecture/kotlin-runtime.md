@@ -10,6 +10,8 @@ aliases:
   - "/architecture/kotlin-runtime"
 ---
 
+本文用于维护旧 Android APK，保留其中的 ABI 与反射经验。新客户端的入口见[项目概览](/developer/project-overview)。
+
 把 Kotlin 加进普通 Android 项目，通常只是增加一个源码目录；把 Kotlin 加进已经编译、混淆、只能在运行时加载的游戏，则是在设计一条 ABI 边界。编译器看不见宿主的 `Player`、`BigDouble` 或自动购买器类型，但业务代码仍要读取它们、调用它们，并在版本变化时知道自己究竟调用了谁。
 
 本文基于 Android 固定 Commit [`9d8fc46`](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/tree/9d8fc46ce99279720b5b3068027bb76bceb35756)，重点阅读 `GameApi.kt`（源码定位：OrekiDawson/AD-Oreki-Edition-Android@9d8fc46ce99279720b5b3068027bb76bceb35756/app/src/main/kotlin/kajfosz/antimatterdimensions/oreki/GameApi.kt）、`OrekiSpeed.kt`、`OrekiAutomationScheduler.kt`、`app/build.gradle.kts`（源码定位：OrekiDawson/AD-Oreki-Edition-Android@9d8fc46ce99279720b5b3068027bb76bceb35756/app/build.gradle.kts）以及 `app/proguard-rules.pro`（源码定位：OrekiDawson/AD-Oreki-Edition-Android@9d8fc46ce99279720b5b3068027bb76bceb35756/app/proguard-rules.pro）。

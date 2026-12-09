@@ -67,9 +67,9 @@
     "developer/evidence": "运行证据",
     "developer/ai-summaries": "AI 摘要",
     "developer/editorial-guidelines": "编辑指南",
-    "developer/architecture/android": "Android 架构",
+    "developer/architecture/android": "旧 Android 架构",
     "developer/architecture/web": "Web 架构",
-    "developer/architecture/parity": "双端一致性",
+    "developer/architecture/parity": "行为一致性",
     "developer/architecture/celestial-implementation": "天神实现",
     "developer/architecture/numeric-model": "超大数值",
     "developer/architecture/kotlin-runtime": "Kotlin 运行时",
@@ -80,7 +80,7 @@
     "developer/build/ci-cd": "CI/CD",
     "developer/troubleshooting/coroutine-abi": "协程 ABI",
     "developer/troubleshooting/save-compatibility": "存档兼容",
-    "developer/current/project-status": "双端状态",
+    "developer/current/project-status": "真实新档长跑",
     "developer/current/release-status": "发布资格",
     "developer/references/source-index": "来源索引",
     "developer/architecture/directory-migration": "Android 目录迁移",
@@ -192,12 +192,12 @@
       "developer/architecture/effect-model",
       "developer/architecture/derived-state-invalidation",
       "developer/architecture/scheduler-state-machine",
-      "developer/architecture/automation-ownership",
       "developer/architecture/celestial-implementation",
       "developer/architecture/tutorial-content-pipeline",
       "developer/architecture/android",
       "developer/architecture/directory-migration",
       "developer/architecture/kotlin-runtime",
+      "developer/architecture/automation-ownership",
       "developer/architecture/gui-stage-gates",
       "developer/architecture/android-gui-sync",
       "developer/architecture/web",
@@ -467,7 +467,7 @@
     ],
     "developer/architecture": [
       {
-        "label": "双端共通机制",
+        "label": "游戏核心机制",
         "entries": [
           "developer/architecture/parity",
           "developer/architecture/numeric-model",
@@ -475,17 +475,17 @@
           "developer/architecture/effect-model",
           "developer/architecture/derived-state-invalidation",
           "developer/architecture/scheduler-state-machine",
-          "developer/architecture/automation-ownership",
           "developer/architecture/celestial-implementation",
           "developer/architecture/tutorial-content-pipeline"
         ]
       },
       {
-        "label": "Android",
+        "label": "旧 Android 维护",
         "entries": [
           "developer/architecture/android",
           "developer/architecture/directory-migration",
           "developer/architecture/kotlin-runtime",
+          "developer/architecture/automation-ownership",
           "developer/architecture/gui-stage-gates",
           "developer/architecture/android-gui-sync"
         ]

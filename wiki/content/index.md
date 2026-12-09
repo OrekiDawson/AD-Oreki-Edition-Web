@@ -1,6 +1,6 @@
 ---
 title: "反物质维度 MOD Wiki"
-description: "一部值得翻阅的反物质维度中文百科：玩法、原版译文与 Android/Web 技术"
+description: "反物质维度中文百科，收录玩法、原版译文与统一核心技术专题"
 tags:
   - 首页
   - 导航
@@ -16,23 +16,21 @@ tags:
 
 <h1>反物质维度 MOD Wiki</h1>
 
-<p class="home-lede">这里收录反物质维度的玩法机制、原版 Wiki 中文译文，以及 Android、Web 和 MOD 的技术资料。</p>
+<p class="home-lede">这里收录反物质维度的玩法机制、原版 Wiki 中文译文，以及本 MOD 从 Web 游戏走向共享核心的技术资料。</p>
 
 </div>
 
 <div class="home-choices">
 
 <a class="home-card home-card-player" href="/player/">
-  <span class="home-card-index">01</span>
   <span class="home-card-title">玩家专区</span>
   <span class="home-card-copy">想知道下一步怎么走，或是弄懂某个奇怪的机制？这里有攻略、教程和原版 Wiki 译文。</span>
   <span class="home-card-link">开始探索 →</span>
 </a>
 
 <a class="home-card home-card-developer" href="/developer/">
-  <span class="home-card-index">02</span>
   <span class="home-card-title">开发者专区</span>
-  <span class="home-card-copy">了解 Android 与 Web 版本如何工作，从定位源码到构建、调试和排查故障。</span>
+  <span class="home-card-copy">从一帧游戏循环读起，了解 Rust、WASM 与 Tauri 怎样接入，再查构建、存档和旧版兼容。</span>
   <span class="home-card-link">阅读技术 →</span>
 </a>
 
@@ -47,7 +45,7 @@ tags:
 <a class="home-feature" href="/player/gameplay/infinity"><strong>无限</strong><span>为什么游戏里的无限偏偏是 1.80e308？答案藏在计算机的浮点数里。</span></a>
 <a class="home-feature" href="/player/gameplay/celestials"><strong>七位天神</strong><span>从符文献祭到时间储存，再到最后的毁灭，每位天神都改变了一次游戏规则。</span></a>
 </div>
-<p>对游戏背后的代码感兴趣？下方的<a href="#home-tech-topics">技术专题</a>介绍构建、逆向分析与双端实现。</p>
+<p>对游戏背后的代码感兴趣？下方的<a href="#home-tech-topics">技术专题</a>从共享核心、调度器和存档讲起。</p>
 </section>
 
 <section class="home-section home-facts">
@@ -93,10 +91,10 @@ tags:
 <h2 id="home-tech-topics">技术专题</h2>
 </div>
 <div class="home-tech-grid">
-<a href="/developer/build/agp"><b>从 Kotlin 到 APK</b><span>编译、资源、变体、R8、签名：一条构建链如何把源码变成应用。</span></a>
-<a href="/developer/reverse-engineering/dex-abi"><b>DEX、Smali 与源码恢复</b><span>反编译不是把代码“变回来”，而是从字节码证据重建语义。</span></a>
-<a href="/developer/architecture/web"><b>游戏循环与调度器</b><span>自动购买器如何在一个 tick 里判断购买、重置与下一次尝试。</span></a>
-<a href="/developer/architecture/parity"><b>双端的同一条规则</b><span>共享设计目标不等于共享运行环境，差异要在边界处被看见。</span></a>
+<a href="/developer/project-overview"><b>一套游戏核心如何跨平台运行</b><span>从 Web 界面到 Rust 节拍，看看浏览器和应用各自承担什么。</span></a>
+<a href="/player/gameplay/automation"><b>自动购买器由谁管理</b><span>为什么刚改的设置会恢复，挑战限制又如何约束自动化？</span></a>
+<a href="/developer/current/project-status"><b>一次三小时长跑能证明什么</b><span>从真实新档出发，用墙钟、里程碑与正式结算检验游戏节奏。</span></a>
+<a href="/developer/build/"><b>从版本号到可安装的产物</b><span>理解版本、签名和设备验收，也可查阅旧 APK 构建资料。</span></a>
 <a href="/developer/troubleshooting/save-compatibility"><b>存档为什么会“能解码但不能继续玩”</b><span>格式、版本迁移和进度重算，是三个不同的问题。</span></a>
 </div>
 </section>
@@ -107,7 +105,7 @@ tags:
 <h2>一起维护这部百科</h2>
 </div>
 <p>想直接游玩，可以从<a href="/player/download-and-version">下载与版本说明</a>开始；想改代码，去看<a href="/developer/project-overview">项目概览</a>和<a href="/developer/first-contribution">第一次参与开发</a>。欢迎补充来源、修正事实、改善中文或提出新的专题。</p>
-<p class="home-inline-links"><a href="0>GitHub 源码仓库</a><a href="/developer/editorial-guidelines">编写指南</a><a href="/wiki-rules">知识库规则</a><a href="/copyright">版权与许可</a></p>
+<p class="home-inline-links"><a href="https://github.com/OrekiDawson/AD-Oreki-Wiki">Wiki 源码仓库</a><a href="/developer/editorial-guidelines">编写指南</a><a href="/wiki-rules">知识库规则</a><a href="/copyright">版权与许可</a></p>
 </section>
 
 </div>

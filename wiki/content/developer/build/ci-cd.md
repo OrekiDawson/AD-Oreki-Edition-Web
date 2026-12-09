@@ -1,6 +1,6 @@
 ---
 title: "持续集成与交付"
-description: "用 Gradle、GitHub Actions 和受保护环境把公开检查、候选构建、验签与发布串成可追溯的交付链"
+description: "按平台理解统一仓的构建、真实运行与部署，并查阅旧版 APK 的受保护交付流程"
 tags:
   - CI
   - 发布
@@ -9,24 +9,23 @@ aliases:
   - "/build/ci-cd"
 ---
 
-一条可靠的 Android 发布流水线，不是把“构建 APK”塞进一个更大的脚本，而是把不同信任等级的工作拆开：公开代码可以被任意拉取和检查，私钥只能在受保护环境中使用，发布只能消费已经核验过的那一个产物。这样做的好处很朴素——出了问题时，我们知道是在“造包”、在“验包”，还是在“送包”，而不是对着一条红色流水线猜测。
+改一篇 Wiki 文章，只需要验证站点的构建、导航和阅读。改一处共享数值或调度逻辑，则要在使用它的浏览器和客户端上核对真实结果。CI 按依赖选择验证范围，发布流程随后核对来源、通过的门禁和制品身份。
 
-本文以 本 MOD 当前 Android 仓库为例，解释这条链为什么这样分层，以及如何定位失败。它描述的是工程设计，不是某次 Run 的成绩单。
+## 统一仓按产品验证
 
-## 从 Gradle 任务到发布产物
+| 入口 | 查什么 |
+| --- | --- |
+| Web | 先核对静态资源、浏览器运行与存档。合格的主线提交进入独立 Pages 交付，发布后核对实际页面版本。 |
+| Android 和桌面候选 | 核对打包内容、架构、版本和哈希。安装任务消费同一份制品，验证对应系统的启动、恢复与升级。 |
+| Wiki | Quartz 构建检查正文、许可、旧路径和导航，随后浏览器验证桌面与手机。合格合并后独立部署到 `wiki.oreki.net`。 |
+
+游戏长跑优先复用 GitHub Actions。编译成功后，真实新档还要经过正式购买、挑战和终局。报告应关联同一提交和配置，读取实际阶段与墙钟，并区分 Runner 等待、环境异常和游戏内停滞。完整流程见[真实新档长跑](/developer/current/project-status)。
+
+## 旧 Android 构建链
 
 Gradle 先把工程变成任务图，再执行任务。官方定义的三个阶段是初始化、配置和执行：`settings.gradle.kts` 决定参与构建的项目，构建脚本注册插件、变体和任务，最后才运行诸如 `:app:assembleDebug` 或 `:app:assembleRelease` 的任务图（[Gradle Build Lifecycle](https://docs.gradle.org/current/userguide/build_lifecycle.html)）。
 
-当前工程的入口很小但含义明确：`settings.gradle.kts` 只包含根项目和 `:app`，并以 `includeBuild("build-logic")` 引入本地约定插件。`app/build.gradle.kts` 再把生成的 Kotlin、游戏输入、资源、Manifest 与 JNI 库接到 `main` source set；因此“找到 Gradle 文件”不等于“输入已经齐全”。完整游戏输入和机器上的 `local.properties` 仍是构建是否可执行的前置条件。
-
-可以把产物链想成四个相邻的房间：
-
-1. **源码房间**：Kotlin、构建逻辑、测试和策略文件接受公开检查。
-2. **候选房间**：在固定源码 SHA 上准备完整游戏输入，生成 APK 与元数据。
-3. **验证房间**：另一个作业重新计算 APK/证书摘要，检查版本、签名和运行验收收据。
-4. **发布房间**：只接收验证房间认可的文件，把同一份 APK 发布到渠道。
-
-这不是形式上的多几个 YAML 文件，而是把“能编译”与“值得交付”分成不同的证明。
+这套旧工程的 `settings.gradle.kts` 包含根项目与 `:app`，并用 `includeBuild("build-logic")` 引入约定插件。`app/build.gradle.kts` 再把生成的 Kotlin、游戏输入、资源、Manifest 与 JNI 库接入 `main` source set。维护旧 APK 时，须按该版本核对完整游戏输入和 `local.properties`。具体基线见[旧版 AGP 构建管线](/developer/build/agp)。
 
 ## 四层流水线各自证明什么
 
@@ -54,7 +53,7 @@ GitHub Actions 的 environment protection rule 会在作业获得环境批准前
 
 ## 如何定位失败
 
-先问失败发生在哪个房间，再选择证据：
+先定位失败环节，再选择证据。
 
 - **源码检查失败**：先看失败测试、脚本行号和差异范围。修改规则或测试使其“变绿”不是修复，必须说明被守护的契约为何仍成立。
 - **候选构建失败**：区分 Gradle 配置错误、输入缺失、ABI/DEX 守卫失败和真正的编译错误。尤其不要把“专有输入不存在”解释成 Kotlin 编译成功。

@@ -1,6 +1,6 @@
 ---
 title: "架构"
-description: "从双端共同机制、Android 与 Web 三条路线理解游戏实现"
+description: "从共享游戏核心、Web 界面与旧 Android 维护资料理解系统边界"
 tags:
   - 架构
   - 导航
@@ -8,39 +8,21 @@ aliases:
   - "/architecture"
 ---
 
-Android 和 Web 是同一套游戏规则的两种实现。理解架构时，不必从头读完所有技术文章：先决定要研究共同机制，还是某个平台的具体实现。
+现在有两条阅读路线。新开发从 Web 游戏入口、共享 Rust 模块和各平台宿主之间的边界读起。维护已发布的旧 Android APK 时，再沿 Kotlin、原版 DEX 和构建输入查找。
 
-## 双端共通机制
+## 统一核心与 Web 界面
+
+[项目概览](/developer/project-overview)介绍各层的职责以及实际迁移进度。[Web 架构](/developer/architecture/web)从一帧游戏循环解释资源生产、界面和自动化之间的关系。浏览器独立运行，Tauri 2 候选将同一套界面和游戏资源打包给客户端。
 
 | 想了解什么 | 阅读入口 |
 | --- | --- |
-| 两端如何保持相同的游戏行为 | [双端行为一致性](/developer/architecture/parity) |
-| 游戏怎样处理极大的数值与存档进度 | [超大数值](/developer/architecture/numeric-model) · [存档进度比较](/developer/architecture/save-progress-comparator) |
-| 倍率、派生数据与缓存如何组织 | [效果模型](/developer/architecture/effect-model) · [派生状态](/developer/architecture/derived-state-invalidation) |
-| 自动化怎样选择操作、管理状态 | [调度器状态机](/developer/architecture/scheduler-state-machine) · [自动化所有权](/developer/architecture/automation-ownership) |
+| 如何比较同一规则在不同平台的结果 | [行为一致性](/developer/architecture/parity) · [长跑与验收](/developer/current/project-status) |
+| 如何处理极大数值和存档进度 | [超大数值](/developer/architecture/numeric-model) · [存档进度比较](/developer/architecture/save-progress-comparator) |
+| 倍率、派生状态与缓存如何组织 | [效果模型](/developer/architecture/effect-model) · [派生状态](/developer/architecture/derived-state-invalidation) |
+| 如何选动作、恢复受管配置 | [智能自动购买器](/player/gameplay/automation) · [调度器状态机](/developer/architecture/scheduler-state-machine) |
+| 如何显示资源变化和结算离线收益 | [Web 界面响应](/developer/architecture/web-ui-reactivity) · [Web 离线进度](/developer/architecture/web-offline-simulation) |
 | 天神机制和教程如何落地 | [天神实现](/developer/architecture/celestial-implementation) · [教程内容管线](/developer/architecture/tutorial-content-pipeline) |
 
-## Android
+## 旧 Android 维护参考
 
-从 [Android 架构](/developer/architecture/android) 开始，理解官方基线、新增 Kotlin、构建输入与运行时之间的关系，再按实际问题继续阅读。
-
-- [Android 目录迁移](/developer/architecture/directory-migration)：工程目录为何这样组织。
-- [Kotlin 混合运行时](/developer/architecture/kotlin-runtime)：新增代码怎样跨越宿主接口边界。
-- [Android 阶段门禁](/developer/architecture/gui-stage-gates)：功能什么时候可以出现在界面上。
-- [Android 界面同步](/developer/architecture/android-gui-sync)：业务状态如何传递到界面。
-
-涉及混淆符号或方法接口时，转到[源码与逆向](/developer/reverse-engineering/)；涉及构建产物时，转到[构建与发布](/developer/build/)。
-
-## Web
-
-[Web 架构](/developer/architecture/web) 是浏览器端的起点。追踪页面状态时阅读 [Web 界面响应](/developer/architecture/web-ui-reactivity)，研究关掉页面后如何结算时阅读 [Web 离线进度](/developer/architecture/web-offline-simulation)。
-
-## 延伸阅读
-
-- [第一次参与开发](/developer/first-contribution)：从一个最小改动建立开发经验。
-- [项目概览](/developer/project-overview)：了解仓库、模块与平台边界。
-- [DEX 与 ABI](/developer/reverse-engineering/dex-abi)：理解逆向恢复的接口语义。
-- [故障排查](/developer/troubleshooting/)：根据实际症状定位问题。
-- [源码索引](/developer/references/source-index)及[运行证据](/developer/evidence/)：进一步核实技术事实。
-
-返回[开发者专区](/developer/)。
+[旧 Android 架构](/developer/architecture/android)记录官方基线、GameApi 与 Kotlin 层如何协作。维护旧 APK 时，可对照 [Kotlin 混合运行时](/developer/architecture/kotlin-runtime)、[目录迁移](/developer/architecture/directory-migration)、[旧版阶段门禁](/developer/architecture/gui-stage-gates)和[界面同步](/developer/architecture/android-gui-sync)定位历史实现。涉及字节码时，可查[源码与逆向](/developer/reverse-engineering/)。新客户端的编排与旧版保留项见[构建与交付](/developer/build/)。

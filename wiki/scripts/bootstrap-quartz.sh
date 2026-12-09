@@ -41,7 +41,7 @@ if [ -d quartz/styles ]; then
 fi
 mkdir -p "$TARGET/scripts"
 cp -r scripts/. "$TARGET/scripts/"
-# 导航验收需要图片来源清单。仅复制此输入，避免将内部文档混入构建目录。
+# 将导航与版权检查需要的图片来源清单传入临时构建目录。
 mkdir -p "$TARGET/docs/translation"
 cp docs/translation/original-image-manifest.json "$TARGET/docs/translation/"
 # 仅在构建副本中按当前正式内容树生成索引，不覆盖开发中的源文件。

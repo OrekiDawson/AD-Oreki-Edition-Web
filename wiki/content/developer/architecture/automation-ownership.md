@@ -1,12 +1,14 @@
 ---
 title: "自动化所有权"
-description: "从 Android Kotlin 源码理解自动购买器何时让路、何时恢复，以及为什么状态所有权不能由一个开关代替"
+description: "旧 Android APK 的 Kotlin 托管参考，解释玩家意图、配置写回与调度边界"
 tags:
   - 架构
   - 自动化
   - Android
   - 排障
 ---
+
+这篇文章解释旧 Android APK 的实现。统一核心的托管规则见[智能自动购买器](/player/gameplay/automation)。
 
 自动购买器的“开关”并不只有一个。Android MOD 同时面对玩家的原版总开关、MOD 自己的总开关、单项自动器的当前状态，以及 MOD 对模式和间隔的托管策略。若把这些状态揉成一个 `enabled`，最常见的结果是：玩家刚关掉一个自动器，下一帧又被打开；或者 MOD 已经暂停，旧的恢复任务却在稍后突然写回。
 
