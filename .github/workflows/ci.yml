@@ -113,6 +113,7 @@ jobs:
           # R120-01 exact 1–60 second scheduler period.
           node scripts/test-scheduler-period.mjs
           node --test scripts/tests/test_local_static_server.mjs
+          node --test scripts/tests/test_client_checkpoint.mjs
           node --test scripts/tests/test_early_pace_real_progress.mjs
           # R116-02 scheduler hosting: managed autobuyers on the scheduler tick,
           # manual config restored on the next tick, 1s/5s dynamic tick semantics.

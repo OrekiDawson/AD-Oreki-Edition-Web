@@ -35,6 +35,9 @@ class PrepareTauriAssetsTest(unittest.TestCase):
                 path.write_text(name, encoding="utf-8")
         self.web_profile = self.root / assets.BUILD_PROFILE
         self.web_profile.write_bytes(b'export const DEFAULT_HOSTING_CLOCK = "javascript";\n')
+        self.checkpoint = self.root / assets.CHECKPOINT_MODULE
+        self.checkpoint.parent.mkdir(parents=True)
+        self.checkpoint.write_bytes(b'export function installClientCheckpoint() {}\n')
 
     def test_replaces_only_generated_directory_and_excludes_other_files(self):
         (self.root / "private.txt").write_text("private", encoding="utf-8")
@@ -48,6 +51,8 @@ class PrepareTauriAssetsTest(unittest.TestCase):
         self.assertEqual((self.output / "VERSION").read_bytes(), (self.root / "VERSION").read_bytes())
         self.assertEqual((self.output / "public" / assets.WASM_NAME).read_bytes(), assets.WASM_HEADER)
         self.assertIn(b'DEFAULT_HOSTING_CLOCK = "wasm"', (self.output / assets.BUILD_PROFILE).read_bytes())
+        self.assertIn(b'installClientCheckpoint();', (self.output / assets.BUILD_PROFILE).read_bytes())
+        self.assertEqual((self.output / assets.CHECKPOINT_MODULE).read_bytes(), self.checkpoint.read_bytes())
         self.assertEqual(self.web_profile.read_bytes(), b'export const DEFAULT_HOSTING_CLOCK = "javascript";\n')
 
     def test_missing_build_profile_preserves_existing_bundle(self):
@@ -56,6 +61,13 @@ class PrepareTauriAssetsTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Web 构建配置缺失"):
             assets.prepare(self.wasm)
         self.assertIn(b'DEFAULT_HOSTING_CLOCK = "wasm"', (self.output / assets.BUILD_PROFILE).read_bytes())
+
+    def test_missing_checkpoint_module_preserves_previous_bundle(self):
+        assets.prepare(self.wasm)
+        self.checkpoint.unlink()
+        with self.assertRaisesRegex(RuntimeError, "客户端检查点模块缺失"):
+            assets.prepare(self.wasm)
+        self.assertTrue((self.output / assets.CHECKPOINT_MODULE).is_file())
 
     def test_refuses_to_replace_unmarked_directory(self):
         self.output.mkdir()
