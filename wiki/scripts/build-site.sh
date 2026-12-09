@@ -8,5 +8,6 @@ npm ci
 npx quartz plugin install --from-config
 node scripts/check-content.mjs
 npx quartz build
+node scripts/preserve-alias-fragments.mjs
 node scripts/verify-build.mjs
 echo "site built: $TARGET/public"

@@ -30,6 +30,7 @@ node quartz/bootstrap-cli.mjs plugin install --from-config
 node scripts/check-content.mjs
 node scripts/check-navigation.mjs
 node quartz/bootstrap-cli.mjs build
+node scripts/preserve-alias-fragments.mjs
 
 for check in navigation archive public-links public-audit-leaks mod-terminology cjk-spacing title-length fonts; do
   node "scripts/check-$check.mjs" --built public

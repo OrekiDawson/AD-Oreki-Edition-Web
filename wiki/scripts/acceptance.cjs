@@ -76,6 +76,26 @@ const SEARCH_TERMS = [
 
 const OLD_URLS = ['/current/known-issues', '/developer/current/known-issues', '/player/gameplay/challenge-troubleshooting', '/gameplay/challenge-troubleshooting', '/player/faq/progression', '/faq/progression', '/player/faq/platform-and-version', '/faq/platform', '/player/faq/automation-and-unlocks', '/player/faq/automation-and-saves', '/faq/automation-and-saves', '/player/faq/saves-and-compatibility', '/faq/saves-and-compatibility', '/player/gameplay/mod-changes', '/gameplay/mod-changes', '/player/gameplay/progression-infinity-eternity', '/gameplay/progression-infinity-eternity', '/player/gameplay/reality-time-studies', '/gameplay/reality-time-studies', '/architecture/kotlin-runtime', '/architecture/android', '/gameplay/challenges', '/build/agp', '/current/project-status'];
 const ARCHIVED_URLS = ['/history/2026-11-15-r113-180min-fail', '/developer/history/2026-11-15-r113-180min-fail'];
+const LEGACY_BOOKMARKS = [
+  ['/build', '/developer/build', '一条可复用的构建路线'],
+  ['/architecture', '/developer/architecture', '双端共通机制'],
+  ['/current/project-status', '/developer/current/project-status', '首次现实后的耗时'],
+  ['/getting-started/project-overview', '/developer/project-overview', 'android-适配边界'],
+];
+async function checkLegacyBookmarks(page, errors, device) {
+  for (const [alias, canonical, fragment] of LEGACY_BOOKMARKS) {
+    try {
+      await page.goto(`${BASE}${alias}#${encodeURIComponent(fragment)}`, { waitUntil: 'commit' });
+      await page.waitForURL(url => normalizeRoute(url.href) === canonical, { timeout: 10000 });
+      const anchored = await page.evaluate(id => {
+        return decodeURIComponent(location.hash.slice(1)) === id && document.getElementById(id) !== null;
+      }, fragment);
+      if (!anchored) errors.push(`${device}-legacy-bookmark:${alias}#${fragment}`);
+    } catch (error) {
+      errors.push(`${device}-legacy-bookmark:${alias} ${String(error).split('\n')[0]}`);
+    }
+  }
+}
 const NEW_PAGES = [
   '/',
   '/player/',
@@ -442,6 +462,8 @@ async function run() {
     if (resp?.status() !== 200) results.errors.push('desktop-folder-http:' + folder.url);
     await checkFolder(dpage, folder, results.errors, 'desktop');
   }
+  await checkLegacyBookmarks(page, results.errors, 'mobile');
+  await checkLegacyBookmarks(dpage, results.errors, 'desktop');
   const assertionErrors = [...results.errors];
   results.errors.push(...consoleErrors);
 

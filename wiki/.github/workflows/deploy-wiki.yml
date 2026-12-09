@@ -65,6 +65,9 @@ jobs:
       - name: Build site
         working-directory: .quartz-build
         run: npx quartz build
+      - name: Preserve legacy bookmark fragments
+        working-directory: .quartz-build
+        run: node scripts/preserve-alias-fragments.mjs
       - name: Verify build output
         working-directory: .quartz-build
         run: node scripts/verify-build.mjs
