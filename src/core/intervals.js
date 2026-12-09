@@ -1,24 +1,41 @@
 export const GameIntervals = (function() {
+  let suspended = false;
+  const timers = [];
   const interval = (handler, timeout) => {
     let id = -1;
+    let requested = false;
+    const arm = () => {
+      if (!suspended && requested && id === -1) {
+        id = setInterval(handler, typeof timeout === "function" ? timeout() : timeout);
+      }
+    };
+    const disarm = () => {
+      clearInterval(id);
+      id = -1;
+    };
+    timers.push({ arm, disarm });
     return {
       start() {
         // This starts the interval if it isn't already started,
         // and throws an error if it is.
-        if (this.isStarted) {
+        if (requested) {
           throw new Error("An already started interval cannot be started again.");
         } else {
-          id = setInterval(handler, typeof timeout === "function" ? timeout() : timeout);
+          requested = true;
+          arm();
         }
       },
       get isStarted() {
         return id !== -1;
       },
+      get isRequested() {
+        return requested;
+      },
       stop() {
         // This stops the interval if it isn't already stopped,
         // and does nothing if it is already stopped.
-        clearInterval(id);
-        id = -1;
+        requested = false;
+        disarm();
       },
       restart() {
         this.stop();
@@ -52,6 +69,14 @@ export const GameIntervals = (function() {
       for (const interval of this.all()) {
         interval.restart();
       }
+    },
+    suspendForBackground() {
+      suspended = true;
+      for (const timer of timers) timer.disarm();
+    },
+    resumeFromBackground() {
+      suspended = false;
+      for (const timer of timers) timer.arm();
     },
     gameLoop: interval(() => gameLoop(), () => player.options.updateRate),
     save: interval(() => GameStorage.save(), () =>

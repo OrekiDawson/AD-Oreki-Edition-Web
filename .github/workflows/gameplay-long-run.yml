@@ -1,0 +1,142 @@
+name: Web 云端真实新档长跑
+run-name: Web 真实新档 ${{ inputs.backend || 'default' }} ${{ github.sha }}
+
+'on':
+  push:
+    branches:
+      - codex/reality-pacing-candidate
+      - 'codex/gameplay-long-run/**'
+    paths:
+      - 'crates/oreki-core/**'
+      - 'src/**'
+      - 'javascripts/**'
+      - 'modules/**'
+      - 'public/**'
+      - 'index.html'
+      - 'package*.json'
+  workflow_dispatch:
+    inputs:
+      source_sha:
+        description: 所选分支的完整 Git SHA
+        type: string
+        required: true
+      backend:
+        description: 使用发布默认设置或验证真实 WASM 托管节拍
+        type: choice
+        options: [default, wasm]
+        default: default
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: web-gameplay-long-run
+  cancel-in-progress: false
+
+jobs:
+  gameplay:
+    if: >-
+      github.repository == 'OrekiDawson/AD-Oreki-Edition-Web' &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/codex/oreki-monorepo-migration' ||
+       github.ref == 'refs/heads/codex/reality-pacing-candidate' ||
+       startsWith(github.ref, 'refs/heads/codex/gameplay-long-run/'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 210
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    env:
+      RUN_BACKEND: ${{ inputs.backend || 'default' }}
+      EXPECTED_SHA: ${{ inputs.source_sha || github.sha }}
+    steps:
+      - name: 核对源码与已有运行证据
+        id: candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+          case "$RUN_BACKEND" in default|wasm) ;; *) exit 1 ;; esac
+          evidence="web-long-run-verdict-$RUN_BACKEND-$GITHUB_SHA"
+          echo "evidence=$evidence" >> "$GITHUB_OUTPUT"
+          # 同类任务串行后再查有效终态证据。基础设施中断的跑次可以重试。
+          existing="$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+            -f name="$evidence" -F per_page=100 --jq '.artifacts[] | select(.expired == false) | .workflow_run.id')"
+          if [[ -n "$existing" ]]; then
+            printf '相同源码与配置已有真实运行结果，复用 Run ID：%s\n' "$existing" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo 'run=true' >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        if: steps.candidate.outputs.run == 'true'
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        if: steps.candidate.outputs.run == 'true'
+        with:
+          node-version: '26'
+      - name: 安装锁定的浏览器与依赖
+        if: steps.candidate.outputs.run == 'true'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx --no-install playwright install --with-deps chromium
+          npm install --prefix "$RUNNER_TEMP/web-observer" --ignore-scripts --no-audit --no-fund @actions/artifact@6.3.1
+      - name: 构建同一源码的 WASM 托管节拍
+        if: steps.candidate.outputs.run == 'true' && env.RUN_BACKEND == 'wasm'
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.92.0 --profile minimal --target wasm32-unknown-unknown
+          cargo +1.92.0 build --manifest-path crates/oreki-core/Cargo.toml \
+            --locked --release --target wasm32-unknown-unknown
+          node scripts/test-hosting-clock-wasm-parity.mjs
+          node scripts/test-hosting-clock-wasm-adapter.mjs
+          install -m 644 crates/oreki-core/target/wasm32-unknown-unknown/release/oreki_core.wasm public/oreki-core.wasm
+      - name: 按真实墙钟执行新档长跑
+        if: steps.candidate.outputs.run == 'true'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const { pathToFileURL } = require('node:url');
+            const { resolve } = require('node:path');
+            const { run } = await import(pathToFileURL(resolve('scripts/web-long-run-observer.mjs')).href);
+            await run({ core, github, context });
+      - name: 归档运行日志、截图及新档检查点
+        if: always() && steps.candidate.outputs.run == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-long-run-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/web-gameplay
+          if-no-files-found: warn
+          retention-days: 7
+      - name: 核对可供后续跑次复用的终态
+        id: verdict
+        if: always() && steps.candidate.outputs.run == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          summary="$RUNNER_TEMP/web-gameplay/summary.json"
+          [[ -s "$summary" ]] || exit 0
+          echo '### Web 真实新档结果' >> "$GITHUB_STEP_SUMMARY"
+          jq -r '"结果：\(.result)；\(.resultReason)\n源码：\(.source.sha)\n游戏墙钟秒数：\(.timing.totalWallSeconds)"' \
+            "$summary" >> "$GITHUB_STEP_SUMMARY"
+          if jq -e --arg sha "$GITHUB_SHA" --arg backend "$RUN_BACKEND" '
+            .source.sha == $sha and .source.dirtyTracked == "" and
+            .runConfiguration.hostingBackend == $backend and
+            .freshness.verified == true and .timing.endIso != null and
+            (.result | IN("GAMEEND-PASS", "PACING-FAIL", "TIMEOUT-FAIL", "GAMEEND-FAIL", "POST-ENDGAME-FAIL"))
+          ' "$summary" >/dev/null; then
+            echo 'valid=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: 归档可复用的终态索引
+        if: always() && steps.verdict.outputs.valid == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.candidate.outputs.evidence }}
+          path: ${{ runner.temp }}/web-gameplay/summary.json
+          if-no-files-found: error
+          retention-days: 7

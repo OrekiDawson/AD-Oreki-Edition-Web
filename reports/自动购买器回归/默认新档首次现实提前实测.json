@@ -1,0 +1,68 @@
+{
+  "source_sha": "d414f0d435866826474502aa3323ea3e32676322",
+  "profile": "默认新档，无资源、存档、阶段或时钟注入；真实 Chromium 手机视口",
+  "browser": "158.0.8127.18",
+  "result": "PACING-FAIL",
+  "gates": {
+    "gameplayLegality": "NOT RUN",
+    "pacing": "FAIL",
+    "endgame": "NOT RUN",
+    "postEndgame": "NOT RUN",
+    "saveCompatibility": "NOT RUN",
+    "firstReality": {
+      "status": "FAIL",
+      "reason": "first-reality-before-70-minutes",
+      "wallSeconds": 3980.8
+    }
+  },
+  "timing": {
+    "startIso": "2026-12-09T09:26:28.261Z",
+    "endIso": "2026-12-09T10:32:53.314Z",
+    "totalWallSeconds": 3985.1,
+    "maxWallSeconds": 10800,
+    "firstRealityWallSeconds": 3980.8
+  },
+  "events": [
+    {
+      "key": "infinity",
+      "value": 0,
+      "wallSeconds": 181.5,
+      "iso": "2026-12-09T09:29:29.777Z"
+    },
+    {
+      "key": "break",
+      "value": true,
+      "wallSeconds": 833,
+      "iso": "2026-12-09T09:40:21.283Z"
+    },
+    {
+      "key": "eternity",
+      "value": 0.6989700043360189,
+      "wallSeconds": 1735.3,
+      "iso": "2026-12-09T09:55:23.648Z"
+    },
+    {
+      "key": "reality",
+      "value": 1,
+      "wallSeconds": 3980.8,
+      "iso": "2026-12-09T10:32:49.15Z"
+    }
+  ],
+  "before_reality": {
+    "wallSeconds": 3974.5,
+    "realities": 0,
+    "speed": 70,
+    "eternityPointsLog10": 2119364.517453711,
+    "last_eternity_action": "dims tt dilation=6"
+  },
+  "after_reality": {
+    "wallSeconds": 3984.6,
+    "realities": 1,
+    "speed": 3000,
+    "break": false
+  },
+  "runtime_errors": [],
+  "samples_sha256": "9b3308193eb3eab5e2c8b4736d0f4f9392b8f5130e9e6c17a3e1840da9b4ac13",
+  "end_checkpoint_sha256": "020ed7a9fdcc080ce2b6afefc6162d9bab2bf4d390cc9bfeb80b29b6bd66b422",
+  "interpretation": "在合法现实前置推进后仍提前进入现实。下次测试保留所有阶段与调度门禁，只比较打破无限后的正常游戏倍率；本报告不含可导入存档或个人浏览器数据。"
+}

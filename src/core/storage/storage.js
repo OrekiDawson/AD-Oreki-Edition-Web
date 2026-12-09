@@ -3,6 +3,7 @@ import { ADNotations } from "../../../modules/notations.js";
 import { DEV } from "../../env.js";
 import { devMigrations } from "./dev-migrations.js";
 import { migrations } from "./migrations.js";
+import { OFFLINE_SIMULATION_MODE, offlineSimulationMode } from "./oreki-offline-simulation-policy.js";
 
 import { deepmergeAll } from "../../utility/deepmerge.js";
 
@@ -613,20 +614,7 @@ export const GameStorage = {
     // We set offlineEnabled externally on importing or loading a backup; otherwise this is just a local load
     const simulateOffline = this.offlineEnabled ?? player.options.offlineProgress;
     if (simulateOffline && !Speedrun.isPausedAtStart()) {
-      let diff = rawDiff;
-      player.speedrun.offlineTimeUsed += diff;
-      if (diff > 5 * 60 * 1000 && player.celestials.enslaved.autoStoreReal) {
-        diff = Enslaved.autoStoreRealTime(diff);
-      }
-      if (diff > 10000) {
-        // The third parameter is a `fast` parameter that we use to only
-        // simulate at most 50 ticks if the player was offline for less
-        // than 50 seconds.
-        simulateTime(diff / 1000, false, diff < 50 * 1000);
-      } else {
-        // This is ugly, should fix how we deal with it...
-        this.postLoadStuff();
-      }
+      if (!this.simulateOfflineGap(rawDiff)) this.postLoadStuff();
     } else {
       // Try to unlock "Don't you dare sleep" (usually this check only happens
       // during a game tick, which makes the achievement impossible to get
@@ -649,6 +637,36 @@ export const GameStorage = {
       }, 2500);
       setTimeout(() => Modal.catchup.show(rawDiff), 5000);
     }
+  },
+  simulateOfflineGap(elapsedMs, resumeWallTime) {
+    let remainingMs = Math.max(0, elapsedMs);
+    let mode = offlineSimulationMode(remainingMs);
+    if (resumeWallTime !== undefined && mode === OFFLINE_SIMULATION_MODE.NEXT_TICK) return false;
+    if (!Number.isFinite(remainingMs)) return false;
+    player.speedrun.offlineTimeUsed += remainingMs;
+    if (remainingMs > 5 * 60 * 1000 && player.celestials.enslaved.autoStoreReal) {
+      remainingMs = Enslaved.autoStoreRealTime(remainingMs);
+      mode = offlineSimulationMode(remainingMs);
+    }
+    if (mode === OFFLINE_SIMULATION_MODE.NEXT_TICK) return false;
+    // 无名氏已经把存储的部分记入 lastUpdate。客户端的模拟使用显式时间步；
+    // 在模拟剩余部分之前把锚点设到当前墙钟，防止随后再次补算。
+    if (resumeWallTime !== undefined) player.lastUpdate = resumeWallTime;
+    simulateTime(remainingMs / 1000, false, mode === OFFLINE_SIMULATION_MODE.FAST);
+    return true;
+  },
+  resumeClientAfterBackground() {
+    // 不能重启被已有离线模拟、扩增现实或错误处理主动停掉的主循环。
+    if (!GameIntervals.gameLoop.isRequested) return;
+    const now = Date.now();
+    const elapsed = now - player.lastUpdate;
+    if (elapsed <= 0 || !player.options.offlineProgress || player.options.gamePaused ||
+        Speedrun.isPausedAtStart() || GameEnd.creditsEverClosed) {
+      player.lastUpdate = now;
+      return;
+    }
+    // 短间隔由下一次普通更新消费；长间隔走与读取存档相同的离线逻辑。
+    this.simulateOfflineGap(elapsed, now);
   },
   postLoadStuff() {
     // This is called from simulateTime, if that's called; otherwise, it gets called

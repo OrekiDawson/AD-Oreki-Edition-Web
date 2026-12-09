@@ -19,23 +19,71 @@ on:
       - 'scripts/prepare_tauri_assets.py'
       - 'scripts/verify_android_candidate.py'
       - 'scripts/tests/test_android_candidate.py'
+      - 'scripts/test_android_candidate_emulator.sh'
   push:
     branches: [main]
     paths: *android_paths
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 安装与恢复短测，或从真实新档开始的完整通关长跑
+        type: choice
+        options: [launch, full]
+        default: launch
+      source_sha:
+        description: 完整长跑所选分支的精确源码 SHA
+        type: string
+
+run-name: Android 候选 ${{ inputs.mode || 'launch' }} ${{ github.sha }}
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-client-ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ${{ inputs.mode == 'full' && 'android-gameplay-long-run' || format('android-client-ci-{0}', github.ref) }}
+  cancel-in-progress: ${{ inputs.mode != 'full' }}
 
 jobs:
+  candidate:
+    name: 核对 Android 长跑身份和已有结果
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      proceed: ${{ steps.identity.outputs.proceed }}
+    steps:
+      - id: identity
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_MODE: ${{ inputs.mode || 'launch' }}
+          EXPECTED_SHA: ${{ inputs.source_sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RUN_MODE" == full ]]; then
+            [[ "$GITHUB_REPOSITORY" == 'OrekiDawson/AD-Oreki-Edition-Web' &&
+               "$GITHUB_REF" =~ ^refs/heads/(main|codex/oreki-monorepo-migration|codex/native-lifecycle-resume)$ &&
+               "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ && "$EXPECTED_SHA" == "$GITHUB_SHA" ]]
+            prior="$(gh api --paginate --method GET "repos/$GITHUB_REPOSITORY/actions/artifacts" \
+              -f name="android-long-run-verdict-$GITHUB_SHA" -F per_page=100 \
+              --jq '.artifacts[] | select(.expired == false) | .workflow_run.id')"
+            if [[ -n "$prior" ]]; then
+              printf '复用同 SHA 与配置的 Android 长跑 Run ID：%s\n' "$prior" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+          fi
+          echo 'proceed=true' >> "$GITHUB_OUTPUT"
+
   android-candidate:
+    needs: candidate
+    if: needs.candidate.outputs.proceed == 'true'
     name: Android 双 ABI Debug APK
     runs-on: ubuntu-24.04
     timeout-minutes: 50
+    outputs:
+      apk_artifact_id: ${{ steps.apk_artifact.outputs.artifact-id }}
     env:
       RUSTUP_TOOLCHAIN: '1.92.0'
       NDK_VERSION: '29.0.13846066'
@@ -53,6 +101,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
       - name: 安装固定工具链和目标
         shell: bash
         run: |
@@ -73,17 +122,110 @@ jobs:
             --target aarch64-linux-android --target x86_64-linux-android
           cargo tauri android init --ci --skip-targets-install
           cargo tauri android build --ci --debug --apk --target aarch64 x86_64
-          git diff --exit-code HEAD -- src-tauri/Cargo.lock
+          git diff --name-status --exit-code HEAD --
           find src-tauri/gen/android/app/build/outputs/apk -type f -name '*-debug.apk' -print0 > "$RUNNER_TEMP/oreki-debug-apks"
           mapfile -d '' -t apks < "$RUNNER_TEMP/oreki-debug-apks"
           [[ "${#apks[@]}" -eq 1 ]]
           python3 scripts/verify_android_candidate.py "${apks[0]}" \
-            --apkanalyzer "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" \
+            --apkanalyzer "$(command -v apkanalyzer)" \
             --apksigner "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" \
             --output "$RUNNER_TEMP/oreki-android-debug"
       - uses: actions/upload-artifact@v7
+        id: apk_artifact
         with:
           name: android-debug-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/oreki-android-debug/
+          if-no-files-found: error
+          retention-days: 7
+
+  android-emulator:
+    name: Android API 37 ${{ inputs.mode == 'full' && '真实新档长跑' || '安装与活动恢复' }}
+    needs: android-candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ inputs.mode == 'full' && 220 || 20 }}
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.android-candidate.outputs.apk_artifact_id }}
+          path: ${{ runner.temp }}/oreki-android-debug
+      - name: 为临时 Runner 准备官方 API 37 模拟器
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+          sdkmanager "emulator" "platform-tools" "system-images;android-37.0;google_apis;x86_64"
+      - name: 安装并验证精确的候选 APK
+        if: inputs.mode != 'full'
+        shell: bash
+        run: |
+          bash scripts/test_android_candidate_emulator.sh \
+            "$RUNNER_TEMP/oreki-android-debug" "$RUNNER_TEMP/oreki-android-device-evidence"
+      - uses: actions/setup-node@v7
+        if: inputs.mode == 'full'
+        with:
+          node-version: '26'
+      - name: 安装锁定的长跑依赖
+        if: inputs.mode == 'full'
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm install --prefix "$RUNNER_TEMP/web-observer" --ignore-scripts --no-audit --no-fund @actions/artifact@6.3.1
+      - name: 在同次构建 APK 的 WebView 运行真实新档
+        if: inputs.mode == 'full'
+        uses: actions/github-script@v8
+        env:
+          RUN_BACKEND: wasm
+          RUN_PLATFORM: android
+        with:
+          script: |
+            const { pathToFileURL } = require('node:url');
+            const { resolve } = require('node:path');
+            const { run } = await import(pathToFileURL(resolve('scripts/web-long-run-observer.mjs')).href);
+            await run({ core, github, context });
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: android-device-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oreki-android-device-evidence/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: 核对 Android 真实终态
+        id: verdict
+        if: always() && inputs.mode == 'full'
+        shell: bash
+        run: |
+          set -euo pipefail
+          summary="$RUNNER_TEMP/oreki-android-device-evidence/gameplay/summary.json"
+          manifest="$RUNNER_TEMP/oreki-android-debug/manifest.json"
+          [[ -s "$summary" && -s "$manifest" ]] || exit 0
+          artifact_sha="$(jq -er '.sha256' "$manifest")"
+          jq -r '"结果：\(.result) · \(.resultReason)\n源码：\(.source.sha)\n墙钟秒数：\(.timing.totalWallSeconds)"' \
+            "$summary" >> "$GITHUB_STEP_SUMMARY"
+          if jq -e --arg sha "$GITHUB_SHA" --arg apk "$artifact_sha" '
+            .source.sha == $sha and .source.dirtyTracked == "" and .android.apkSha256 == $apk and
+            .environment.platform == "android-webview" and .runConfiguration.hostingBackend == "wasm" and
+            .freshness.verified and .timing.endIso != null and
+            (.result | IN("GAMEEND-PASS", "PACING-FAIL", "TIMEOUT-FAIL", "GAMEEND-FAIL", "POST-ENDGAME-FAIL"))
+          ' "$summary" >/dev/null; then
+            echo 'valid=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: 归档可复用的 Android 终态索引
+        if: always() && steps.verdict.outputs.valid == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: android-long-run-verdict-${{ github.sha }}
+          path: ${{ runner.temp }}/oreki-android-device-evidence/gameplay/summary.json
           if-no-files-found: error
           retention-days: 7

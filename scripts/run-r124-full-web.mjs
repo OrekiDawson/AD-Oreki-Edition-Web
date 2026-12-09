@@ -4,12 +4,15 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { chromium } from "@playwright/test";
+import { _android, chromium } from "@playwright/test";
 import {
   buildGateSummary,
+  CHECKPOINT_INTERVAL_SECONDS,
   confirmationElapsedSeconds,
   MAX_CONTINUITY_GAP_SECONDS,
+  nextCheckpointSlot,
   overallResult,
   recordCheckpointExport,
   recordContinuityCheck,
@@ -32,6 +35,8 @@ const MAX_MIN = Number(arg("max-min", 10));
 const SAMPLE_MS = Number(arg("sample-ms", 10_000));
 const SHOT_MS = Number(arg("shot-ms", 60_000));
 const CONFIRM_SEC = Number(arg("confirm-sec", 120));
+const HOSTING_BACKEND = arg("hosting-backend", "default");
+const ANDROID_RECEIPT = arg("android-receipt", null);
 const MAX_WALL_SEC = MAX_MIN * 60;
 const STOP_FILE_ARG = arg("stop-file", null);
 const STOP_FILE = STOP_FILE_ARG ? path.resolve(STOP_FILE_ARG) : null;
@@ -72,12 +77,21 @@ const summary = {
     dirtyTracked: gitValue(["status", "--porcelain", "--untracked-files=no"]),
   },
   environment: {
+    platform: ANDROID_RECEIPT ? "android-webview" : "web",
     host: os.hostname(),
     node: process.version,
     browser: null,
     viewport: { width: 412, height: 915 },
     mobile: true,
     hasTouch: true,
+    actionsRunId: process.env.GITHUB_RUN_ID ?? null,
+    actionsRunAttempt: process.env.GITHUB_RUN_ATTEMPT ?? null,
+  },
+  runConfiguration: {
+    hostingBackend: HOSTING_BACKEND,
+    wasmSha256: null,
+    sampleMs: SAMPLE_MS,
+    checkpointIntervalSeconds: CHECKPOINT_INTERVAL_SECONDS,
   },
   timing: {
     startIso: null,
@@ -111,6 +125,7 @@ const logPath = path.join(OUT, "run.log");
 let startedMonotonic = performance.now();
 let gameStartMonotonic = null;
 let browser = null;
+let androidDevice = null;
 let context = null;
 let page = null;
 let server = null;
@@ -119,6 +134,8 @@ let gameEndAt = null;
 let lastShotAt = 0;
 let lastEventCount = 0;
 let confirmStartedAt = null;
+let lastSampleProgress = null;
+let lastProgressAt = 0;
 
 function log(...parts) {
   const line = `[${iso()}] ${parts.join(" ")}`;
@@ -132,12 +149,14 @@ function wallSeconds(monotonic = performance.now()) {
 }
 
 function writeSummary() {
-  fs.writeFileSync(summaryPath, `${JSON.stringify(summary, null, 2)}\n`);
+  const next = `${summaryPath}.tmp`;
+  fs.writeFileSync(next, `${JSON.stringify(summary, null, 2)}\n`);
+  fs.renameSync(next, summaryPath);
 }
 
-function initPageProbe() {
+function initPageProbe(startOffsetMs = 0) {
   window.__r124 = {
-    t0: Date.now(),
+    t0: Date.now() - startOffsetMs,
     storageAtStart: [],
     events: [],
     birth: null,
@@ -212,10 +231,17 @@ function initPageProbe() {
         maxHeartbeatGapMs: window.__r124.maxHeartbeatGapMs,
         offlineCatchupSeen: window.__r124.offlineCatchupSeen,
         realities: number(p.realities),
+        newPrestigeState: p.realities === 0 && p.eternities?.eq(0) === true
+          && p.infinities?.eq(0) === true && p.infinitiesBanked?.eq(0) === true,
         eternitiesLog10: log10(p.eternities),
         infinitiesLog10: log10(window.Currency?.infinitiesTotal?.value),
         break: p.break === true,
         gameEnd: p.isGameEnd === true,
+        activeCelestials: ["teresa", "effarig", "enslaved", "v", "ra", "laitela"]
+          .filter(name => p.celestials?.[name]?.run === true),
+        pelleDoomed: p.celestials?.pelle?.doomed === true,
+        pelleRiftMilestones: number(window.PelleRifts?.totalMilestones?.()),
+        galaxyGeneratorPhase: number(p.celestials?.pelle?.galaxyGenerator?.phase),
         antimatterLog10: log10(p.antimatter),
         infinityPointsLog10: log10(window.Currency?.infinityPoints?.value),
         eternityPointsLog10: log10(window.Currency?.eternityPoints?.value),
@@ -228,6 +254,23 @@ function initPageProbe() {
         eternityGoalLog10: log10(window.Player?.eternityGoal),
         thisEternityMaxIPLog10: log10(p.records?.thisEternity?.maxIP),
         noEternitiesYet: p.requirementChecks?.reality?.noEternities === true,
+        realityGate: (() => {
+          try {
+            if (!window.TimeStudy || !window.EternityChallenge) return null;
+            return {
+              available: window.isRealityAvailable?.() === true,
+              realityStudy: window.TimeStudy.reality?.isBought === true,
+              maxEPExponent: number(p.records?.thisReality?.maxEP?.exponent),
+              maxTheoremsLog10: log10(p.timestudy?.maxTheorem),
+              dilationStudies: Array.isArray(p.dilation?.studies) ? [...p.dilation.studies] : null,
+              eternityChallenges: Array.from({ length: 12 }, (_, index) =>
+                number(window.EternityChallenge(index + 1).completions)),
+              activeEternityChallenge: number(p.challenge?.eternity?.current),
+            };
+          } catch {
+            return null;
+          }
+        })(),
         autobuyersOn: p.auto?.autobuyersOn === true,
         eternityAutobuyer: (() => {
           try {
@@ -269,6 +312,7 @@ function initPageProbe() {
             if (!state) return null;
             return {
               enabled: state.enabled === true,
+              backend: state.hosting?.backend ?? null,
               intervalSec: number(state.intervalSec),
               eternityStageAllowed: state.eternityStageAllowed === true,
               stalledSec: number(state.stalledSec),
@@ -305,6 +349,11 @@ function initPageProbe() {
       if (snapshot.realities !== null && snapshot.realities >= 1) {
         add("reality", snapshot.realities);
       }
+      for (const name of snapshot.activeCelestials) add(`celestial-${name}`, true);
+      if (snapshot.pelleDoomed) add("pelle-doomed", true);
+      if (snapshot.galaxyGeneratorPhase > 0) {
+        add(`galaxy-generator-${snapshot.galaxyGeneratorPhase}`, snapshot.galaxyGeneratorPhase);
+      }
       if (snapshot.gameEnd) add("gameEnd", true);
     } catch (error) {
       window.__r124.probeError = String(error?.message || error);
@@ -327,6 +376,7 @@ function startServer(root) {
     ".woff": "font/woff",
     ".woff2": "font/woff2",
     ".txt": "text/plain; charset=utf-8",
+    ".wasm": "application/wasm",
   };
   return new Promise((resolve, reject) => {
     const instance = http.createServer((request, response) => {
@@ -383,39 +433,52 @@ async function dismissMessageModal() {
   }
 }
 
+async function readPage(probe, argument) {
+  let watchdog;
+  try {
+    return await Promise.race([
+      page.evaluate(probe, argument),
+      new Promise((_, reject) => {
+        watchdog = setTimeout(() => reject(new Error("页面探针超过 60 秒无响应")), 60_000);
+      }),
+    ]);
+  } finally {
+    clearTimeout(watchdog);
+  }
+}
+
 async function persistCheckpoint(reason) {
   if (!page) return null;
   try {
-    const checkpoint = await page.evaluate(() => {
-      const storage = {};
-      try {
-        for (let i = 0; i < localStorage.length; i += 1) {
-          const key = localStorage.key(i);
-          storage[key] = localStorage.getItem(key);
-        }
-      } catch (error) {
-        storage.__error = String(error?.message || error);
-      }
+    const checkpoint = await readPage(() => {
       let save = null;
       try {
-        save = globalThis.GameStorage?.exportModifiedSave?.() ?? null;
+        // 直接序列化，不改变正在运行的 speedrun 标记或写入浏览器存档。
+        if (globalThis.player) save = globalThis.GameSaveSerializer?.serialize(globalThis.player) ?? null;
       } catch (error) {
         save = `ERROR: ${String(error?.message || error)}`;
       }
-      return { save, storage };
+      return { save, last: globalThis.__r124?.last ?? null };
     });
     const exportError = recordCheckpointExport(summary, reason, checkpoint);
     const base = `${String(summary.checkpoints.length + 1).padStart(2, "0")}-${reason}`;
     const jsonPath = path.join(CHECKPOINTS, `${base}.json`);
-    fs.writeFileSync(jsonPath, `${JSON.stringify(checkpoint, null, 2)}\n`);
+    const savePath = path.join(CHECKPOINTS, `${base}.txt`);
+    let sha256 = null;
     if (!exportError) {
-      fs.writeFileSync(path.join(CHECKPOINTS, `${base}.txt`), checkpoint.save);
+      fs.writeFileSync(savePath, checkpoint.save, { flag: "wx" });
+      sha256 = createHash("sha256").update(checkpoint.save).digest("hex");
     }
+    const metadata = {
+      reason, sourceSha: summary.source.sha, wallSeconds: wallSeconds(), last: checkpoint.last,
+      exportedSave: !exportError, save: exportError ? null : path.basename(savePath), sha256, exportError,
+    };
+    const temporaryMetadataPath = `${jsonPath}.tmp`;
+    fs.writeFileSync(temporaryMetadataPath, `${JSON.stringify(metadata, null, 2)}\n`, { flag: "wx" });
+    fs.renameSync(temporaryMetadataPath, jsonPath);
     summary.checkpoints.push({
-      reason,
+      ...metadata,
       json: jsonPath,
-      exportedSave: !exportError,
-      exportError,
     });
     writeSummary();
     return jsonPath;
@@ -426,7 +489,7 @@ async function persistCheckpoint(reason) {
 }
 
 async function collect() {
-  const current = await page.evaluate(() => ({
+  const current = await readPage(() => ({
     events: window.__r124.events,
     birth: window.__r124.birth || null,
     last: window.__r124.last,
@@ -438,13 +501,44 @@ async function collect() {
     wallSeconds: wallSeconds(),
     ...current,
   };
+  const state = current.last;
+  const progress = JSON.stringify([
+    current.events.length, state?.antimatterLog10, state?.infinityPointsLog10, state?.eternityPointsLog10,
+    state?.dimensionBoosts, state?.galaxies, state?.realities, state?.eternitiesLog10, state?.infinitiesLog10,
+    state?.realityGate, state?.activeCelestials, state?.pelleRiftMilestones, state?.galaxyGeneratorPhase,
+  ]);
+  if (progress !== lastSampleProgress) {
+    lastSampleProgress = progress;
+    lastProgressAt = sample.wallSeconds;
+  }
+  sample.secondsWithoutObservedProgress = Math.round(sample.wallSeconds - lastProgressAt);
+  sample.pacingWindow = [30, 75, 130, 165, 180].findIndex(minutes => sample.wallSeconds < minutes * 60) + 1 || null;
+  summary.progress = {
+    wallSeconds: sample.wallSeconds,
+    pacingWindow: sample.pacingWindow,
+    secondsWithoutObservedProgress: sample.secondsWithoutObservedProgress,
+    scheduler: state?.executor && {
+      enabled: state.executor.enabled,
+      backend: state.executor.backend,
+      intervalSec: state.executor.intervalSec,
+      actionCount: state.executor.actionCount,
+    },
+  };
   fs.appendFileSync(samplesPath, `${JSON.stringify(sample)}\n`);
   summary.samples += 1;
   summary.events = current.events;
   summary.freshness = {
     storageAtStart: current.storageAtStart,
     birth: current.birth,
+    verified: (ANDROID_RECEIPT ? summary.android?.freshInstall === true : current.storageAtStart.length === 0)
+      && current.birth?.break === false && current.birth?.gameEnd === false
+      && current.birth?.newPrestigeState === true,
   };
+  if (!summary.freshness.verified) throw new Error("无法证明从空存储的新档开始");
+  const effectiveBackend = current.last?.executor?.backend;
+  if (HOSTING_BACKEND === "wasm" && effectiveBackend !== "wasm") {
+    throw new Error("请求 WASM 托管节拍，但页面未使用 WASM 或已回退");
+  }
   if (current.probeError) summary.runtimeErrors.push(`page-probe: ${current.probeError}`);
   recordOfflineProgress(summary, current.last);
   recordPageContinuity(summary, current.last, sample.wallSeconds);
@@ -458,6 +552,7 @@ async function collect() {
     log("首次原版 gameEnd", JSON.stringify(gameEnd));
   }
   if (current.events.length > lastEventCount) {
+    for (const event of current.events.slice(lastEventCount)) log("里程碑", JSON.stringify(event));
     lastEventCount = current.events.length;
     await screenshot(`事件-${lastEventCount}-${current.events.at(-1).key}`);
   }
@@ -476,42 +571,64 @@ async function main() {
     shotMs: SHOT_MS,
     confirmSeconds: CONFIRM_SEC,
   });
-  log("启动 R124 Web 完整运行器", JSON.stringify({ REPO, OUT, MAX_MIN, SAMPLE_MS }));
-  server = await startServer(REPO);
-  const base = `http://127.0.0.1:${server.address().port}/index.html`;
+  if (!["default", "wasm"].includes(HOSTING_BACKEND)) throw new Error("无效的托管节拍配置");
+  if (ANDROID_RECEIPT) {
+    if (process.env.GITHUB_ACTIONS !== "true" || process.env.RUNNER_ENVIRONMENT !== "github-hosted"
+        || process.env.RUNNER_OS !== "Linux" || HOSTING_BACKEND !== "wasm") {
+      throw new Error("Android 运行只允许使用托管 Linux Runner 的 WASM 测试包");
+    }
+    const receipt = JSON.parse(fs.readFileSync(ANDROID_RECEIPT, "utf8"));
+    const applicationId = "net.oreki.antimatterdimensions.debug";
+    if (receipt.sourceSha !== summary.source.sha || !/^[a-f0-9]{64}$/.test(receipt.apkSha256)
+        || receipt.applicationId !== applicationId || receipt.serial !== "emulator-5554"
+        || receipt.freshInstall !== true || !receipt.activity.startsWith(`${applicationId}/`)) {
+      throw new Error("Android 新装回执不符合当前源码及候选契约");
+    }
+    summary.android = receipt;
+    [androidDevice] = await _android.devices().then(devices => {
+      if (devices.length !== 1 || devices[0].serial() !== receipt.serial) {
+        throw new Error("仅允许连接本次托管作业启动的模拟器");
+      }
+      return devices;
+    });
+  } else if (HOSTING_BACKEND === "wasm") {
+    const wasm = fs.readFileSync(path.join(REPO, "public", "oreki-core.wasm"));
+    summary.runConfiguration.wasmSha256 = createHash("sha256").update(wasm).digest("hex");
+  }
+  log("启动 Web 完整运行器", JSON.stringify({ REPO, OUT, MAX_MIN, SAMPLE_MS, HOSTING_BACKEND }));
+  let base;
+  if (!androidDevice) {
+    server = await startServer(REPO);
+    base = new URL(`http://127.0.0.1:${server.address().port}/index.html`);
+    if (HOSTING_BACKEND === "wasm") base.searchParams.set("oreki-hosting-clock", "wasm");
 
-  browser = await chromium.launch({
-    headless: true,
-    args: [
-      "--disable-background-timer-throttling",
-      "--disable-renderer-backgrounding",
-      "--disable-backgrounding-occluded-windows",
-      "--disable-features=CalculateNativeWinOcclusion",
-      "--mute-audio",
-      "--no-sandbox",
-      "--disable-dev-shm-usage",
-    ],
-  });
-  summary.environment.browser = browser.version();
-  context = await browser.newContext({
-    viewport: summary.environment.viewport,
-    deviceScaleFactor: 2.625,
-    isMobile: true,
-    hasTouch: true,
-    locale: "zh-CN",
-    timezoneId: "Asia/Shanghai",
-    userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) "
-      + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
-  });
-  await context.addInitScript(initPageProbe);
-  page = await context.newPage();
-  page.on("pageerror", error => summary.runtimeErrors.push(`pageerror: ${error.message}`));
-  page.on("console", message => {
-    if (message.type() === "error") summary.consoleErrors.push(message.text());
-  });
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        "--disable-background-timer-throttling",
+        "--disable-renderer-backgrounding",
+        "--disable-backgrounding-occluded-windows",
+        "--disable-features=CalculateNativeWinOcclusion",
+        "--mute-audio",
+        "--no-sandbox",
+        "--disable-dev-shm-usage",
+      ],
+    });
+    summary.environment.browser = browser.version();
+    context = await browser.newContext({
+      viewport: summary.environment.viewport,
+      deviceScaleFactor: 2.625,
+      isMobile: true,
+      hasTouch: true,
+      locale: "zh-CN",
+      timezoneId: "Asia/Shanghai",
+      userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) "
+        + "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36",
+    });
+    await context.addInitScript(initPageProbe);
+    page = await context.newPage();
+  }
 
-  await page.goto(base, { waitUntil: "domcontentloaded", timeout: 120_000 });
-  await page.evaluate(() => localStorage.clear());
   const t0 = Date.now();
   gameStartMonotonic = performance.now();
   startedMonotonic = gameStartMonotonic;
@@ -520,19 +637,38 @@ async function main() {
     wallMs: t0,
     monotonicMs: gameStartMonotonic,
   };
-  await page.reload({ waitUntil: "domcontentloaded", timeout: 120_000 });
+  if (androidDevice) {
+    const { serial, activity, applicationId } = summary.android;
+    const launch = execFileSync("adb", ["-s", serial, "shell", "am", "start", "-W", "-n", activity],
+      { encoding: "utf8", timeout: 40_000 });
+    if (!/^Status: ok\r?$/m.test(launch)) throw new Error("Android 首次启动失败");
+    const webView = await androidDevice.webView({ pkg: applicationId }, { timeout: 90_000 });
+    page = await webView.page();
+    await page.waitForURL(/^https?:\/\/tauri\.localhost(?:\/|$)/, { timeout: 30_000 });
+    summary.environment.browser = await readPage(() => navigator.userAgent);
+    summary.environment.viewport = await readPage(() => ({ width: innerWidth, height: innerHeight }));
+    await readPage(initPageProbe, performance.now() - gameStartMonotonic);
+  }
+  page.on("pageerror", error => summary.runtimeErrors.push(`pageerror: ${error.message}`));
+  page.on("console", message => {
+    if (message.type() === "error") summary.consoleErrors.push(message.text());
+  });
+  if (base) await page.goto(base.href, { waitUntil: "domcontentloaded", timeout: 120_000 });
   await page.waitForFunction(
-    () => window.player && window.OrekiSmartExecutor,
+    () => window.__r124?.birth && window.OrekiSmartExecutor,
     null,
     { timeout: 120_000 },
   );
-  const cdp = await context.newCDPSession(page);
-  await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
-  await cdp.send("Page.setWebLifecycleState", { state: "active" });
-  await page.bringToFront();
+  if (context) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+    await cdp.send("Page.setWebLifecycleState", { state: "active" });
+    await page.bringToFront();
+  }
   await screenshot("开局");
 
   let nextSampleAt = 0;
+  let lastCheckpointSlot = 0;
   while (!stopping) {
     const continuityCurrent = {
       wallMs: Date.now(),
@@ -559,7 +695,7 @@ async function main() {
       break;
     }
     const elapsed = wallSeconds();
-    if (elapsed >= nextSampleAt) {
+    if (elapsed >= nextSampleAt || (elapsed >= MAX_WALL_SEC && gameEndAt === null)) {
       const sample = await collect();
       nextSampleAt = elapsed + SAMPLE_MS / 1000;
       if (sample.events.some(event => event.key === "reality")
@@ -568,16 +704,30 @@ async function main() {
         stopping = true;
         summary.resultReason = "首次 Reality 早于 70 分钟，停止无效长跑";
       }
+      if (!stopping) {
+        const checkpointSlot = nextCheckpointSlot(elapsed, lastCheckpointSlot);
+        if (checkpointSlot !== null) {
+          lastCheckpointSlot = checkpointSlot;
+          await persistCheckpoint(`周期检查点-${checkpointSlot}`);
+        }
+      }
       log("采样", JSON.stringify({
         wallSeconds: elapsed,
+        pacingWindow: sample.pacingWindow,
+        secondsWithoutObservedProgress: sample.secondsWithoutObservedProgress,
         events: sample.events.map(event => event.key),
         state: sample.last,
       }));
+      if (summary.runtimeErrors.length > 0) {
+        summary.resultReason = summary.runtimeErrors[0];
+        log("运行异常", summary.resultReason);
+        stopping = true;
+      }
     }
     if (!stopping && gameEndAt !== null) {
       if (confirmStartedAt === null) confirmStartedAt = performance.now();
       summary.confirm.observedSeconds = confirmationElapsedSeconds(confirmStartedAt, performance.now());
-      const stillEnded = await page.evaluate(() => window.player?.isGameEnd === true);
+      const stillEnded = await readPage(() => window.player?.isGameEnd === true);
       if (!stillEnded) summary.confirm.regressions += 1;
       if (summary.confirm.observedSeconds >= CONFIRM_SEC) stopping = true;
     }
@@ -610,7 +760,15 @@ async function main() {
     confirmSeconds: summary.confirm.observedSeconds,
     requiredConfirmSeconds: summary.confirm.requiredSeconds,
   });
-  summary.resultReason ||= summary.gates.firstReality.reason;
+  summary.resultReason ||= summary.runtimeErrors[0] || {
+    "PACING-FAIL": summary.gates.firstReality.reason,
+    "TIMEOUT-FAIL": "180 分钟真实墙钟内未达到游戏终局",
+    "GAMEEND-FAIL": "游戏终局超出真实墙钟上限",
+    "GAMEEND-CONFIRMATION-INCOMPLETE": "运行停止前未完成终局持续确认",
+    "POST-ENDGAME-FAIL": "终局确认期间发生状态回退",
+    "STOPPED-NOT-RUN": "未完成新档通关，已停止观测",
+    "GAMEEND-PASS": "真实墙钟上限内观察到原版终局",
+  }[summary.result];
   writeSummary();
   process.exitCode = summary.result === "GAMEEND-PASS" ? 0 : 2;
   log("运行结束", JSON.stringify({
@@ -621,6 +779,7 @@ async function main() {
 }
 
 async function cleanup() {
+  try { await androidDevice?.close(); } catch { /* ignore */ }
   try { await context?.close(); } catch { /* ignore */ }
   try { await browser?.close(); } catch { /* ignore */ }
   try { await new Promise(resolve => server?.close(resolve)); } catch { /* ignore */ }
