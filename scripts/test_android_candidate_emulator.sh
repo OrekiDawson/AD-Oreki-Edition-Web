@@ -50,8 +50,10 @@ if grep -Eq "^$serial[[:space:]]" <<< "$connected"; then
   echo "目标模拟器端口已被使用：$serial" >&2
   exit 1
 fi
-printf 'no\n' | "$avdmanager" create avd --name oreki_candidate --package "system-images;android-37.0;google_apis;x86_64" +  > "$evidence/avdmanager.log" 2>&1
-"$emulator" -avd oreki_candidate -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot +  -gpu swiftshader -accel on > "$evidence/emulator.log" 2>&1 &
+printf 'no\n' | "$avdmanager" create avd --name oreki_candidate \
+  --package "system-images;android-37.0;google_apis;x86_64" > "$evidence/avdmanager.log" 2>&1
+"$emulator" -avd oreki_candidate -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot \
+  -gpu swiftshader -accel on > "$evidence/emulator.log" 2>&1 &
 emulator_pid=$!
 
 boot_deadline=$((SECONDS + 300))
