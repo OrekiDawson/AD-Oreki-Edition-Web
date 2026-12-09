@@ -140,3 +140,30 @@ jobs:
           done
           echo '::error::未能从 oreki.net 读到本次发行制品'
           exit 1
+
+      - name: 记录已核验的线上交付
+        env:
+          REQUEST: ${{ github.event.client_payload.request_id }}
+          SHA: ${{ needs.verify.outputs.sha }}
+          CI_RUN: ${{ github.event.client_payload.ci_run_id }}
+          BUILD_RUN: ${{ github.event.client_payload.build_run_id }}
+          ARTIFACT_ID: ${{ github.event.client_payload.artifact_id }}
+          ARTIFACT_DIGEST: ${{ github.event.client_payload.artifact_digest }}
+          VERSION: ${{ needs.verify.outputs.version }}
+          WASM_DIGEST: ${{ needs.verify.outputs.wasm_digest }}
+        run: |
+          set -euo pipefail
+          jq -n --arg request "$REQUEST" --arg sha "$SHA" --arg ci "$CI_RUN" \
+            --arg build "$BUILD_RUN" --arg artifact "$ARTIFACT_ID" --arg digest "$ARTIFACT_DIGEST" \
+            --arg version "$VERSION" --arg wasm "$WASM_DIGEST" --arg run "$GITHUB_RUN_ID" \
+            --arg attempt "$GITHUB_RUN_ATTEMPT" \
+            '{request_id:$request,source_sha:$sha,ci_run_id:$ci,build_run_id:$build,artifact_id:$artifact,
+              artifact_digest:$digest,version:$version,wasm_sha256:$wasm,pages_run_id:$run,
+              pages_run_attempt:$attempt,site:"https://oreki.net/",cd_status:"PASS"}' \
+            > "$RUNNER_TEMP/pages-delivery-receipt.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pages-delivery-receipt-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/pages-delivery-receipt.json
+          if-no-files-found: error
+          retention-days: 30
