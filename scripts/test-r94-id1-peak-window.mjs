@@ -354,13 +354,13 @@ check("16. 毁灭态补坍缩路径先返回 `if (player.break) return;`（不�
 });
 
 // ================================================================ 组 4：墙钟上界量化
-const gameSpeedDefault = Number(SPEED_SRC.match(
-  /export const GAME_SPEED_DEFAULT = (\d+);/)[1]);
+const postBreakSpeed = Number(SPEED_SRC.match(
+  /export const GAME_SPEED_POST_BREAK = (\d+);/)[1]);
 const defaultIntervalSec = Number(EXECUTOR_SRC.match(
   /const INTERVAL_DEFAULT_SEC = (\d+);/)[1]);
 
 check("17. 原版自动购买器的有效间隔 = interval / F（高倍率下按游戏时间触发）", () => {
-  assert.equal(gameSpeedDefault, 500, "Reality 前默认倍率应为 500×");
+  assert.equal(postBreakSpeed, 70, "ID1 峰值窗口使用 Break 后阶段速度");
   assert.match(AUTOBUYER_SRC,
     /get effectiveInterval\(\) \{\s*\n\s*return this\.interval \/ Math\.max\(1, getGlobalSpeedFactor\(\)\);/);
 });
@@ -377,7 +377,7 @@ check("17c. 首次现实前的离散生长链保持用户设定倍率，不自�
     /if \(!positive\(p\.realities\)\) return false;/);
 });
 
-check("18. HOLD 内的峰值爬升不受 MOD 节拍限制：原版自动购买器在新默认倍率下不超过 50ms 触发", () => {
+check("18. HOLD 窗口中，Break 后的原版购买间隔短于 1 秒托管周期下限", () => {
   const dimBoostInterval = Number(PLAYER_SRC.match(
     /dimBoost: \{[\s\S]*?interval: (\d+),/)[1]);
   const galaxyInterval = Number(PLAYER_SRC.match(
@@ -385,24 +385,24 @@ check("18. HOLD 内的峰值爬升不受 MOD 节拍限制：原版自动购买�
   const adIntervals = PLAYER_SRC.match(
     /antimatterDims: \{[\s\S]*?interval: \[([^\]]+)\]/)[1]
     .split(",").map(s => Number(s.trim()));
-  // 500× 阶段速度下，最慢的原版购买器（星系 20000ms）为 40ms；
-  // 仍是 25Hz 自动购买，不依赖 MOD 的 1~60 秒战略节拍，也不构成长时间停顿。
-  const maxEffectiveMs = 50;
+  // 按 Break 后适用倍率比较原版冷却和独立的托管周期。有资格且被调度时才购买；
+  // 冷却不能证明真实购买频率或峰值窗口的墙钟上界。
+  const minimumHostingIntervalMs = 1000;
   const rows = [
     ["维度提升", dimBoostInterval],
     ["反物质星系", galaxyInterval],
     ...adIntervals.map((ms, i) => [`反物质维度 ${i + 1}`, ms]),
   ].map(([name, interval]) => {
-    const effective = interval / gameSpeedDefault;
-    assert.ok(effective <= maxEffectiveMs,
-      `${name} 的有效间隔 ${effective}ms 超过 ${maxEffectiveMs}ms 自动购买上界`);
+    const effective = interval / postBreakSpeed;
+    assert.ok(effective < minimumHostingIntervalMs,
+      `${name} 的有效间隔 ${effective}ms 已达到托管周期下限`);
     return `${name} ${interval}ms→${effective}ms`;
   });
   // 证据落到测试输出里，报告可直接引用
   console.log(`      · ${rows.join(" · ")}`);
 });
 
-check("19. 受统一节拍限制的只有「解锁/购买 ID1」与「触发首次永恒」两个真动作（上界 = 2 拍）", () => {
+check("19. ID1 操作与首次永恒通过同一托管节拍", () => {
   assert.ok(defaultIntervalSec >= 1, "默认间隔不应小于 1 秒（WEB.md 合法范围 1~60 秒）");
   // `early`（买无限维度/无限升级）与 `eternityReset`（触发永恒）都注册在同一个调度器
   assert.match(GAME_SRC, /\["early", 20, \(\) => OrekiEarlyAutomation\.tick\(\)/);
@@ -412,7 +412,7 @@ check("19. 受统一节拍限制的只有「解锁/购买 ID1」与「触发首�
   assert.match(EXECUTOR_SRC, /if \(!globalGateFree\(gateNow\)\) break;/);
   assert.doesNotMatch(EXECUTOR_SRC, /if \(task\.cls === "cont"\)/,
     "调度器不得为任何任务恢复连续型豁免（R78 语义：无豁免）");
-  console.log(`      · 默认间隔 ${defaultIntervalSec}s ⇒ 该阶段墙钟上界 ≈ ${2 * defaultIntervalSec}s + 亚秒级自然爬升`);
+  console.log(`      · 托管默认周期 ${defaultIntervalSec}s；完成时间须实测`);
 });
 
 check("20. 窗口内「余额恰好等于门槛」时进阶模块自动让拍（不空占节拍买 IP 升级）", () => {

@@ -32,10 +32,10 @@ const freshStorage = new MemoryStorage();
 const freshPlayer = { realities: 0, break: false };
 const { GameSpeed, progressionSpeedForState } = await loadSpeed(freshStorage, freshPlayer);
 
-assert.equal(progressionSpeedForState(false, 0), 500);
+assert.equal(progressionSpeedForState(false, 0), 50);
 assert.equal(progressionSpeedForState(true, 0), 70);
 assert.equal(progressionSpeedForState(true, { gt: () => true }), 3000);
-assert.equal(GameSpeed.factor, 500);
+assert.equal(GameSpeed.factor, 50);
 assert.equal(GameSpeed.isStageManaged, true);
 
 GameSpeed.tickProgressionSpeed();
@@ -82,5 +82,5 @@ const manual = await loadSpeed(manualStorage, { realities: 1, break: true });
 assert.equal(manual.GameSpeed.tickProgressionSpeed(), false);
 assert.equal(manual.GameSpeed.factor, 2400);
 
-console.log("PASS  Web 阶段速度：500× → 70× → 3000×；刷新保留动态升档，手动倍率优先");
+console.log("PASS  Web 阶段速度：50× → 70× → 3000×；刷新保留动态升档，手动倍率优先");
 process.exit(0);

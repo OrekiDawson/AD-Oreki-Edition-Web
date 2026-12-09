@@ -1,0 +1,64 @@
+{
+  "target": "首次真实无限：新档真实墙钟 3–5 分钟",
+  "browser": "158.0.8127.18",
+  "viewport": "Pixel 7",
+  "old_500": {
+    "source_commit": "24db97aa2af5cdbeeefff00efdfcc676b64959c9",
+    "observed_wall_s": 21.6566256,
+    "mode": "旧默认值，历史独立运行，不作为精确速度对照"
+  },
+  "manual_60": {
+    "source_commit": "5b82ed23829c126fe8e6daca80d50c66d5fc1a3c",
+    "factor": 60,
+    "stage_managed": false,
+    "dynamic": false,
+    "viewport": "Pixel 7",
+    "mode": "隔离新上下文，无存档导入或时钟修改；仅预设合法倍率选项",
+    "wall_limit_seconds": 300,
+    "overall_pacing": "NOT RUN",
+    "samples": 17,
+    "page_errors": [],
+    "outcome": "FIRST_INFINITY_OBSERVED",
+    "chromium": "158.0.8127.18",
+    "last_sample": {
+      "elapsed_game_real_ms": 171242,
+      "factor": 60,
+      "infinities": "1",
+      "infinity_points": "10",
+      "antimatter": "575296.520332937",
+      "max_antimatter": "575296.520332937",
+      "scheduler_interval_seconds": 10,
+      "wall_s": 173.4889055
+    },
+    "first_infinity_goal_window": false
+  },
+  "default_candidate_50": {
+    "source_commit": "5b82ed23829c126fe8e6daca80d50c66d5fc1a3c",
+    "factor": 50,
+    "stage_managed": true,
+    "dynamic": true,
+    "viewport": "Pixel 7",
+    "mode": "隔离新档，仅在送入浏览器的模块副本中把 Break 前默认倍率改为 50；无存档、计时或资源写入",
+    "wall_limit_seconds": 300,
+    "overall_pacing": "NOT RUN",
+    "samples": 19,
+    "page_errors": [],
+    "outcome": "FIRST_INFINITY_OBSERVED",
+    "chromium": "158.0.8127.18",
+    "speed_module_sha256": "6e134fb877598a291d00ea1e6e752b7a497abb17e01a1971ae357975c2498c0f",
+    "last_without_infinity_wall_s": 192.49228660000003,
+    "last_sample": {
+      "elapsed_game_real_ms": 190981,
+      "factor": 50,
+      "infinities": "1",
+      "infinity_points": "10",
+      "antimatter": "228211.65949187797",
+      "max_antimatter": "500000",
+      "scheduler_interval_seconds": 10,
+      "wall_s": 193.2464787
+    },
+    "first_infinity_goal_window": true
+  },
+  "interpretation": "50× 在实测窗口内真实结算首次无限；60× 手动候选早于 3 分钟。两次各为单独新档，不能由比例外推中后期节奏。50× 实验只替换一个源常量，未修改存档、计时、资源或结算。",
+  "limits": "仅首无限短测。打破无限、首次永恒、完整五阶段、通关、存档及原生平台均不是本报告的验收结果。"
+}

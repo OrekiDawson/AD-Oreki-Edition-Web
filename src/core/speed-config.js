@@ -34,11 +34,11 @@ function target_player() {
 }
 
 /**
- * 新档阶段速度。与 Android `OrekiGamePace` 保持同一节奏：
- * Break 前 500×、Break 后 70×、Reality 后 3000×。
+ * 统一核心候选阶段速度：Break 前 50×、Break 后 70×、Reality 后 3000×。
+ * 首次无限验证结果与完整阶段验收分别记录。
  * 已有玩家保存的合法倍率继续保留，不因升级被覆盖。
  */
-export const GAME_SPEED_DEFAULT = 500;
+export const GAME_SPEED_DEFAULT = 50;
 export const GAME_SPEED_POST_BREAK = 70;
 export const GAME_SPEED_POST_REALITY = 3000;
 export const GAME_SPEED_MIN = 1;

@@ -2,7 +2,7 @@ import OpenModalHotkeysButton from "../../OpenModalHotkeysButton.js";
 import OptionsButton from "../../OptionsButton.js";
 import PrimaryToggleButton from "../../PrimaryToggleButton.js";
 import SliderComponent from "../../SliderComponent.js";
-import { GameSpeed } from "../../../core/speed-config.js";
+import { GameSpeed, GAME_SPEED_POST_BREAK, GAME_SPEED_POST_REALITY } from "../../../core/speed-config.js";
 import { OrekiSmartExecutor } from "../../../core/oreki-smart-executor.js";
 import { OrekiSmartStrategy } from "../../../core/oreki-smart-strategy.js";
 
@@ -82,7 +82,7 @@ export default {
     },
     speedStageHint() {
       return this.speedStageManaged
-        ? "新档阶段速度：Break 前 500×，Break 后 70×，Reality 后 3000×；手动设置倍率后停止自动接管"
+        ? `新档阶段速度：Break 前 ${GameSpeed.defaultFactor}×，Break 后 ${GAME_SPEED_POST_BREAK}×，Reality 后 ${GAME_SPEED_POST_REALITY}×；手动设置倍率后停止自动接管`
         : "已使用你的手动倍率；点“恢复默认”可重新启用阶段速度";
     },
     sliderPropsOfflineTicks() {

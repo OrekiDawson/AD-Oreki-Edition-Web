@@ -29,7 +29,7 @@ const normalChallenges = fs.readFileSync(
   "utf8",
 );
 
-assert.match(speed, /export const GAME_SPEED_DEFAULT = 500;/);
+assert.match(speed, /export const GAME_SPEED_DEFAULT = 50;/);
 assert.match(speed, /export const GAME_SPEED_POST_BREAK = 70;/);
 assert.match(speed, /export const GAME_SPEED_POST_REALITY = 3000;/);
 assert.match(speed, /export const GAME_SPEED_MAX = 100000;/);
@@ -37,7 +37,7 @@ assert.match(speed, /let dynamicEnabled = readStoredFlag\(DYNAMIC_KEY, true\);/)
 assert.match(speed, /tickProgressionSpeed\(\)/);
 assert.match(speed, /progressionStageForState\(p\.break === true, p\.realities\)/);
 assert.match(options, /speedPresets: \[1, 10, 100, 1000, 3000, 10000, 100000\]/);
-assert.match(options, /Break 前 500×，Break 后 70×，Reality 后 3000×/);
+assert.match(options, /Break 前 \$\{GameSpeed\.defaultFactor\}×，Break 后 \$\{GAME_SPEED_POST_BREAK\}×，Reality 后 \$\{GAME_SPEED_POST_REALITY\}×/);
 assert.match(
   reality,
   /const simCount = \(multiversalSim \+ 1\) \* \(amplifiedSim \+ 1\) \+ player\.partSimulatedReality - 1;/,
@@ -46,10 +46,10 @@ assert.doesNotMatch(reality, /player\.partSimulatedReality - 1 \+ 4;/);
 assert.match(eternity, /const TT_REWARD_MULTIPLIER = 1;/);
 assert.equal(tutorialText.includes("默认 10000×"), false);
 assert.equal(tutorialText.includes("默认 3000×"), false);
-assert.equal(tutorialText.includes("500×/70×/3000×"), true);
+assert.equal(tutorialText.includes("50×/70×/3000×"), true);
 
 function assertTutorialSpeedClaims(sentence) {
-  for (const [label, expected] of [["新档", 500], ["Break 后", 70], ["Reality 后", 3000]]) {
+  for (const [label, expected] of [["新档", 50], ["Break 后", 70], ["Reality 后", 3000]]) {
     if (!sentence.includes(label)) continue;
     const claim = sentence.match(new RegExp(`${label}[^。；]*?(?:×\\s*(\\d+)|(\\d+)\\s*×)`));
     if (!claim) continue;
@@ -77,17 +77,17 @@ const stageSpeedNumber = tutorial.chapters?.[0]?.numbers?.find(item => item.labe
 assert.ok(stageSpeedNumber, "缺少第 0 章新档阶段速度数值");
 const chapter0Speeds = [...stageSpeedNumber.value.matchAll(/(?:×\s*(\d+)|(\d+)\s*×)/g)]
   .map(claim => Number(claim[1] ?? claim[2]));
-assert.deepEqual(chapter0Speeds, [500, 70, 3000]);
+assert.deepEqual(chapter0Speeds, [50, 70, 3000]);
 const pacingAppendix = tutorial.appendices?.find(item => item.id === "apx_changes");
 assert.ok(pacingAppendix, "缺少附录 F 变更清单");
 const pacingSpeedRows = pacingAppendix.body.split("\n").filter(line => line.startsWith("| 游戏速度 |"));
 assert.equal(1, pacingSpeedRows.length, "附录 F 必须有唯一游戏速度行");
 const pacingSpeeds = pacingSpeedRows[0].match(/按\s*(\d+)\s*×\s*\/\s*(\d+)\s*×\s*\/\s*(\d+)\s*×/);
 assert.ok(pacingSpeeds, "附录 F 缺少阶段速度三元组");
-assert.deepEqual(pacingSpeeds.slice(1).map(Number), [500, 70, 3000]);
+assert.deepEqual(pacingSpeeds.slice(1).map(Number), [50, 70, 3000]);
 
 assert.equal(tutorialStage.includes("默认 3000×"), false);
-assert.equal(tutorialStage.includes("500×/70×/3000×"), true);
+assert.equal(tutorialStage.includes("50×/70×/3000×"), true);
 assert.match(eternity, /get eternityResetActive\(\)/);
 assert.equal((eternity.match(/get eternityResetActive\(\)/g) || []).length, 1);
 assert.match(eternity, /tickEternity\(\) \{[\s\S]*?if \(!this\.eternityResetActive\) return false;/);
@@ -112,4 +112,4 @@ assert.equal(tutorialText.includes("31 格点亮（33 除外）"), false);
 assert.equal(tutorialText.includes("第 24 条因本作禁用新闻栏而暂不可正常取得"), true);
 assert.equal(tutorialText.includes("第 33 条也因商店移除而不可正常取得"), true);
 
-console.log("PASS  R125 Web 节奏：500×/70×/3000×、无额外现实模拟、TT 收益恢复原版");
+console.log("PASS  Web 阶段倍率、现实模拟次数与时间之理收益契约");

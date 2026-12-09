@@ -66,14 +66,14 @@ test("普通 Web 默认及暂存入口显式对照均不请求 WASM", async ({ p
 });
 
 test("实验模式实际使用 WASM 托管时钟并恢复原版总开关", async ({ page }) => {
-  test.setTimeout(60_000);
+  test.setTimeout(180_000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/.tauri-assets/?oreki-hosting-clock=wasm", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 30_000 });
   await expect.poll(() => page.evaluate(() => OrekiSmartExecutor.debugState().hosting.backend)).toBe("wasm");
   await page.waitForFunction(() => typeof Tab !== "undefined" && Tab.automation.isAvailable,
-    null, { timeout: 30_000 });
+    null, { timeout: 140_000 });
   const toggle = page.locator("button.c-oreki-nav__toggle");
   if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
   await page.locator(".o-tab-btn--modern-tabs").filter({ hasText: "自动化" }).click();

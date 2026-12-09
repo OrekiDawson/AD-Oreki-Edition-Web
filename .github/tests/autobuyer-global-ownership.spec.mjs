@@ -16,7 +16,7 @@ async function openAutobuyers(page) {
   await expect(page.locator("#ui button").first()).toBeVisible({ timeout: 45_000 });
   // 等待真实新档自然解锁，不修改资源、存档或游戏时钟。
   await page.waitForFunction(() => typeof Tab !== "undefined" && Tab.automation.isAvailable, null, {
-    timeout: 45_000,
+    timeout: 140_000,
   });
   await openNavigation(page);
   await page.locator(".o-tab-btn--modern-tabs").filter({ hasText: "自动化" }).click();
@@ -30,7 +30,7 @@ async function waitForNextHostingTick(page) {
 }
 
 test("原版总开关在下一托管节拍恢复", async ({ page }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(180_000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await openAutobuyers(page);
@@ -48,7 +48,7 @@ test("原版总开关在下一托管节拍恢复", async ({ page }) => {
 });
 
 test("原版总开关恢复后自动购买器真实扣费购买", async ({ page }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(180_000);
   await openAutobuyers(page);
   const pause = page.getByRole("button", { name: "暂停自动购买器", exact: true });
   await waitForNextHostingTick(page);
@@ -80,7 +80,7 @@ test("原版总开关恢复后自动购买器真实扣费购买", async ({ page 
 });
 
 test("批量启停在下一托管节拍恢复", async ({ page }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(180_000);
   await openAutobuyers(page);
   const disableAll = page.getByRole("button", { name: "禁用所有自动购买器", exact: true });
   await expect(disableAll).toBeVisible();
@@ -91,7 +91,7 @@ test("批量启停在下一托管节拍恢复", async ({ page }) => {
 });
 
 test("批量购买模式在下一托管节拍恢复", async ({ page }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(180_000);
   await openAutobuyers(page);
   const buySingles = page.getByRole("button", { name: "将反物质维度自动购买器设为购买单个", exact: true });
   await expect(buySingles).toBeVisible();
@@ -102,7 +102,7 @@ test("批量购买模式在下一托管节拍恢复", async ({ page }) => {
 });
 
 test("MOD 总开关关闭时不恢复原版总开关", async ({ page }) => {
-  test.setTimeout(75_000);
+  test.setTimeout(180_000);
   await openAutobuyers(page);
   await openNavigation(page);
   await page.locator(".o-tab-btn--modern-tabs").filter({ hasText: "选项" }).click();
