@@ -35,7 +35,7 @@
 ### 3.1 信息架构
 - 正式条目必须由双专区分类或自动生成的全部条目索引可达，覆盖率 100%；搜索、回链不替代导航。旧入口只保留兼容重定向，不公开展示；不得出现重复入口、空子菜单、标签泄露或孤立正式条目。
 - 使用 ordered-explorer，分类默认展开；桌面独立折叠且保存偏好，SPA 仅自动展开当前祖先；移动只切换整个面板。当前条目高亮、定位、独立滚动，短名称及浅层级优先。无子页的分类直接链接。CI 检查模型、索引及构建 DOM。
-- 内部报告和交接证据移出公开树；历史参考页用 archive: true / replaced_by，排除导航、搜索、索引、RSS、站点地图、相关推荐和回链；保留旧 URL 与 Git 历史。配置关闭 Quartz Graph，不靠 CSS 掩盖。
+- 内部报告和交接证据移出公开树；仅供追溯的归档页用 archive: true / replaced_by，排除导航、搜索、索引、RSS、站点地图、相关推荐和回链；保留旧 URL 与 Git 历史。配置关闭 Quartz Graph，不靠 CSS 掩盖。
 ### 3.2 阅读界面
 - 保持 Quartz、Markdown、SPA 和独立 Pages 部署。先统一 MD3 语义设计令牌，再逐步改造首页、导航、搜索、目录和百科组件，保持紧凑排版与手机优先。深色为默认设计基准，保留浅色和切换；共享语义色，图解保证对比度、避免突兀白底。
 - 保留 SPA，禁止切页进度条、动画和人为延迟。全站系统无衬线字体、代码系统等宽字体；禁用普通第三方网页字体及预连接，KaTeX 功能字体例外。纯科学计数法用正文，真正公式用数学排版。
@@ -47,7 +47,7 @@
 ## 4. GitHub 与发布
 审查、合并、规则迁移及上线前须读取[审查与交付细则](docs/Agent规则/03-审查与交付.md)。
 - 遵守 [合并门禁](docs/GitHub合并门禁.md)、[维护说明](docs/MAINTENANCE.md) 与 Workspace。Wiki Kody 独立统计，仅 Balanced；Ready/new HEAD 原生自动审查，Draft 不提前触发；核实实际回执及授权后才手动兜底，同 HEAD/配置不重复。Skipped、NOT RUN、失败、等待均非 PASS。无实际文件改动及纯 AGENTS.md 官方确认规则 skipped 的例外按 Workspace 执行，不绕 Required Checks。
-- main 必须由 GitHub 原生保护要求 PR、唯一 Required Status Check Wiki PR CI（KB PR check）、全部 review threads 解决；合并前验证实际 API、HEAD、Diff、Reviews、Threads、审批、Ruleset、CI、Owner。保护缺失记 PROTECTION_BLOCKED，真实阻断修复或有充分反证。
+- 独立 Wiki 仓 main 的 GitHub 原生保护要求 PR、`Wiki PR CI`、`Kody Review Gate` 和全部审查线程解决。统一仓候选按 Web 仓实际 Ruleset 验收。合并前核对实际检查、最新 HEAD、全部应解决线程、审批与 Owner。保护缺失记 PROTECTION_BLOCKED。
 - REVIEW_BLOCKED 必须给具体原因、Owner、HEAD、CI/Review、额度/在途、阻断证据与下一动作；Kody 审查意见按事实修正，不将机器状态写入正文。全局审查标准归 Kody Global Rules，仓库执行标准归 AGENTS.md。
 - 单 PR 一个独立目标，400 行软建议、800 行评估拆分；规则迁移逐项保全有效条款、合并后回读。作者自检、编辑复审、Kody、Required CI、合并、Pages 部署及线上桌面/移动验收分别核实。成熟一批立即上线，不能以 CI 绿灯冒充部署或游戏验收。
 

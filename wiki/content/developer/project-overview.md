@@ -21,12 +21,14 @@ aliases:
 | 共享核心候选 | `crates/oreki-core/` | 在 Rust 中实现已迁移模块，向浏览器和打包客户端提供 WASM |
 | 客户端候选 | `src-tauri/`、`scripts/prepare_tauri_assets.py` | 将 Web 界面与游戏资源打包进 Tauri 2，处理原生平台入口和生命周期 |
 
-一个已经实现的迁移模块是**托管调度节拍**。调用方传入单调时间、启停状态和周期，Rust 实例判断本次是否到拍。购买什么仍由游戏策略决定，扣费和重置仍走正式游戏逻辑。这样可以先对照同一段输入在 JavaScript 与 WASM 中是否得到相同节拍，再逐个迁移其它有明确边界的规则。普通浏览器版可以独立运行，正式网页由静态文件提供。
+统一候选中的 Rust 实现覆盖**托管节拍**和**离线模拟模式选择**。节拍由调用方传入单调时间、启停状态和周期；离线策略根据剩余毫秒数选择下一游戏帧、快速模拟或完整模拟。购买、扣费、重置和离线收益仍由现有游戏入口处理。候选客户端默认加载 WASM，普通浏览器仍以 JavaScript 为默认实现，候选构建可显式启用 WASM。WASM 不可用时，候选回到原有路径。
+
+迁移以完整模块为单位。先对照生产入口的结果、精度及存档表现，再一次切换调用入口并清理被替代的实现。浏览器游戏可以独立运行，正式网页由 GitHub Pages 提供静态文件。
 
 ## 开发到哪一步
 
 - **已合并到 Web 主分支**：现有 JavaScript 游戏、自动化与存档路径继续工作。佩勒终局已恢复原版判据，并包含超大数值存档失败恢复。[Web PR #165](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/pull/165)
-- **候选已验证**：共享 WASM 托管节拍通过浏览器开局和输入序列对照。Tauri 的 Android 双 ABI Debug APK 在托管 API 37 模拟器通过新装、冷启动和回到前台。[Android 候选验收](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/actions/runs/48291610795)
+- **候选已验证**：共享 WASM 托管节拍通过浏览器开局和输入序列对照。Android 双 ABI Debug APK 在 API 37 模拟器通过新装、冷启动和回到前台。另一个 Windows x64 候选通过同次生成的安装器启动真实窗口。[Android 候选验收](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/actions/runs/48291610795) · [Windows 候选验收](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/actions/runs/48310729813)
 - **开发及计划**：JavaScript 游戏业务逐模块迁往共享 Rust 核心。Web、Android 和 Windows 优先，后续再验证 Linux 与 macOS，预留 iOS 扩展。生产环境的 WASM 切换、正式 Android 覆盖升级和旧档迁移都需要各自验证。
 
 ## 代码和资料在哪里

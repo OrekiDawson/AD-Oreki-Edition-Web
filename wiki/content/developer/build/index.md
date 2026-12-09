@@ -18,8 +18,6 @@ Web 可由 GitHub Pages 提供静态文件。Tauri 候选把 Web 界面和共享
 
 ## 旧 APK 维护
 
-## 先判断你卡在哪一步
-
 ### 输入与编译
 
 先读 [AGP 构建管线](/developer/build/agp)，再结合 [Android 架构](/developer/architecture/android)确认官方 DEX、资源、新增 Kotlin 和构建逻辑分别从哪里进入。需要修改混淆代码边界时，先看 [DEX 与 ABI 语义恢复](/developer/reverse-engineering/dex-abi)，不要把反编译结果直接当成可编译源码。
@@ -38,7 +36,7 @@ Web 可由 GitHub Pages 提供静态文件。Tauri 候选把 Web 界面和共享
 
 [CI/CD 与受保护门禁](/developer/build/ci-cd)解释工作流、Required Checks 和交付渠道各自负责什么；[发布状态](/developer/current/release-status)用于核对当前候选产物及其证据。发布之后的双端判断进入[当前资料导航](/developer/current/)，不要把旧运行记录当作现状。
 
-## 一条可复用的构建路线
+### 旧版构建路线
 
 ```text
 确认版本与输入 → 组合源码/DEX/资源 → 编译与打包 → 签名与升级检查 → 行为验证 → 受保护交付

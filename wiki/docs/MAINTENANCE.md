@@ -15,7 +15,7 @@
 
 - 唯一权威编写规则：`content/wiki-rules.md`（公开页面 `/wiki-rules`）。
 - `docs/CONTENT_QUALITY.md` 是兼容入口，只保留摘要与指向；`docs/ARTICLE_TEMPLATE.md` 是编辑模板。
-- 公开编辑原则只在 `content/wiki-rules.md` 维护；内部执行规则与审查流程由 `AGENTS.md`、`docs/AGENT_GUIDE.md` 和本维护说明承接。当前工作读 [Workspace 常驻任务书](https://github.com/OrekiDawson/AD-Oreki-Edition-Workspace/pull/128) 中的 Wiki 队列，逐页证据留在既有台账与报告。
+- 公开编辑原则只在 `content/wiki-rules.md` 维护；内部执行规则与审查流程由 `AGENTS.md`、`docs/AGENT_GUIDE.md` 和本维护说明承接。当前工作读 [Workspace 常驻任务书](https://github.com/OrekiDawson/AD-Oreki-Edition-Workspace/blob/docs/permanent-taskbook-unified-architecture/%E4%BB%BB%E5%8A%A1%E4%B9%A6.md) 中的 Wiki 队列，逐页证据留在既有台账与报告。
 
 ## 日常流程
 
@@ -44,7 +44,7 @@
 
 1. 读现有文章与真实 Android/Web 仓库，在 PR 说明本批的读者任务、目标类型、所读源码 Commit、保留/精修/归档/合并判定。先更新开发者首页与共享核心入口，再核对调度、存档、构建和故障排查。旧 Android 的独立业务与 DEX 技术按适用版本保留。
 2. 为**架构/原理说明**确认关键模块和数据流；为**操作/排障指南**确认脚本、命令前提、输入、输出与失败恢复；为**参考**核实接口、字段与参数。可执行步骤尚未跑过则写 `NOT RUN`，不得用占位参数假装已验。
-3. 原始取证放源仓或历史档案，Wiki 保留准确解释和固定源码链接。不删除唯一证据、不把 AI Summary 当成文章，不因统一排版改动无关页面。
+3. 原始取证放源仓或历史档案，Wiki 保留准确解释和固定源码修订与文件路径。不删除唯一证据、不把 AI Summary 当成文章，不因统一排版改动无关页面。
 4. 写完由作者记录按任务核对的事实、源码、可操作性、语言质量、检查范围和未运行项目；批次复审 Agent 先完成同批页面的事实、文笔、重复内容和可读性检查，Lead 完整阅读重点、高风险和争议页面，并抽查普通合格页面。发现实际问题、必要批次复审未完成或应由 Lead 完整复审的页面尚未复审时标 `EDITORIAL_BLOCKED`，并与 CI/Review Check 分开；其他审稿意见可作为增强项，不能替代必要复审。
 5. 迁移前保留旧 `aliases`，定向检查链接、索引、Quartz 构建；上线后才可声称 Pages/HTTPS 已验。纯规则修改无需真实游戏长跑。
 

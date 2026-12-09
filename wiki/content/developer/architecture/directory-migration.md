@@ -9,6 +9,8 @@ aliases:
   - "/architecture/directory-migration"
 ---
 
+本文记录旧 Android APK 从拼装脚本迁到根级 AGP 的过程。统一客户端的构建入口见[构建与交付](/developer/build/)。
+
 Android 工程的目录不是收纳箱，而是构建系统的一张地图。地图画错时，开发者看到的文件和 AGP 实际编译的文件可能不是同一批；最危险的情况是代码“明明改了”，APK 却仍然运行旧输入。
 
 本 MOD 曾同时保留脚本生成的 Kotlin 树、嵌套 AGP 工程和补丁资产。目录迁移的真正目标不是把文件摆得更整齐，而是让三个问题有唯一答案：生产代码在哪里，Gradle 从哪里取它，最终 APK 能否追溯到这些输入。
