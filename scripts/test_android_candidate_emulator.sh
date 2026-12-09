@@ -24,7 +24,7 @@ export ANDROID_AVD_HOME
 ANDROID_AVD_HOME="$(mktemp -d "${RUNNER_TEMP:?}/oreki-avd.XXXXXXXX")"
 adb_tool="${ANDROID_HOME:?}/platform-tools/adb"
 adb() { timeout 40 "$adb_tool" -s "$serial" "$@"; }
-avdmanager="$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager"
+avdmanager="$(command -v avdmanager)"
 emulator="$ANDROID_HOME/emulator/emulator"
 state='BOOT'
 emulator_pid=''

@@ -56,6 +56,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
       - name: 安装固定工具链和目标
         shell: bash
         run: |
@@ -81,7 +82,7 @@ jobs:
           mapfile -d '' -t apks < "$RUNNER_TEMP/oreki-debug-apks"
           [[ "${#apks[@]}" -eq 1 ]]
           python3 scripts/verify_android_candidate.py "${apks[0]}" \
-            --apkanalyzer "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" \
+            --apkanalyzer "$(command -v apkanalyzer)" \
             --apksigner "$ANDROID_HOME/build-tools/$ANDROID_BUILD_TOOLS/apksigner" \
             --output "$RUNNER_TEMP/oreki-android-debug"
       - uses: actions/upload-artifact@v7
@@ -105,6 +106,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
       - uses: actions/download-artifact@v8
         with:
           artifact-ids: ${{ needs.android-candidate.outputs.apk_artifact_id }}
