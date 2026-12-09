@@ -77,7 +77,7 @@ jobs:
             --target aarch64-linux-android --target x86_64-linux-android
           cargo tauri android init --ci --skip-targets-install
           cargo tauri android build --ci --debug --apk --target aarch64 x86_64
-          git diff --exit-code HEAD -- src-tauri/Cargo.lock
+          git diff --name-status --exit-code HEAD --
           find src-tauri/gen/android/app/build/outputs/apk -type f -name '*-debug.apk' -print0 > "$RUNNER_TEMP/oreki-debug-apks"
           mapfile -d '' -t apks < "$RUNNER_TEMP/oreki-debug-apks"
           [[ "${#apks[@]}" -eq 1 ]]
