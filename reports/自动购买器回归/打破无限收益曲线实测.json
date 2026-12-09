@@ -1,0 +1,65 @@
+{
+  "source_commit": "6147fd1118e8d68c45e0699c5cafcc9921e6a1e6",
+  "viewport": "Pixel 7",
+  "profile": "全新默认隔离上下文；只替换送入浏览器的每次坍缩收益公式，无存档、时钟或直接资源修改",
+  "wall_limit_seconds": 900,
+  "first_infinity": {
+    "after_wall_s": 191.87286190000003,
+    "observed_wall_s": 192.652364,
+    "ip": "10"
+  },
+  "break_infinity": {
+    "after_wall_s": 873.7361091,
+    "observed_wall_s": 874.4960975,
+    "gate_crosscheck": true
+  },
+  "full_pacing": "NOT RUN",
+  "outcome": "BREAK_OBSERVED",
+  "page_errors": [],
+  "samples": 85,
+  "chromium": "158.0.8127.18",
+  "game_module_experiment_sha256": "11884d27d3fab04c9da7fd04106596acd9d9b4081f8db194dd5d0ee78b9e5d89",
+  "reward_rule": "首轮、非挑战、Break 前的实际大坍缩收益下限 max(原始基础值, 2 × 已结算无限次数³)，首无限不变；总倍率、扣费和解锁条件仍走生产路径",
+  "last_sample": {
+    "game_real_ms": 872557,
+    "factor": 50,
+    "pre_break": false,
+    "crunch_interval_ms": 100,
+    "crunch_interval_maxed": true,
+    "infinities": "15",
+    "infinity_points": "8622",
+    "max_antimatter": "2.63772118980494e+205",
+    "scheduler_interval_seconds": 10,
+    "wall_s": 874.4960975
+  },
+  "break_goal_window": true,
+  "last_upgrade": {
+    "before": {
+      "game_real_ms": 871795,
+      "factor": 50,
+      "pre_break": true,
+      "crunch_interval_ms": 117.54624614399997,
+      "crunch_interval_maxed": false,
+      "infinities": "15",
+      "infinity_points": "25006",
+      "max_antimatter": "2.63772118980494e+205",
+      "scheduler_interval_seconds": 10,
+      "wall_s": 873.7361091
+    },
+    "after": {
+      "game_real_ms": 872557,
+      "factor": 50,
+      "pre_break": false,
+      "crunch_interval_ms": 100,
+      "crunch_interval_maxed": true,
+      "infinities": "15",
+      "infinity_points": "8622",
+      "max_antimatter": "2.63772118980494e+205",
+      "scheduler_interval_seconds": 10,
+      "wall_s": 874.4960975
+    },
+    "observed_ip_spent": 16384
+  },
+  "samples_sha256": "789d35c8092762706fc2b266e2a856795b617f1e0ef5f56a0e743a2321366d03",
+  "limits": "隔离收益曲线实验，非发布回执；首无限及打破无限两点通过，完整节奏、终局、客户端和存档尚未验证。"
+}

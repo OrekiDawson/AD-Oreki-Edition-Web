@@ -8,6 +8,7 @@ import { OrekiCrunchPolicy } from "./core/oreki-crunch-policy.js";
 import * as OrekiManagedAutobuyerState from "./core/oreki-managed-autobuyer-state.js";
 import { tryBuyBreakInfinityUpgrades } from "./core/oreki-autobuy-break-infinity.js";
 import { OrekiBreakInfinityGate } from "./core/oreki-break-infinity-gate.js";
+import { preBreakInfinityReward } from "./core/oreki-pre-break-reward.js";
 import { OrekiEarlyAutomation } from "./core/oreki-early-automation.js";
 import { OrekiEternityAutomation } from "./core/oreki-eternity-automation.js";
 import { OrekiRealityAutomation } from "./core/oreki-reality-automation.js";
@@ -155,7 +156,8 @@ export function gainedInfinityPoints() {
   // 这不是伪造阶段标志，也不写历史记录，只是把「IP 兑换率」这个数值调紧，
   // 让 `maxAM` 1e14000 就能换到约 1e465 IP，足够触发真实的 `Player.canEternity`。
   // 首次永恒之后立刻恢复原版 308，不影响后期平衡。
-  const baseDivisor = isOrekiBootstrapRun() ? OREKI_PRE_ETERNITY_IP_DIVISOR : 308;
+  const bootstrapRun = isOrekiBootstrapRun();
+  const baseDivisor = bootstrapRun ? OREKI_PRE_ETERNITY_IP_DIVISOR : 308;
   const div = Effects.min(
     baseDivisor,
     Achievement(103),
@@ -169,10 +171,12 @@ export function gainedInfinityPoints() {
   }
   let ip = player.break
     ? Decimal.pow10(player.records.thisInfinity.maxAM.log10() / div - 0.75)
-    // 首次 Break 前不再一次性补 IP。每次真实坍缩的收益随已完成无限次数增长，
-    // 由玩家实际购买 1、2、4、…、16384 的间隔升级；既保留原版成本链，
-    // 又避免 32767 IP 直接注入让 Break 在首分钟发生。
-    : new Decimal(308 / div).max(new Decimal(player.infinities.add(1)));
+    // 首轮普通坍缩只调整实际结算的收益曲线。打破无限仍要求用所得 IP 买满间隔升级。
+    : preBreakInfinityReward(div, player, {
+      bootstrapRun,
+      inChallenge: NormalChallenge.isRunning || InfinityChallenge.isRunning || EternityChallenge.isRunning,
+      doomed: Pelle.isDoomed,
+    });
   if (Effarig.isRunning && Effarig.currentStage === EFFARIG_STAGES.ETERNITY) {
     // [Oreki R32] 原版这里是 `ip.min(DC.E200)` —— 把阶段 2 的单次坍缩收益硬顶在 1e200，
     // 逼玩家靠 totalIPMult 把最终 IP 抬到 `Player.eternityGoal`（1.797e308）。
