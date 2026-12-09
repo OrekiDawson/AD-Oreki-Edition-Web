@@ -4,11 +4,13 @@ import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
 import {
   buildGateSummary,
   MAX_CONTINUITY_GAP_SECONDS,
+  nextCheckpointSlot,
   overallResult,
   recordCheckpointExport,
   recordContinuityCheck,
@@ -227,6 +229,23 @@ function initPageProbe() {
         eternityGoalLog10: log10(window.Player?.eternityGoal),
         thisEternityMaxIPLog10: log10(p.records?.thisEternity?.maxIP),
         noEternitiesYet: p.requirementChecks?.reality?.noEternities === true,
+        realityGate: (() => {
+          try {
+            if (!window.TimeStudy || !window.EternityChallenge) return null;
+            return {
+              available: window.isRealityAvailable?.() === true,
+              realityStudy: window.TimeStudy.reality?.isBought === true,
+              maxEPExponent: number(p.records?.thisReality?.maxEP?.exponent),
+              maxTheoremsLog10: log10(p.timestudy?.maxTheorem),
+              dilationStudies: Array.isArray(p.dilation?.studies) ? [...p.dilation.studies] : null,
+              eternityChallenges: Array.from({ length: 12 }, (_, index) =>
+                number(window.EternityChallenge(index + 1).completions)),
+              activeEternityChallenge: number(p.challenge?.eternity?.current),
+            };
+          } catch {
+            return null;
+          }
+        })(),
         autobuyersOn: p.auto?.autobuyersOn === true,
         eternityAutobuyer: (() => {
           try {
@@ -386,35 +405,32 @@ async function persistCheckpoint(reason) {
   if (!page) return null;
   try {
     const checkpoint = await page.evaluate(() => {
-      const storage = {};
-      try {
-        for (let i = 0; i < localStorage.length; i += 1) {
-          const key = localStorage.key(i);
-          storage[key] = localStorage.getItem(key);
-        }
-      } catch (error) {
-        storage.__error = String(error?.message || error);
-      }
       let save = null;
       try {
-        save = globalThis.GameStorage?.exportModifiedSave?.() ?? null;
+        // 直接序列化，不改变正在运行的 speedrun 标记或写入浏览器存档。
+        if (globalThis.player) save = globalThis.GameSaveSerializer?.serialize(globalThis.player) ?? null;
       } catch (error) {
         save = `ERROR: ${String(error?.message || error)}`;
       }
-      return { save, storage };
+      return { save, last: globalThis.__r124?.last ?? null };
     });
     const exportError = recordCheckpointExport(summary, reason, checkpoint);
     const base = `${String(summary.checkpoints.length + 1).padStart(2, "0")}-${reason}`;
     const jsonPath = path.join(CHECKPOINTS, `${base}.json`);
-    fs.writeFileSync(jsonPath, `${JSON.stringify(checkpoint, null, 2)}\n`);
+    const savePath = path.join(CHECKPOINTS, `${base}.txt`);
+    let sha256 = null;
     if (!exportError) {
-      fs.writeFileSync(path.join(CHECKPOINTS, `${base}.txt`), checkpoint.save);
+      fs.writeFileSync(savePath, checkpoint.save, { flag: "wx" });
+      sha256 = createHash("sha256").update(checkpoint.save).digest("hex");
     }
+    const metadata = {
+      reason, sourceSha: summary.source.sha, wallSeconds: wallSeconds(), last: checkpoint.last,
+      exportedSave: !exportError, save: exportError ? null : path.basename(savePath), sha256, exportError,
+    };
+    fs.writeFileSync(jsonPath, `${JSON.stringify(metadata, null, 2)}\n`, { flag: "wx" });
     summary.checkpoints.push({
-      reason,
+      ...metadata,
       json: jsonPath,
-      exportedSave: !exportError,
-      exportError,
     });
     writeSummary();
     return jsonPath;
@@ -532,6 +548,7 @@ async function main() {
   await screenshot("开局");
 
   let nextSampleAt = 0;
+  let lastCheckpointSlot = 0;
   while (!stopping) {
     const continuityCurrent = {
       wallMs: Date.now(),
@@ -566,6 +583,13 @@ async function main() {
         await persistCheckpoint("首次现实过早");
         stopping = true;
         summary.resultReason = "首次 Reality 早于 70 分钟，停止无效长跑";
+      }
+      if (!stopping) {
+        const checkpointSlot = nextCheckpointSlot(elapsed, lastCheckpointSlot);
+        if (checkpointSlot !== null) {
+          lastCheckpointSlot = checkpointSlot;
+          await persistCheckpoint(`周期检查点-${checkpointSlot}`);
+        }
       }
       log("采样", JSON.stringify({
         wallSeconds: elapsed,

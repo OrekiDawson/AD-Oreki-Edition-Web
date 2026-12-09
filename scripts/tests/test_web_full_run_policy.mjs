@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { GameSaveSerializer } from "../../src/core/storage/serializer.js";
 import {
   buildGateSummary,
   checkpointExportError,
   classifyFirstReality,
   measureContinuity,
+  nextCheckpointSlot,
   overallResult,
   quarantineRuntimeGates,
   recordCheckpointExport,
@@ -141,7 +143,7 @@ test("连续性失效后五项独立门禁全部作废", () => {
 test("存档导出 API 缺失、抛错或空文本必须成为运行错误", () => {
   assert.match(
     checkpointExportError({ save: null }),
-    /exportModifiedSave 不可用/,
+    /GameSaveSerializer\.serialize 不可用/,
   );
   assert.equal(
     checkpointExportError({ save: "ERROR: export failed" }),
@@ -151,15 +153,25 @@ test("存档导出 API 缺失、抛错或空文本必须成为运行错误", () 
     checkpointExportError({ save: "" }),
     /返回空文本/,
   );
-  assert.equal(checkpointExportError({ save: "{}" }), null);
+  assert.match(checkpointExportError({ save: "{}" }), /不是统一游戏存档/);
+  assert.equal(checkpointExportError({ save: GameSaveSerializer.serialize({ antimatter: "10" }) }), null);
+});
+
+test("检查点按五分钟墙钟窗口编号，不重放或重复同一窗口", () => {
+  assert.equal(nextCheckpointSlot(299.999, 0), null);
+  assert.equal(nextCheckpointSlot(300, 0), 1);
+  assert.equal(nextCheckpointSlot(301, 1), null);
+  assert.equal(nextCheckpointSlot(920, 1), 3);
+  assert.equal(nextCheckpointSlot(1000, 3), null);
+  assert.equal(nextCheckpointSlot(Number.POSITIVE_INFINITY, 3), null);
 });
 
 test("存档导出失败必须写入 runtimeErrors 并阻断总体 PASS", () => {
   const summary = { runtimeErrors: [] };
   const exportError = recordCheckpointExport(summary, "运行结束", { save: null });
-  assert.match(exportError, /exportModifiedSave 不可用/);
+  assert.match(exportError, /GameSaveSerializer\.serialize 不可用/);
   assert.deepEqual(summary.runtimeErrors, [
-    "checkpoint 运行结束: GameStorage.exportModifiedSave 不可用或未返回文本",
+    "checkpoint 运行结束: GameSaveSerializer.serialize 不可用或未返回文本",
   ]);
   const gates = buildGateSummary({
     gameEnd: true,
