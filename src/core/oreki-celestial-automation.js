@@ -664,14 +664,16 @@ export const OrekiCelestialAutomation = {
 
   tick() {
     // 调度器用正数和 true 判断动作。鹿颈长的阶段只从 debugState 读取。
-    const result = { poured: false, entered: [], vUnlocked: false, unlocks: 0, dilation: false, deep: null };
+    const result = {
+      upgrades: 0, poured: false, entered: [], vUnlocked: false, unlocks: 0, dilation: false, deep: false
+    };
     try {
       if (!player.auto.autobuyersOn) return result;
       if (Pelle.isDoomed) return result;
       // 1) 先买现实升级（RU1~5 可重复 + RU6~25 一次性），幂等，留给 RU 的 RM 不能浇。
       try {
-        OrekiRealityAutomation.buyRebuyableUpgrades();
-        OrekiRealityAutomation.buyRealityUpgrades();
+        result.upgrades += OrekiRealityAutomation.buyRebuyableUpgrades();
+        result.upgrades += OrekiRealityAutomation.buyRealityUpgrades();
       } catch (e) { /* 单项失败不影响其它 */ }
 
       // 2) 特蕾莎浇注：只在「特蕾莎已解锁（A147 达成）= 没有可买 RU」后才浇。
@@ -713,7 +715,7 @@ export const OrekiCelestialAutomation = {
       // 3.6) [Oreki R35-A2] 深度挑战阶段（EC9→EC12）→ DS1 → 真实膨胀。
       //      顺序必须在 tickDilation 之前：DS1 一买上，同帧 / 下一帧就要能启动膨胀。
       try {
-        result.deep = OrekiDilationAutomation.tick();
+        result.deep = OrekiDilationAutomation.tick() !== null;
       } catch (e) { /* 单点异常不击穿主循环 */ }
 
       // 3.7) [Oreki R33] V 收尾阶段的膨胀（三段状态机 + 压现实护栏）。

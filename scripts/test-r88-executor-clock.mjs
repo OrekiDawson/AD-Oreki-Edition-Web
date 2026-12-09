@@ -187,6 +187,33 @@ check("天神阶段读取不占节拍，真实解锁仍受间隔限制", () => {
   assert.equal(unlocked.celestial.vUnlocked, true);
   assert.equal(unlocked.eternityReset, undefined);
   assert.equal(exec.debugState().beat.log.at(-1)?.task, "celestial");
+
+  sandbox.OrekiRealityAutomation.buyRebuyableUpgrades = () => 1;
+  sandbox.OrekiRealityAutomation.buyRealityUpgrades = () => 2;
+  // 即使调度器饥饿轮转先询问其他任务，它们这一拍也没有动作。
+  const settlement = tasks[1][2];
+  tasks[1][2] = () => false;
+  advance(10000);
+  const bought = exec.runCycle(tasks);
+  assert.equal(bought.celestial.upgrades, 3);
+  assert.equal(exec.debugState().beat.log.length, 3);
+  assert.equal(exec.debugState().beat.log.at(-1)?.task, "celestial");
+
+  sandbox.OrekiRealityAutomation.buyRebuyableUpgrades = () => 0;
+  sandbox.OrekiRealityAutomation.buyRealityUpgrades = () => 0;
+  sandbox.OrekiDilationAutomation.tick = () => ({ respec: "completed" });
+  advance(10000);
+  const deep = exec.runCycle(tasks);
+  assert.equal(deep.celestial.deep, true);
+  assert.equal(exec.debugState().beat.log.length, 4);
+  assert.equal(exec.debugState().beat.log.at(-1)?.task, "celestial");
+
+  sandbox.OrekiDilationAutomation.tick = () => null;
+  tasks[1][2] = settlement;
+  advance(10000);
+  exec.runCycle(tasks);
+  assert.equal(exec.debugState().beat.log.length, 5);
+  assert.equal(exec.debugState().beat.log.at(-1)?.task, "eternityReset");
 });
 
 console.log(`\nR88 executor 时钟回归：PASS ${passed} / FAIL ${failures.length}`);
