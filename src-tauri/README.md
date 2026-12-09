@@ -8,7 +8,7 @@
 
 客户端暂存资源默认加载 Rust/WASM 托管节拍，仍使用同一 Web 入口和游戏界面。普通 Web 源码继续默认使用 JavaScript；在浏览器打开暂存站点时可用 `?oreki-hosting-clock=javascript` 做对照。加载或运行失败时保留 JavaScript 回退，直至对应平台的行为等价验收完成。
 
-Windows 候选工作流在原生 x64 Runner 使用锁定的 Rust、Tauri CLI 及 Cargo 依赖构建 NSIS 安装包。它只保存未签名 CI 产物及版本、源码 SHA、文件大小、SHA-256 清单，不创建发行或启动安装。安装、启动、升级和存档保留需要另外实测。
+Windows 候选工作流在原生 x64 Runner 使用锁定的 Rust、Tauri CLI 及 Cargo 依赖构建 NSIS 安装包。独立安装作业仅在临时 Windows Runner 上验证同一安装包、安装后的可执行文件及实际主窗口；不创建发行。WebView 玩法、覆盖升级和存档保留必须另外实测。
 
 Android 流水线只构建 `.debug` 包名下的双 64 位测试 APK。归档前核对实际 APK 的最低 API 32、版本、arm64-v8a/x86_64 客户端库及调试签名有效性。该构建不使用生产密钥、不验证正式签名谱系或覆盖安装。
 

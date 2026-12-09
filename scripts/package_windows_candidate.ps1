@@ -36,5 +36,7 @@ $copied = Get-Item -LiteralPath (Join-Path $OutputDirectory $installer.Name)
     installer = $copied.Name
     bytes = $copied.Length
     sha256 = (Get-FileHash -LiteralPath $copied.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    app_executable = $binary.Name
+    app_sha256 = (Get-FileHash -LiteralPath $binary.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     install_acceptance = 'NOT RUN'
 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $OutputDirectory 'manifest.json') -Encoding utf8NoBOM

@@ -18,6 +18,7 @@ on:
       - 'scripts/check_mod_version.py'
       - 'scripts/prepare_tauri_assets.py'
       - 'scripts/package_windows_candidate.ps1'
+      - 'scripts/test_windows_installer.ps1'
   push:
     branches: [main]
     paths: *client_paths
@@ -35,6 +36,8 @@ jobs:
     name: Windows x64 未签名安装包
     runs-on: windows-2025
     timeout-minutes: 40
+    outputs:
+      installer_artifact_id: ${{ steps.installer_artifact.outputs.artifact-id }}
     defaults:
       run:
         shell: pwsh
@@ -66,8 +69,39 @@ jobs:
           pwsh -NoProfile -File scripts/package_windows_candidate.ps1 -TargetDirectory $env:CARGO_TARGET_DIR -OutputDirectory (Join-Path $env:RUNNER_TEMP 'oreki-windows-candidate')
           exit $LASTEXITCODE
       - uses: actions/upload-artifact@v7
+        id: installer_artifact
         with:
           name: windows-x64-unsigned-${{ github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/oreki-windows-candidate/
           if-no-files-found: error
+          retention-days: 7
+
+  windows-install:
+    name: Windows 安装并验证客户端窗口
+    needs: windows-candidate
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.windows-candidate.outputs.installer_artifact_id }}
+          path: ${{ runner.temp }}/oreki-windows-candidate
+      - name: 安装并启动同次构建的候选
+        run: |
+          pwsh -NoProfile -File scripts/test_windows_installer.ps1 `
+            -CandidateDirectory (Join-Path $env:RUNNER_TEMP 'oreki-windows-candidate') `
+            -ReceiptDirectory (Join-Path $env:RUNNER_TEMP 'oreki-windows-install-evidence')
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-install-evidence-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oreki-windows-install-evidence/
+          if-no-files-found: warn
           retention-days: 7
