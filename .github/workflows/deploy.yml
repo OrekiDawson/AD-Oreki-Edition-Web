@@ -67,14 +67,18 @@ jobs:
             .head_sha == $sha and .head_branch == "main" and .head_repository.full_name == $repo and
             .event == "push" and .path == ".github/workflows/ci.yml" and .conclusion == "success"
           ' >/dev/null
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TRIGGER_RUN/jobs?per_page=100" | jq -e '
-            [.jobs[] | select(.conclusion == "success") | .name] |
-            index("Node checks") != null and index("Mobile Chromium smoke") != null
-          ' >/dev/null
+          scope="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TRIGGER_RUN/jobs?per_page=100" |
+            jq -er -f scripts/web_ci_release_scope.jq)"
+          if [[ "$scope" == wiki-only ]]; then
+            echo '### Web CD NOT APPLICABLE · 本次主干 CI 仅涉及 Wiki' >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          [[ "$scope" == web ]]
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           echo "ci_run_id=$TRIGGER_RUN" >> "$GITHUB_OUTPUT"
       - name: 验证五项游戏验收与受测代码一致
         id: acceptance
+        if: steps.ci.outputs.sha != ''
         run: bash scripts/check_web_release_acceptance.sh
       - name: 核验实际合并内容对应的 Kody 审查
         if: steps.acceptance.outputs.ready == 'true'

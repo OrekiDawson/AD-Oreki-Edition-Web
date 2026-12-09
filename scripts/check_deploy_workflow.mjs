@@ -16,12 +16,12 @@ assert.match(deploy, /git rev-parse HEAD/);
 assert.match(deploy, /branches\/main/);
 assert.match(deploy, /actions\/workflows\/ci\.yml\/runs\?head_sha=/);
 assert.match(deploy, /event=push/);
-assert.match(deploy, /Node checks/);
-assert.match(deploy, /Mobile Chromium smoke/);
+assert.match(deploy, /jq -er -f scripts\/web_ci_release_scope\.jq/);
+assert.match(deploy, /if \[\[ "\$scope" == wiki-only \]\]; then[\s\S]*?exit 0[\s\S]*?fi/);
 assert.match(deploy, /^      ready: \$\{\{ steps\.acceptance\.outputs\.ready \}\}$/m);
 assert.match(deploy, /^  dispatch:\n    name: [^\n]+\n    needs: gate\n    if: needs\.gate\.outputs\.ready == 'true'$/m);
 assert.match(deploy, /environment: web-production/);
-assert.match(deploy, /^        id: acceptance\n        run: bash scripts\/check_web_release_acceptance\.sh$/m);
+assert.match(deploy, /^        id: acceptance\n        if: steps\.ci\.outputs\.sha != ''\n        run: bash scripts\/check_web_release_acceptance\.sh$/m);
 assert.match(deploy, /actions\/create-github-app-token@/);
 assert.match(deploy, /approved-web-deployment/);
 assert.match(deploy, /\.display_title == \$title/);
@@ -30,6 +30,29 @@ assert.match(deploy, /\.cd_status == "PASS"/);
 assert.match(deploy, /web_ci_run_id/);
 assert.doesNotMatch(deploy, /per_page=1\b|PAGES_DEPLOY_TOKEN/);
 assert.doesNotMatch(deploy, /git -C pages-site push|rsync -a --delete .*pages-site/);
+
+const releaseScope = fileURLToPath(new URL("./web_ci_release_scope.jq", import.meta.url));
+const ciScopeFixture = ({ node = "success", browser = "success", wikiMarker = "skipped" } = {}) => ({
+  jobs: [
+    { name: "Node checks", conclusion: node,
+      steps: [{ name: "仅 Wiki 变更，无需 Web 发布", conclusion: wikiMarker }] },
+    { name: "Mobile Chromium smoke", conclusion: browser },
+  ],
+});
+const classifyRelease = (payload) => {
+  const result = spawnSync("jq", ["-er", "-f", releaseScope], {
+    input: JSON.stringify(payload), encoding: "utf8",
+  });
+  assert.ifError(result.error);
+  return result;
+};
+assert.equal(classifyRelease(ciScopeFixture()).stdout.trim(), "web");
+assert.equal(classifyRelease(ciScopeFixture({ browser: "skipped", wikiMarker: "success" })).stdout.trim(), "wiki-only");
+for (const candidate of [ciScopeFixture({ browser: "skipped" }), ciScopeFixture({ browser: "failure" }),
+  ciScopeFixture({ node: "failure", browser: "skipped", wikiMarker: "success" }),
+  ciScopeFixture({ wikiMarker: "success" }), { jobs: [ciScopeFixture().jobs[0]] }]) {
+  assert.notEqual(classifyRelease(candidate).status, 0);
+}
 
 const workspace = mkdtempSync(join(tmpdir(), "web-release-gate-"));
 try {

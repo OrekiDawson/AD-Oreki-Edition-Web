@@ -71,6 +71,9 @@ jobs:
             false:false|true:false|true:true) ;;
             *) echo '::error::缺少有效路径分类'; exit 1 ;;
           esac
+      - name: 仅 Wiki 变更，无需 Web 发布
+        if: needs.classify.outputs.run_game == 'false'
+        run: echo '仅验证仓库策略，游戏发布不适用。'
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         if: needs.classify.outputs.run_game == 'true'
