@@ -6,7 +6,12 @@ run_game=false
 run_browser=false
 while IFS= read -r -d '' path; do
   case "$path" in
-    wiki/*|.github/workflows/wiki-ci.yml) continue ;;
+    # 保守排除明确属于其他产品的路径。Tauri 清单、锁文件、配置和资源准备
+    # 仍参与共享核心的制品校验，故不能按 src-tauri/ 整目录排除。
+    wiki/*|.github/workflows/wiki-ci.yml|.github/workflows/windows-client-ci.yml|.github/workflows/android-client-ci.yml|\
+    src-tauri/src/*|src-tauri/capabilities/*|src-tauri/icons/*|src-tauri/build.rs|src-tauri/README.md|\
+    scripts/package_windows_candidate.ps1|scripts/test_windows_installer.ps1|scripts/verify_android_candidate.py|\
+    scripts/tests/test_android_candidate.py) continue ;;
   esac
   run_game=true
   if [[ "$event" != pull_request ]]; then

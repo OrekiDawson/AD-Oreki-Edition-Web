@@ -3,9 +3,9 @@ def job($name):
 
 job("Node checks") as $node |
 job("Mobile Chromium smoke") as $browser |
-($node.steps // [] | any(.name == "仅 Wiki 变更，无需 Web 发布" and .conclusion == "success")) as $wiki_only |
+($node.steps // [] | any(.name == "变更与 Web 游戏无关，无需 Web 发布" and .conclusion == "success")) as $non_web |
 if $node.conclusion != "success" then error("Node checks 未通过")
-elif $wiki_only and $browser.conclusion == "skipped" then "wiki-only"
-elif ($wiki_only | not) and $browser.conclusion == "success" then "web"
-else error("Web CI 缺少有效浏览器结果或 Wiki 分流凭据")
+elif $non_web and $browser.conclusion == "skipped" then "non-web"
+elif ($non_web | not) and $browser.conclusion == "success" then "web"
+else error("Web CI 缺少有效浏览器结果或非 Web 分流凭据")
 end

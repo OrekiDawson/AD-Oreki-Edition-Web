@@ -17,7 +17,7 @@ assert.match(deploy, /branches\/main/);
 assert.match(deploy, /actions\/workflows\/ci\.yml\/runs\?head_sha=/);
 assert.match(deploy, /event=push/);
 assert.match(deploy, /jq -er -f scripts\/web_ci_release_scope\.jq/);
-assert.match(deploy, /if \[\[ "\$scope" == wiki-only \]\]; then[\s\S]*?exit 0[\s\S]*?fi/);
+assert.match(deploy, /if \[\[ "\$scope" == non-web \]\]; then[\s\S]*?exit 0[\s\S]*?fi/);
 assert.match(deploy, /^      ready: \$\{\{ steps\.acceptance\.outputs\.ready \}\}$/m);
 assert.match(deploy, /^  dispatch:\n    name: [^\n]+\n    needs: gate\n    if: needs\.gate\.outputs\.ready == 'true'$/m);
 assert.match(deploy, /environment: web-production/);
@@ -32,10 +32,10 @@ assert.doesNotMatch(deploy, /per_page=1\b|PAGES_DEPLOY_TOKEN/);
 assert.doesNotMatch(deploy, /git -C pages-site push|rsync -a --delete .*pages-site/);
 
 const releaseScope = fileURLToPath(new URL("./web_ci_release_scope.jq", import.meta.url));
-const ciScopeFixture = ({ node = "success", browser = "success", wikiMarker = "skipped" } = {}) => ({
+const ciScopeFixture = ({ node = "success", browser = "success", nonWebMarker = "skipped" } = {}) => ({
   jobs: [
     { name: "Node checks", conclusion: node,
-      steps: [{ name: "仅 Wiki 变更，无需 Web 发布", conclusion: wikiMarker }] },
+      steps: [{ name: "变更与 Web 游戏无关，无需 Web 发布", conclusion: nonWebMarker }] },
     { name: "Mobile Chromium smoke", conclusion: browser },
   ],
 });
@@ -47,10 +47,10 @@ const classifyRelease = (payload) => {
   return result;
 };
 assert.equal(classifyRelease(ciScopeFixture()).stdout.trim(), "web");
-assert.equal(classifyRelease(ciScopeFixture({ browser: "skipped", wikiMarker: "success" })).stdout.trim(), "wiki-only");
+assert.equal(classifyRelease(ciScopeFixture({ browser: "skipped", nonWebMarker: "success" })).stdout.trim(), "non-web");
 for (const candidate of [ciScopeFixture({ browser: "skipped" }), ciScopeFixture({ browser: "failure" }),
-  ciScopeFixture({ node: "failure", browser: "skipped", wikiMarker: "success" }),
-  ciScopeFixture({ wikiMarker: "success" }), { jobs: [ciScopeFixture().jobs[0]] }]) {
+  ciScopeFixture({ node: "failure", browser: "skipped", nonWebMarker: "success" }),
+  ciScopeFixture({ nonWebMarker: "success" }), { jobs: [ciScopeFixture().jobs[0]] }]) {
   assert.notEqual(classifyRelease(candidate).status, 0);
 }
 

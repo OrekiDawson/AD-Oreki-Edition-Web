@@ -16,6 +16,12 @@ check_paths() {
 check_paths pull_request false false 'wiki/content/开始游玩.md' wiki/quartz.config.ts
 check_paths push false false 'wiki/content/开始游玩.md'
 check_paths pull_request false false .github/workflows/wiki-ci.yml
+check_paths pull_request false false .github/workflows/windows-client-ci.yml scripts/test_windows_installer.ps1
+check_paths push false false src-tauri/src/lib.rs .github/workflows/android-client-ci.yml scripts/verify_android_candidate.py
+check_paths push false false wiki/content/index.md src-tauri/icons/icon.ico
+check_paths push true true src-tauri/src/main.rs scripts/prepare_tauri_assets.py
+check_paths pull_request true true src-tauri/Cargo.lock
+check_paths pull_request true true src-tauri/tauri.conf.json
 check_paths pull_request true false wiki/content/index.md README.md
 check_paths push true true wiki/content/index.md README.md
 check_paths pull_request true true wiki/content/index.md src/game.js

@@ -69,8 +69,8 @@ jobs:
           ' >/dev/null
           scope="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$TRIGGER_RUN/jobs?per_page=100" |
             jq -er -f scripts/web_ci_release_scope.jq)"
-          if [[ "$scope" == wiki-only ]]; then
-            echo '### Web CD NOT APPLICABLE · 本次主干 CI 仅涉及 Wiki' >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$scope" == non-web ]]; then
+            echo '### Web CD NOT APPLICABLE · 变更与 Web 游戏无关' >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           [[ "$scope" == web ]]
