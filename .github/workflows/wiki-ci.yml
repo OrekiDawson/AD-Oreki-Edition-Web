@@ -7,11 +7,13 @@ on:
       - 'wiki/**'
       - '.github/workflows/wiki-ci.yml'
   push:
-    branches: [main]
+    branches: [main, codex/oreki-monorepo-migration]
     paths:
       - 'wiki/**'
       - '.github/workflows/wiki-ci.yml'
   workflow_dispatch:
+
+run-name: Wiki 独立验收 ${{ github.sha }}
 
 permissions:
   contents: read
@@ -37,6 +39,8 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: 验证现有 Wiki 审查调用契约
+        run: python3 -B -m unittest discover -s .github/tests -p test_kody_review_gate.py
       - name: 构建并验证固定版本 Quartz
         run: bash scripts/verify-site-build.sh "$RUNNER_TEMP/wiki-quartz"
       - name: 打包已验证的站点
