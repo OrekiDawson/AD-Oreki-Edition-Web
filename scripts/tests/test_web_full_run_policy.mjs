@@ -243,6 +243,7 @@ test("终局后稳定性与总体结果分离", () => {
     gameEnd: true,
     totalWallSeconds: 9120,
     maxWallSeconds: 10800,
+    endgameConfirmed: true,
   }), "GAMEEND-PASS");
 });
 
@@ -258,6 +259,11 @@ test("终局后确认回归才判 FAIL，确认不足保持 NOT RUN", () => {
     firstRealityWallSeconds: 4300,
   });
   assert.equal(short.postEndgame, "NOT RUN");
+  assert.equal(overallResult(short, {
+    gameEnd: true,
+    totalWallSeconds: 9060,
+    maxWallSeconds: 10800,
+  }), "STOPPED-NOT-RUN");
   const regressed = buildGateSummary({
     gameEnd: true,
     gameEndWallSeconds: 9000,

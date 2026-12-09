@@ -227,12 +227,16 @@ export function overallResult(gates, {
   gameEnd,
   totalWallSeconds,
   maxWallSeconds,
+  endgameConfirmed = false,
   errorCount = 0,
 }) {
   if (errorCount > 0) return "RUNTIME-ERROR";
   if (gates.postEndgame === "FAIL") return "POST-ENDGAME-FAIL";
   if (gates.firstReality.status === "FAIL") return "PACING-FAIL";
-  if (gameEnd === true) return gates.endgame === "PASS" ? "GAMEEND-PASS" : "GAMEEND-FAIL";
+  if (gameEnd === true) {
+    if (gates.endgame !== "PASS") return "GAMEEND-FAIL";
+    return endgameConfirmed ? "GAMEEND-PASS" : "STOPPED-NOT-RUN";
+  }
   if (maxWallSeconds >= FULL_RUN_SECONDS && totalWallSeconds >= maxWallSeconds) {
     return "TIMEOUT-FAIL";
   }

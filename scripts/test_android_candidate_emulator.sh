@@ -8,6 +8,8 @@ fi
 
 candidate="${1:?缺少下载制品目录}"
 evidence="${2:?缺少独立验收目录}"
+mode="${3:-launch}"
+case "$mode" in launch|full) ;; *) exit 1 ;; esac
 sha="${GITHUB_SHA:?缺少候选源码 SHA}"
 apk="$candidate/oreki-android-debug.apk"
 app='net.oreki.antimatterdimensions.debug'
@@ -34,12 +36,17 @@ cleanup() {
   trap - EXIT
   if [[ -n "$emulator_pid" ]]; then
     adb logcat -b crash -d > "$evidence/crash.log" 2>&1 || true
+    if [[ "$mode" == full ]]; then
+      adb logcat -d -t 300 > "$evidence/android-tail.log" 2>&1 || true
+    fi
     kill "$emulator_pid" 2>/dev/null || true
   fi
   jq -n --arg sha "$sha" --arg hash "$apk_hash" --arg state "$state" --argjson rc "$rc" '
     {source_sha:$sha, apk_sha256:$hash, last_phase:$state,
-     outcome:(if $rc == 0 and $state == "RESUMED" then "PASS" else "FAIL" end),
-     save_compatibility:"NOT RUN", production_upgrade:"NOT RUN", game_acceptance:"NOT RUN"}
+     outcome:(if $rc == 0 and ($state == "RESUMED" or $state == "RUNNER_PASSED") then "PASS" else "FAIL" end),
+     save_compatibility:"NOT RUN", production_upgrade:"NOT RUN",
+     game_evidence:(if $state == "RUNNER_ACTIVE" or $state == "RUNNER_PASSED"
+                    then "gameplay/summary.json" else null end)}
   ' > "$evidence/android-emulator.json"
   exit "$rc"
 }
@@ -94,6 +101,21 @@ start_activity() {
 }
 
 state='COLD_START'
+if [[ "$mode" == full ]]; then
+  adb shell svc power stayon true
+  adb shell input keyevent KEYCODE_WAKEUP
+  adb shell wm dismiss-keyguard
+  receipt="$evidence/android-fresh-install.json"
+  jq -n --arg sourceSha "$sha" --arg apkSha256 "$apk_hash" --arg serial "$serial" \
+    --arg applicationId "$app" --arg activity "$activity" \
+    '{$sourceSha, $apkSha256, $serial, $applicationId, $activity, freshInstall:true}' > "$receipt"
+  state='RUNNER_ACTIVE'
+  timeout --kill-after=30s 195m node scripts/run-r124-full-web.mjs \
+    --android-receipt "$receipt" --hosting-backend wasm --out "$evidence/gameplay" \
+    --max-min 180 --sample-ms 10000 --shot-ms 300000 --confirm-sec 120
+  state='RUNNER_PASSED'
+  exit 0
+fi
 start_activity cold-start
 pid_before="$(adb shell pidof "$app" | tr -d '\r')"
 [[ "$pid_before" =~ ^[0-9]+$ ]]
