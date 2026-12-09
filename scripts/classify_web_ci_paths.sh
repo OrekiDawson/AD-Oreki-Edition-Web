@@ -6,7 +6,7 @@ run_game=false
 run_browser=false
 while IFS= read -r -d '' path; do
   case "$path" in
-    wiki/*) continue ;;
+    wiki/*|.github/workflows/wiki-ci.yml) continue ;;
   esac
   run_game=true
   if [[ "$event" != pull_request ]]; then

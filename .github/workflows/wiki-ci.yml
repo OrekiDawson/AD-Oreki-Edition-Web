@@ -1,0 +1,102 @@
+name: Wiki 独立验证
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'wiki/**'
+      - '.github/workflows/wiki-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wiki/**'
+      - '.github/workflows/wiki-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wiki-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: wiki
+
+jobs:
+  build:
+    name: Wiki PR CI
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: 构建并验证固定版本 Quartz
+        run: bash scripts/verify-site-build.sh "$RUNNER_TEMP/wiki-quartz"
+      - name: 打包已验证的站点
+        run: tar -C "$RUNNER_TEMP/wiki-quartz" -czf "$RUNNER_TEMP/wiki-public.tar.gz" public
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wiki-verified-build
+          path: ${{ runner.temp }}/wiki-public.tar.gz
+          retention-days: 3
+          if-no-files-found: error
+
+  browser:
+    name: Wiki browser acceptance
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: wiki-verified-build
+          path: ${{ runner.temp }}/wiki-build
+      - name: 解包并安装锁定的浏览器运行器
+        run: |
+          tar -xzf "$RUNNER_TEMP/wiki-build/wiki-public.tar.gz" -C "$RUNNER_TEMP/wiki-build"
+          npm install --prefix "$RUNNER_TEMP/wiki-playwright" --no-save --package-lock=false playwright@1.56.1
+          "$RUNNER_TEMP/wiki-playwright/node_modules/.bin/playwright" install --with-deps chromium
+      - name: 验证真实手机与桌面浏览器导航
+        env:
+          KB_URL: http://127.0.0.1:8081
+          KB_OUT: ${{ runner.temp }}/wiki-evidence/playwright-mobile.json
+        run: |
+          set -euo pipefail
+          export KB_PLAYWRIGHT="$RUNNER_TEMP/wiki-playwright/node_modules/playwright"
+          node scripts/serve-wiki-build.mjs "$RUNNER_TEMP/wiki-build/public" 127.0.0.1 8081 > "$RUNNER_TEMP/wiki-serve.log" 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "$KB_URL/" >/dev/null; then break; fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then cat "$RUNNER_TEMP/wiki-serve.log"; exit 1; fi
+            sleep 1
+          done
+          curl --fail --silent "$KB_URL/" >/dev/null || { cat "$RUNNER_TEMP/wiki-serve.log"; exit 1; }
+          for route in /player/getting-started /player/getting-started/ /developer/; do
+            curl --fail --silent "$KB_URL$route" >/dev/null
+          done
+          node scripts/acceptance.cjs 2>&1 | tee "$RUNNER_TEMP/wiki-acceptance.log"
+      - name: 保留浏览器验收日志
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: wiki-browser-acceptance
+          path: |
+            ${{ runner.temp }}/wiki-evidence/playwright-mobile.json
+            ${{ runner.temp }}/wiki-serve.log
+            ${{ runner.temp }}/wiki-acceptance.log
+          if-no-files-found: warn
+          retention-days: 7

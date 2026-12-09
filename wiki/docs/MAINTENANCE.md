@@ -1,5 +1,9 @@
 # 维护说明
 
+统一仓候选使用根目录的 `.github/workflows/wiki-ci.yml` 独立运行 Wiki 构建和手机、桌面浏览器验收。工作流只保留验证产物；迁移期 `wiki.oreki.net` 仍由原 Wiki 仓部署。
+
+在 `wiki/` 下可运行 `bash scripts/verify-site-build.sh --source-only` 检查源码，或传入一个尚不存在的构建目录运行完整 Quartz 验证。完整构建需要 Node 24 和锁定依赖；源码检查、构建、浏览器验收及部署分别取证。
+
 ## 仓库形态
 
 薄仓库：只保存 `content/`（Markdown）、`quartz.config.yaml`、`scripts/`、`.github/`。
