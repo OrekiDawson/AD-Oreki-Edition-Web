@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createWasmHostingClock } from "../src/core/oreki-hosting-clock-wasm.js";
+import {
+  OFFLINE_SIMULATION_MODE, installWasmOfflineSimulationPolicy, offlineSimulationMode,
+} from "../src/core/storage/oreki-offline-simulation-policy.js";
 
 const wasm = await readFile(new URL(
   "../crates/oreki-core/target/wasm32-unknown-unknown/release/oreki_core.wasm", import.meta.url,
@@ -18,6 +21,38 @@ try {
     assert.throws(() => first.advance(...args), TypeError);
   }
   assert.deepEqual(first.advance(true, 20_000, 10), { sequence: 3, advanced: true, anchorMs: 20_000 });
+
+  const values = [NaN, Infinity, -Infinity, -1, 0, 9999.75, 10000, 10000.25, 49999.75, 50000, 50000.25];
+  let rng = 0x589b2468;
+  for (let i = 0; i < 512; i++) {
+    rng ^= rng << 13;
+    rng ^= rng >>> 17;
+    rng ^= rng << 5;
+    values.push((rng >>> 0) % 80000 - 1000 + (i % 4) / 4);
+  }
+  const baseline = values.map(offlineSimulationMode);
+  assert.deepEqual(values.map(first.offlineSimulationMode), baseline);
+  installWasmOfflineSimulationPolicy(first.offlineSimulationMode);
+  assert.deepEqual(values.map(offlineSimulationMode), baseline);
+
+  // 错误结果不能丢掉恢复流程，也不能让以后每次恢复都调用已失败的策略。
+  let calls = 0;
+  const previousWarn = console.warn;
+  const warnings = [];
+  console.warn = message => warnings.push(message);
+  try {
+    installWasmOfflineSimulationPolicy(() => {
+      calls++;
+      return 99;
+    });
+    assert.equal(offlineSimulationMode(40000), OFFLINE_SIMULATION_MODE.FAST);
+    assert.equal(offlineSimulationMode(50000), OFFLINE_SIMULATION_MODE.FULL);
+    assert.equal(calls, 1);
+    assert.equal(warnings.length, 1);
+  } finally {
+    installWasmOfflineSimulationPolicy(null);
+    console.warn = previousWarn;
+  }
 } finally {
   first.dispose();
   second.dispose();
@@ -31,4 +66,4 @@ await assert.rejects(
   /缺少接口/,
 );
 await assert.rejects(() => createWasmHostingClock("offline", async () => { throw new Error("offline"); }), /offline/);
-console.log("WASM 托管时钟适配器：真实模块、隔离实例、释放及失败路径通过");
+console.log("WASM 适配器：托管时钟、523 个离线策略差分输入及失败回退通过");

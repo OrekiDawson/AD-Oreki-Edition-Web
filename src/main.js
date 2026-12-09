@@ -5,6 +5,7 @@ import "./merge-globals.js";
 import "./core/oreki-tools.js";
 import { browserCheck, init } from "./game.js";
 import { DEFAULT_HOSTING_CLOCK } from "./oreki-build-profile.js";
+import { installWasmOfflineSimulationPolicy } from "./core/storage/oreki-offline-simulation-policy.js";
 
 if (browserCheck()) {
   // 迁移期保留显式对照入口。未指定有效值时，使用当前构建的默认时钟。
@@ -24,6 +25,7 @@ if (browserCheck()) {
         clock.dispose();
         throw error;
       }
+      installWasmOfflineSimulationPolicy(clock.offlineSimulationMode);
     } catch (error) {
       console.warn("WASM 托管时钟不可用，继续使用原有调度器", error);
     } finally {

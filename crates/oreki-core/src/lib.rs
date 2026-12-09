@@ -1,6 +1,29 @@
-//! 跨平台游戏核心：托管调度时钟的首个迁移纵切。
+//! 跨平台游戏核心：托管调度时钟与离线模拟策略。
 //!
 //! 时钟、开关及周期均由调用方提供；本模块不访问平台时间、存档或界面。
+
+#[repr(i32)]
+#[derive(Debug, PartialEq, Eq)]
+pub enum OfflineSimulationMode {
+    NextTick = 0,
+    Fast = 1,
+    Full = 2,
+}
+
+pub fn offline_simulation_mode(remaining_ms: f64) -> OfflineSimulationMode {
+    if !remaining_ms.is_finite() || remaining_ms <= 10_000.0 {
+        OfflineSimulationMode::NextTick
+    } else if remaining_ms < 50_000.0 {
+        OfflineSimulationMode::Fast
+    } else {
+        OfflineSimulationMode::Full
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn oreki_offline_simulation_mode(remaining_ms: f64) -> i32 {
+    offline_simulation_mode(remaining_ms) as i32
+}
 
 #[derive(Default)]
 pub struct HostingClock {
@@ -82,6 +105,38 @@ pub unsafe extern "C" fn oreki_hosting_clock_anchor(clock: *const HostingClock) 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn offline_simulation_preserves_thresholds_with_fractional_milliseconds() {
+        assert_eq!(
+            offline_simulation_mode(f64::NAN),
+            OfflineSimulationMode::NextTick
+        );
+        assert_eq!(
+            offline_simulation_mode(f64::INFINITY),
+            OfflineSimulationMode::NextTick
+        );
+        assert_eq!(
+            offline_simulation_mode(-1.0),
+            OfflineSimulationMode::NextTick
+        );
+        assert_eq!(
+            offline_simulation_mode(10_000.0),
+            OfflineSimulationMode::NextTick
+        );
+        assert_eq!(
+            offline_simulation_mode(10_000.25),
+            OfflineSimulationMode::Fast
+        );
+        assert_eq!(
+            offline_simulation_mode(49_999.75),
+            OfflineSimulationMode::Fast
+        );
+        assert_eq!(
+            offline_simulation_mode(50_000.0),
+            OfflineSimulationMode::Full
+        );
+    }
 
     #[test]
     fn native_instances_keep_independent_state_and_do_not_catch_up() {

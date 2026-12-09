@@ -3,6 +3,7 @@ import { ADNotations } from "../../../modules/notations.js";
 import { DEV } from "../../env.js";
 import { devMigrations } from "./dev-migrations.js";
 import { migrations } from "./migrations.js";
+import { OFFLINE_SIMULATION_MODE, offlineSimulationMode } from "./oreki-offline-simulation-policy.js";
 
 import { deepmergeAll } from "../../utility/deepmerge.js";
 
@@ -521,16 +522,19 @@ export const GameStorage = {
   },
   simulateOfflineGap(elapsedMs, resumeWallTime) {
     let remainingMs = Math.max(0, elapsedMs);
+    let mode = offlineSimulationMode(remainingMs);
+    if (resumeWallTime !== undefined && mode === OFFLINE_SIMULATION_MODE.NEXT_TICK) return false;
+    if (!Number.isFinite(remainingMs)) return false;
     player.speedrun.offlineTimeUsed += remainingMs;
     if (remainingMs > 5 * 60 * 1000 && player.celestials.enslaved.autoStoreReal) {
       remainingMs = Enslaved.autoStoreRealTime(remainingMs);
+      mode = offlineSimulationMode(remainingMs);
     }
-    if (remainingMs <= 10000) return false;
+    if (mode === OFFLINE_SIMULATION_MODE.NEXT_TICK) return false;
     // 无名氏已经把存储的部分记入 lastUpdate。客户端的模拟使用显式时间步；
     // 在模拟剩余部分之前把锚点设到当前墙钟，防止随后再次补算。
     if (resumeWallTime !== undefined) player.lastUpdate = resumeWallTime;
-    // 小于 50 秒的离线段继续使用现有快速模拟。
-    simulateTime(remainingMs / 1000, false, remainingMs < 50 * 1000);
+    simulateTime(remainingMs / 1000, false, mode === OFFLINE_SIMULATION_MODE.FAST);
     return true;
   },
   resumeClientAfterBackground() {
@@ -544,7 +548,6 @@ export const GameStorage = {
       return;
     }
     // 短间隔由下一次普通更新消费；长间隔走与读取存档相同的离线逻辑。
-    if (elapsed <= 10000) return;
     this.simulateOfflineGap(elapsed, now);
   },
   postLoadStuff() {

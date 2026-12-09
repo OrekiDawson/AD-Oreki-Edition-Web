@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import vm from "node:vm";
 import { installClientCheckpoint } from "../../src/core/storage/oreki-client-checkpoint.js";
+import { OFFLINE_SIMULATION_MODE, offlineSimulationMode } from "../../src/core/storage/oreki-offline-simulation-policy.js";
 
 function makeLifecycle(initialVisibility = "visible") {
   const documentTarget = new EventTarget();
@@ -128,6 +129,8 @@ function makeGame() {
     clearInterval: id => activeTimers.delete(id),
     simulateTime: (...args) => simulation.push(args),
     Date: { now: () => env.now },
+    OFFLINE_SIMULATION_MODE,
+    offlineSimulationMode,
     Enslaved: {
       autoStoreRealTime(ms) {
         env.player.lastUpdate += 300_000;
