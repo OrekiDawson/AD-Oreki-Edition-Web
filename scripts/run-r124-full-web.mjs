@@ -642,7 +642,7 @@ async function main() {
       break;
     }
     const elapsed = wallSeconds();
-    if (elapsed >= nextSampleAt) {
+    if (elapsed >= nextSampleAt || (elapsed >= MAX_WALL_SEC && gameEndAt === null)) {
       const sample = await collect();
       nextSampleAt = elapsed + SAMPLE_MS / 1000;
       if (sample.events.some(event => event.key === "reality")
@@ -703,6 +703,7 @@ async function main() {
     gameEnd,
     totalWallSeconds: summary.timing.totalWallSeconds,
     maxWallSeconds: MAX_WALL_SEC,
+    endgameConfirmed: summary.confirm.observedSeconds >= CONFIRM_SEC,
     errorCount: summary.runtimeErrors.length,
   });
   summary.resultReason ||= summary.runtimeErrors[0] || {
@@ -710,7 +711,7 @@ async function main() {
     "TIMEOUT-FAIL": "180 分钟真实墙钟内未达到游戏终局",
     "GAMEEND-FAIL": "游戏终局超出真实墙钟上限",
     "POST-ENDGAME-FAIL": "终局确认期间发生状态回退",
-    "STOPPED-NOT-RUN": "未完成新档通关，已停止观测",
+    "STOPPED-NOT-RUN": gameEnd ? "运行停止前未完成终局持续确认" : "未完成新档通关，已停止观测",
     "GAMEEND-PASS": "真实墙钟上限内观察到原版终局",
   }[summary.result];
   writeSummary();
