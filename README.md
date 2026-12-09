@@ -1,61 +1,24 @@
-# 反物质维度 · Oreki Edition（Web）
+# AD Oreki Edition · Web 静态发布
 
-**打开浏览器，让反物质开始增长。**
+[开始游戏](https://oreki.net/) · [中文 Wiki](https://wiki.oreki.net/) · [主工程与问题反馈](https://github.com/OrekiDawson/AD-Oreki-Edition)
 
-[立即游玩](https://oreki.net/) · [中文 Wiki](https://wiki.oreki.net/) · [Android 版](https://github.com/OrekiDawson/AD-Oreki-Edition-Android)
+切换验收后，此仓承担 `oreki.net` 的 Web 静态发行。主工程维护游戏源码、版本、存档、玩家可见行为、问题和发行记录。浏览器通过 WebAssembly 使用正在逐步迁入 Rust 的共享游戏核心。
 
-在《反物质维度》（Antimatter Dimensions）中，数字的增长只是开场。维度、重置、挑战和一层又一层新的机制，才是游戏真正的谜题。
+## 发布来源
 
-Oreki Edition 的 Web 版保留这些谜题，尝试把等待变短、把操作变顺，让你更快看到下一种玩法。无需安装客户端，打开支持现代 JavaScript 的浏览器即可开始。
+主工程 Actions 生成经过验收的静态制品。发布流程校验原始制品的来源、归档摘要、WASM 摘要及构建身份，再由 GitHub Pages 部署。上线后用 `release.json` 核对主工程版本、源码提交和构建运行；旧部署的可用性与回滚路径按主工程的发布门禁验收。
 
-## 这里有什么？
+迁移期间，`oreki.net` 仍使用现有 Pages 部署。旧源码和开发记录保留供构建迁移与恢复追溯。发布切换以实际域名和运行回执为准。开发请前往 [AD-Oreki-Edition 主工程](https://github.com/OrekiDawson/AD-Oreki-Edition)。
 
-- 简体中文界面与教程，兼顾桌面和手机屏幕。
-- 可调整的速度设置及智能调度器：默认每 10 秒运行一次，可设为 1～60 秒。
-- 受管自动购买器由调度器统一配置，手动修改会在下一 tick 被校正；原版自动购买器的内部节拍保持独立。
-- 取消 STD/IAP 商店与额外商店加成，保留原版合法游戏机制。
-- 以原版双向存档兼容、Android/Web 核心行为一致及约 180 分钟真实新档通关为持续验收目标。
+## 存档与阅读
 
-无限之后还有永恒，永恒之后还有现实。我们希望加速的是旅程，而不是跳过终点前的所有风景。资源、解锁、挑战和成就仍由真实游戏状态决定。
+浏览器存档保存在本站的站点数据中。换设备、清理浏览器或验证新的客户端版本之前，请使用游戏内导出功能保留副本。安卓旧档的导出、迁移和覆盖安装以主工程已经发布的说明和对应版本为准。
 
-## 游戏之前，记得备份
-
-浏览器存档通常保存在本站的本地站点数据里，并不会自动同步到另一台设备。换浏览器、清理数据或迁移版本前，请先使用游戏内的导出功能备份。
-
-[开始游玩](https://wiki.oreki.net/player/getting-started/) · [玩法机制](https://wiki.oreki.net/player/gameplay/) · [存档说明](https://wiki.oreki.net/player/gameplay/saves)
-
-## 在自己的电脑上运行
-
-安装 Node.js 后，在仓库根目录执行：
-
-```bash
-node serve.mjs 8080
-```
-
-访问 <http://127.0.0.1:8080/>。游戏使用 ES 模块，请通过 HTTP 服务访问，不要直接双击 HTML 文件。
-
-想顺着代码看看一次游戏更新是怎样发生的？
-
-| 从哪里读 | 你会遇到什么 |
-| --- | --- |
-| `src/main.js`、`src/game.js` | 启动、初始化与游戏循环 |
-| `src/core/` | 资源、进度、存档与自动化机制 |
-| `src/components/` | 玩家实际看到的界面 |
-| `public/` | 样式和静态资源 |
-| `scripts/` | 内容生成与验证工具 |
-
-教程的数据源位于 `src/core/oreki-tutorial-data.json`，修改后使用现有生成流程更新对应产物。涉及游戏行为的改动还应检查真实浏览器中的运行结果。
-
-## 继续探索
-
-- [开发者专区](https://wiki.oreki.net/developer/) · [双端差异](WEB_ANDROID_DIFFERENCES.md)
-- [协作规则](AGENTS.md) · [交付说明](docs/DELIVERY_RULES.md) · [事实索引](docs/FACTS.md)
-- [问题反馈与建议](https://github.com/OrekiDawson/AD-Oreki-Edition-Web/issues)
+- [入门与界面](https://wiki.oreki.net/player/getting-started/)
+- [玩法机制](https://wiki.oreki.net/player/gameplay/)
+- [开发者专区](https://wiki.oreki.net/developer/)
+- [归档 Android 历史发行](https://github.com/OrekiDawson/AD-Oreki-Edition-Android/releases)
 
 ## 上游与许可
 
-本版基于 [Antimatter Dimensions 原版源码](https://github.com/IvarK/AntimatterDimensionsSourceCode)，冻结 Web 基线为 2026-07-17 的 `5409e320`。感谢原版作者与贡献者。
-
-许可及第三方归属见 [LICENSE](LICENSE)、[MOD-LICENSE](MOD-LICENSE) 与 [NOTICE.md](NOTICE.md)。
-
-愿你的下一次增长，带来一个新的问题，而不仅是更长的一串数字。
+游戏基于 [Antimatter Dimensions 原版源码](https://github.com/IvarK/AntimatterDimensionsSourceCode)，冻结的 Web 基线为 `5409e320`。作者与依赖归属见 [LICENSE](LICENSE)、[MOD-LICENSE](MOD-LICENSE) 和 [NOTICE.md](NOTICE.md)。
