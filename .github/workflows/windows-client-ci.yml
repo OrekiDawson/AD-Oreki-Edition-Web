@@ -1,0 +1,73 @@
+name: Windows 客户端候选构建
+
+on:
+  pull_request:
+    branches: [main]
+    paths: &client_paths
+      - '.github/workflows/windows-client-ci.yml'
+      - 'src-tauri/**'
+      - 'crates/oreki-core/**'
+      - 'src/**'
+      - 'index.html'
+      - 'modules/**'
+      - 'public/**'
+      - 'VERSION'
+      - 'LICENSE'
+      - 'MOD-LICENSE'
+      - 'NOTICE.md'
+      - 'scripts/check_mod_version.py'
+      - 'scripts/prepare_tauri_assets.py'
+      - 'scripts/package_windows_candidate.ps1'
+  push:
+    branches: [main]
+    paths: *client_paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-client-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows-candidate:
+    name: Windows x64 未签名安装包
+    runs-on: windows-2025
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      RUSTUP_TOOLCHAIN: '1.92.0-x86_64-pc-windows-msvc'
+      CARGO_BUILD_JOBS: '2'
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: 安装锁定的 Rust 和 Tauri CLI
+        run: |
+          $cliRoot = Join-Path $env:RUNNER_TEMP 'oreki-tauri-cli'
+          rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --target wasm32-unknown-unknown
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo install --locked --version 2.13.0 --root $cliRoot tauri-cli
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Join-Path $cliRoot 'bin' >> $env:GITHUB_PATH
+      - name: 构建并记录 Windows 候选产物
+        env:
+          CARGO_TARGET_DIR: ${{ runner.temp }}/oreki-windows-target
+        run: |
+          cargo tauri build --ci --target x86_64-pc-windows-msvc --bundles nsis --no-sign -- --locked
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh -NoProfile -File scripts/package_windows_candidate.ps1 -TargetDirectory $env:CARGO_TARGET_DIR -OutputDirectory (Join-Path $env:RUNNER_TEMP 'oreki-windows-candidate')
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-unsigned-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/oreki-windows-candidate/
+          if-no-files-found: error
+          retention-days: 7
